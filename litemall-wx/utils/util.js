@@ -23,10 +23,17 @@ function formatNumber(n) {
  * 封封微信的的request
  */
 function request(url, data = {}, method = "GET") {
+  // 过滤 undefined/null，避免被序列化为 "undefined" 字符串导致后端 Integer 参数转换失败
+  var cleanData = {};
+  Object.keys(data || {}).forEach(function(key) {
+    if (data[key] !== undefined && data[key] !== null) {
+      cleanData[key] = data[key];
+    }
+  });
   return new Promise(function(resolve, reject) {
     wx.request({
       url: url,
-      data: data,
+      data: cleanData,
       method: method,
       header: {
         'Content-Type': 'application/json',

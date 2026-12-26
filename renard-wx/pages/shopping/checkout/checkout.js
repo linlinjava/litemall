@@ -67,26 +67,12 @@ Page({
       title: '加载中...',
     });
     try {
-      var cartId = wx.getStorageSync('cartId');
-      if (cartId === "") {
-        cartId = 0;
-      }
-      var addressId = wx.getStorageSync('addressId');
-      if (addressId === "") {
-        addressId = 0;
-      }
-      var couponId = wx.getStorageSync('couponId');
-      if (couponId === "") {
-        couponId = 0;
-      }
-      var grouponRulesId = wx.getStorageSync('grouponRulesId');
-      if (grouponRulesId === "") {
-        grouponRulesId = 0;
-      }
-      var grouponLinkId = wx.getStorageSync('grouponLinkId');
-      if (grouponLinkId === "") {
-        grouponLinkId = 0;
-      }
+      // 新版本基础库对不存在的 key 返回 undefined 而非 ""，统一归一化为 0
+      var cartId = wx.getStorageSync('cartId') || 0;
+      var addressId = wx.getStorageSync('addressId') || 0;
+      var couponId = wx.getStorageSync('couponId') || 0;
+      var grouponRulesId = wx.getStorageSync('grouponRulesId') || 0;
+      var grouponLinkId = wx.getStorageSync('grouponLinkId') || 0;
 
       this.setData({
         cartId: cartId,
