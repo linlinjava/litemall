@@ -824,6 +824,41 @@ CREATE TABLE `litemall_user` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+--
+-- Table structure for table `litemall_weak_password` (P0 安全加固：弱口令字典)
+--
+
+CREATE TABLE IF NOT EXISTS `litemall_weak_password` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `password` varchar(255) NOT NULL COMMENT '弱口令',
+  `add_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `deleted` tinyint(1) DEFAULT '0' COMMENT '逻辑删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_password` (`password`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='弱口令字典表';
+
+--
+-- Table structure for table `litemall_ip_blacklist` (P0 安全加固：IP黑名单)
+--
+
+CREATE TABLE IF NOT EXISTS `litemall_ip_blacklist` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ip` varchar(63) NOT NULL DEFAULT '' COMMENT 'IP地址',
+  `reason` varchar(255) DEFAULT '' COMMENT '加入黑名单原因',
+  `type` tinyint(4) DEFAULT '0' COMMENT '类型：0 SQL注入自动封禁，1 手动封禁',
+  `expire_time` datetime DEFAULT NULL COMMENT '过期时间，NULL表示永久',
+  `add_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  `deleted` tinyint(1) DEFAULT '0' COMMENT '逻辑删除',
+  `status` tinyint(4) DEFAULT '0' COMMENT '状态：0 封禁中，1 已解封',
+  `url` varchar(512) DEFAULT NULL COMMENT '触发封禁的请求URL',
+  `params` varchar(512) DEFAULT NULL COMMENT '触发封禁的请求参数',
+  PRIMARY KEY (`id`),
+  KEY `ip` (`ip`),
+  KEY `type` (`type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='IP黑名单表';
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

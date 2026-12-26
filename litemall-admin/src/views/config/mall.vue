@@ -22,6 +22,10 @@
       <el-form-item :label="$t('config_mall.form.mall_qq')" prop="litemall_mall_qq">
         <el-input v-model="dataForm.litemall_mall_qq"/>
       </el-form-item>
+      <el-form-item label="IP黑名单与SQL注入检测" prop="litemall_mall_ipblacklist">
+        <el-switch v-model="dataForm.litemall_mall_ipblacklist" active-value="true" inactive-value="false"/>
+        <span style="margin-left:10px;color:#909399;font-size:12px;">启用前请先执行 litemall-db/sql/litemall_p0_security.sql 建表</span>
+      </el-form-item>
       <el-form-item>
         <el-button @click="cancel">{{ $t('app.button.cancel') }}</el-button>
         <el-button type="primary" @click="update">{{ $t('app.button.confirm') }}</el-button>
@@ -43,7 +47,8 @@ export default {
         litemall_mall_phone: '',
         litemall_mall_qq: '',
         litemall_mall_longitude: '',
-        litemall_mall_latitude: ''
+        litemall_mall_latitude: '',
+        litemall_mall_ipblacklist: 'false'
       },
       rules: {
         litemall_mall_name: [

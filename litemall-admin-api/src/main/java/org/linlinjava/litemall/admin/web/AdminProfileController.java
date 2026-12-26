@@ -18,6 +18,7 @@ import org.linlinjava.litemall.db.domain.LitemallNoticeAdmin;
 import org.linlinjava.litemall.db.service.LitemallAdminService;
 import org.linlinjava.litemall.db.service.LitemallNoticeAdminService;
 import org.linlinjava.litemall.db.service.LitemallNoticeService;
+import org.linlinjava.litemall.db.service.LitemallWeakPasswordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.linlinjava.litemall.admin.util.AdminResponseCode.ADMIN_INVALID_ACCOUNT;
+import static org.linlinjava.litemall.admin.util.AdminResponseCode.PASSWORD_IS_WEAK;
 
 @RestController
 @RequestMapping("/admin/profile")
@@ -43,6 +45,8 @@ public class AdminProfileController {
     private LitemallNoticeService noticeService;
     @Autowired
     private LitemallNoticeAdminService noticeAdminService;
+    @Autowired
+    private LitemallWeakPasswordService weakPasswordService;
 
     @RequiresAuthentication
     @PostMapping("/password")
@@ -54,6 +58,11 @@ public class AdminProfileController {
         }
         if (StringUtils.isEmpty(newPassword)) {
             return ResponseUtil.badArgument();
+        }
+
+        // 检查新密码是否为弱口令
+        if (weakPasswordService.isWeakPassword(newPassword)) {
+            return ResponseUtil.fail(PASSWORD_IS_WEAK, "新密码为弱口令，请设置更安全的密码");
         }
 
         Subject currentUser = SecurityUtils.getSubject();

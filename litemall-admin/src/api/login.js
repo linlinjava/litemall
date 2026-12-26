@@ -1,10 +1,11 @@
 import request from '@/utils/request'
 
-export function loginByUsername(username, password, code) {
+export function loginByUsername(username, password, code, captchaKey) {
   const data = {
     username,
     password,
-    code
+    code,
+    captchaKey
   }
   return request({
     url: '/auth/login',

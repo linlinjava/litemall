@@ -40,4 +40,6 @@ public class WxResponseCode {
     public static final int AFTERSALE_INVALID_AMOUNT = 751;
     public static final int AFTERSALE_INVALID_STATUS = 752;
 
+    public static final int AUTH_PASSWORD_IS_WEAK = 790;
+
 }

@@ -21,15 +21,18 @@
         <el-input v-model="loginForm.password" :type="passwordType" name="password" auto-complete="on" tabindex="2" show-password :placeholder="$t('login.placeholder.password')" @keyup.enter.native="handleLogin" />
       </el-form-item>
 
-      <!-- <el-form-item prop="code">
+      <el-form-item v-if="showCode" prop="code">
         <span class="svg-container">
           <svg-icon icon-class="lock" />
         </span>
-        <el-input v-model="loginForm.code" auto-complete="off" name="code" tabindex="2" placeholder="验证码" style="width: 60%" @keyup.enter.native="handleLogin" />
-        <div class="login-code">
-          <img :src="codeImg" @click="getCode">
+        <el-input ref="codeInput" v-model="loginForm.code" auto-complete="off" name="code" tabindex="3" placeholder="验证码" style="width: 60%" @keyup.enter.native="handleLogin" />
+        <div class="login-code" @click="getCode">
+          <template v-if="codeLoading">
+            <i class="el-icon-loading" style="font-size:24px;color:#889aa4" />
+          </template>
+          <img v-else :src="codeImg">
         </div>
-      </el-form-item> -->
+      </el-form-item>
 
       <el-button :loading="loading" type="primary" style="width:100%;margin-bottom:30px;" @click.native.prevent="handleLogin">{{ $t('login.button.login') }}</el-button>
 
@@ -72,11 +75,15 @@ export default {
     }
     return {
       loginForm: {
-        username: 'admin123',
-        password: 'admin123',
-        code: ''
+        username: '',
+        password: '',
+        code: '',
+        captchaKey: ''
       },
+      showCode: false,
       codeImg: '',
+      codeLoading: false,
+      captchaKey: '',
       loginRules: {
         username: [{ required: true, message: '管理员账户不允许为空', trigger: 'blur' }],
         password: [
@@ -98,33 +105,67 @@ export default {
 
   },
   created() {
-    this.getCode()
-    // window.addEventListener('hashchange', this.afterQRScan)
+    // 验证码按需加载：登录失败达到阈值后由后端随响应下发，无需进入页面即请求
   },
   destroyed() {
     // window.removeEventListener('hashchange', this.afterQRScan)
   },
   methods: {
     getCode() {
+      this.codeLoading = true
       getKaptcha().then(response => {
-        this.codeImg = response.data.data
+        const data = response.data.data
+        this.codeImg = data.captchaImg
+        this.captchaKey = data.captchaKey
+        this.loginForm.captchaKey = data.captchaKey
+        // 刷新验证码后聚焦输入框
+        this.$nextTick(() => {
+          if (this.$refs.codeInput) {
+            this.$refs.codeInput.focus()
+          }
+        })
+      }).catch(() => {
+        this.$notify.warning({
+          title: '提示',
+          message: '获取验证码失败，请稍后刷新重试'
+        })
+      }).finally(() => {
+        this.codeLoading = false
       })
     },
     handleLogin() {
       this.$refs.loginForm.validate(valid => {
         if (valid && !this.loading) {
           this.loading = true
-          this.$store.dispatch('LoginByUsername', this.loginForm).then(() => {
-            this.loading = false
-            this.$router.push({ path: this.redirect || '/' })
+          this.$store.dispatch('LoginByUsername', this.loginForm).then(data => {
+            this.$router.push({ path: this.redirect || '/' }, () => {})
+            if (data && data.weakPassword) {
+              this.$nextTick(() => {
+                this.$notify.warning({
+                  title: '安全提醒',
+                  message: '当前密码为弱口令，为了账户安全，请及时修改密码',
+                  duration: 0
+                })
+              })
+            }
           }).catch(response => {
-            if (response.data.data) {
-              this.codeImg = response.data.data
+            const respData = response.data.data
+            // 后端返回了新的验证码（登录失败触发或验证码过期/错误）
+            if (respData && respData.captchaImg) {
+              this.codeImg = respData.captchaImg
+              this.captchaKey = respData.captchaKey
+              this.loginForm.captchaKey = respData.captchaKey
+              this.showCode = true
+            } else if (response.data.errno === 608 || response.data.errno === 606 || response.data.errno === 607) {
+              // 验证码过期/不正确/不能为空
+              this.showCode = true
+              this.getCode()
             }
             this.$notify.error({
               title: '失败',
               message: response.data.errmsg
             })
+          }).finally(() => {
             this.loading = false
           })
         } else {
@@ -211,6 +252,11 @@ $light_gray:#eee;
   .login-code {
     padding-top: 5px;
     float: right;
+    cursor: pointer;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     img{
       cursor: pointer;
       vertical-align:middle

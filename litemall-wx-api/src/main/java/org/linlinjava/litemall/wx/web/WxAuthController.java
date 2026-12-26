@@ -15,6 +15,7 @@ import org.linlinjava.litemall.core.util.bcrypt.BCryptPasswordEncoder;
 import org.linlinjava.litemall.db.domain.LitemallUser;
 import org.linlinjava.litemall.db.service.CouponAssignService;
 import org.linlinjava.litemall.db.service.LitemallUserService;
+import org.linlinjava.litemall.db.service.LitemallWeakPasswordService;
 import org.linlinjava.litemall.wx.annotation.LoginUser;
 import org.linlinjava.litemall.wx.dto.UserInfo;
 import org.linlinjava.litemall.wx.dto.UserToken;
@@ -55,6 +56,9 @@ public class WxAuthController {
 
     @Autowired
     private CouponAssignService couponAssignService;
+
+    @Autowired
+    private LitemallWeakPasswordService weakPasswordService;
 
     /**
      * 账号登录
@@ -247,6 +251,11 @@ public class WxAuthController {
             return ResponseUtil.badArgument();
         }
 
+        // 检查密码是否为弱口令
+        if (weakPasswordService.isWeakPassword(password)) {
+            return ResponseUtil.fail(AUTH_PASSWORD_IS_WEAK, "密码为弱口令，请设置更安全的密码");
+        }
+
         List<LitemallUser> userList = userService.queryByUsername(username);
         if (userList.size() > 0) {
             return ResponseUtil.fail(AUTH_NAME_REGISTERED, "用户名已注册");
@@ -386,6 +395,11 @@ public class WxAuthController {
 
         if (mobile == null || code == null || password == null) {
             return ResponseUtil.badArgument();
+        }
+
+        // 检查新密码是否为弱口令
+        if (weakPasswordService.isWeakPassword(password)) {
+            return ResponseUtil.fail(AUTH_PASSWORD_IS_WEAK, "新密码为弱口令，请设置更安全的密码");
         }
 
         //判断验证码是否正确

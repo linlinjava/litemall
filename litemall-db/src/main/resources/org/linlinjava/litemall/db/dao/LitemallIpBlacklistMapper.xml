@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.linlinjava.litemall.db.dao.LitemallIpBlacklistMapper">
+  <resultMap id="BaseResultMap" type="org.linlinjava.litemall.db.domain.LitemallIpBlacklist">
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="ip" jdbcType="VARCHAR" property="ip" />
+    <result column="reason" jdbcType="VARCHAR" property="reason" />
+    <result column="type" jdbcType="TINYINT" property="type" />
+    <result column="expire_time" jdbcType="TIMESTAMP" property="expireTime" />
+    <result column="add_time" jdbcType="TIMESTAMP" property="addTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="deleted" jdbcType="BIT" property="deleted" />
+    <result column="status" jdbcType="TINYINT" property="status" />
+    <result column="url" jdbcType="VARCHAR" property="url" />
+    <result column="params" jdbcType="VARCHAR" property="params" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    id, ip, reason, `type`, expire_time, add_time, update_time, deleted, `status`, url, params
+  </sql>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from litemall_ip_blacklist
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectBannedByIp" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from litemall_ip_blacklist
+    where ip = #{ip,jdbcType=VARCHAR} and deleted = 0 and `status` = 0
+    order by id desc
+    limit 1
+  </select>
+  <select id="selectSelective" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from litemall_ip_blacklist
+    where deleted = 0
+    <if test="ip != null and ip != ''">
+      and ip like concat('%', #{ip,jdbcType=VARCHAR}, '%')
+    </if>
+    <if test="type != null">
+      and `type` = #{type,jdbcType=TINYINT}
+    </if>
+    <if test="status != null">
+      and `status` = #{status,jdbcType=TINYINT}
+    </if>
+    <choose>
+      <when test="sort != null and sort != '' and order != null and order != ''">
+        order by ${sort} ${order}
+      </when>
+      <otherwise>
+        order by add_time desc
+      </otherwise>
+    </choose>
+  </select>
+  <select id="selectAllBanned" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from litemall_ip_blacklist
+    where deleted = 0 and `status` = 0
+  </select>
+  <insert id="insert" parameterType="org.linlinjava.litemall.db.domain.LitemallIpBlacklist">
+    <selectKey keyProperty="id" order="AFTER" resultType="java.lang.Integer">
+      SELECT LAST_INSERT_ID()
+    </selectKey>
+    insert into litemall_ip_blacklist (ip, reason, `type`,
+      expire_time, add_time, update_time,
+      deleted, `status`, url, params)
+    values (#{ip,jdbcType=VARCHAR}, #{reason,jdbcType=VARCHAR}, #{type,jdbcType=TINYINT},
+      #{expireTime,jdbcType=TIMESTAMP}, #{addTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP},
+      #{deleted,jdbcType=BIT}, #{status,jdbcType=TINYINT}, #{url,jdbcType=VARCHAR}, #{params,jdbcType=VARCHAR})
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="org.linlinjava.litemall.db.domain.LitemallIpBlacklist">
+    update litemall_ip_blacklist
+    <set>
+      <if test="ip != null">
+        ip = #{ip,jdbcType=VARCHAR},
+      </if>
+      <if test="reason != null">
+        reason = #{reason,jdbcType=VARCHAR},
+      </if>
+      <if test="type != null">
+        `type` = #{type,jdbcType=TINYINT},
+      </if>
+      <if test="expireTime != null">
+        expire_time = #{expireTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="addTime != null">
+        add_time = #{addTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        update_time = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="deleted != null">
+        deleted = #{deleted,jdbcType=BIT},
+      </if>
+      <if test="status != null">
+        `status` = #{status,jdbcType=TINYINT},
+      </if>
+      <if test="url != null">
+        url = #{url,jdbcType=VARCHAR},
+      </if>
+      <if test="params != null">
+        params = #{params,jdbcType=VARCHAR},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+  <update id="logicalDeleteByPrimaryKey" parameterType="java.lang.Integer">
+    update litemall_ip_blacklist set deleted = 1
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+  <update id="logicalDeleteByIp">
+    update litemall_ip_blacklist set deleted = 1
+    where ip = #{ip,jdbcType=VARCHAR} and deleted = 0
+  </update>
+  <update id="updateExpireTimeById">
+    update litemall_ip_blacklist
+    set expire_time = #{expireTime,jdbcType=TIMESTAMP}, update_time = now()
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+</mapper>

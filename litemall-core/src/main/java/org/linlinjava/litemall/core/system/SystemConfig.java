@@ -30,6 +30,8 @@ public class SystemConfig {
     public final static String LITEMALL_MALL_QQ = "litemall_mall_qq";
     public final static String LITEMALL_MALL_LONGITUDE = "litemall_mall_longitude";
     public final static String LITEMALL_MALL_Latitude = "litemall_mall_latitude";
+    // 安全相关配置：IP黑名单与SQL注入检测开关
+    public final static String LITEMALL_MALL_IPBLACKLIST = "litemall_mall_ipblacklist";
 
     //所有的配置均保存在该 HashMap 中
     private static Map<String, String> SYSTEM_CONFIGS = new HashMap<>();
@@ -120,6 +122,13 @@ public class SystemConfig {
 
     public static String getMallLatitude() {
         return getConfig(LITEMALL_MALL_Latitude);
+    }
+
+    /**
+     * 是否启用 IP 黑名单与 SQL 注入检测（默认关闭）
+     */
+    public static Boolean supportIpBlacklist() {
+        return getConfigBoolean(LITEMALL_MALL_IPBLACKLIST);
     }
 
     public static void setConfigs(Map<String, String> configs) {

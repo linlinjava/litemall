@@ -1,6 +1,9 @@
 package org.linlinjava.litemall.core.system;
 
+import org.linlinjava.litemall.core.cache.IpBlacklistManager;
 import org.linlinjava.litemall.core.util.SystemInfoPrinter;
+import org.linlinjava.litemall.db.domain.LitemallIpBlacklist;
+import org.linlinjava.litemall.db.service.LitemallIpBlacklistService;
 import org.linlinjava.litemall.db.service.LitemallSystemConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
@@ -9,6 +12,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.PostConstruct;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +30,7 @@ class SystemInistService {
     private void inist() {
         systemInistService = this;
         initConfigs();
+        initIpBlacklist();
         SystemInfoPrinter.printInfo("Litemall 初始化信息", getSystemInfo());
     }
 
@@ -55,6 +60,27 @@ class SystemInistService {
         DEFAULT_CONFIGS.put(SystemConfig.LITEMALL_MALL_LONGITUDE, "121.587839");
         DEFAULT_CONFIGS.put(SystemConfig.LITEMALL_MALL_PHONE, "021-xxxx-xxxx");
         DEFAULT_CONFIGS.put(SystemConfig.LITEMALL_MALL_QQ, "705144434");
+        // 安全相关配置默认值：IP黑名单默认关闭，启用前请先执行黑名单建表 SQL
+        DEFAULT_CONFIGS.put(SystemConfig.LITEMALL_MALL_IPBLACKLIST, "false");
+    }
+
+    @Autowired
+    private LitemallIpBlacklistService litemallIpBlacklistService;
+
+    /**
+     * 启动时加载生效中的 IP 黑名单到内存。
+     * 黑名单表尚未创建时仅告警不阻断启动（功能默认关闭）。
+     */
+    private void initIpBlacklist() {
+        try {
+            List<LitemallIpBlacklist> blacklists = litemallIpBlacklistService.queryAllBanned();
+            for (LitemallIpBlacklist blacklist : blacklists) {
+                IpBlacklistManager.add(blacklist.getIp(), blacklist);
+            }
+        } catch (Exception e) {
+            org.apache.commons.logging.LogFactory.getLog(SystemInistService.class)
+                    .warn("IP黑名单加载失败（如尚未建表可忽略）: " + e.getMessage());
+        }
     }
 
     @Autowired

@@ -61,7 +61,12 @@ public class StorageService {
 
     private String generateKey(String originalFilename) {
         int index = originalFilename.lastIndexOf('.');
-        String suffix = originalFilename.substring(index);
+        String suffix;
+        if (index == -1) {
+            suffix = originalFilename;
+        } else {
+            suffix = originalFilename.substring(index);
+        }
 
         String key = null;
         LitemallStorage storageInfo = null;

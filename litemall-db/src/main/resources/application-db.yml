@@ -9,8 +9,9 @@ spring:
     druid:
       url:  jdbc:mysql://localhost:3306/litemall?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&verifyServerCertificate=false&useSSL=false
       driver-class-name:  com.mysql.cj.jdbc.Driver
-      username:  litemall
-      password:  litemall123456
+      # 数据库账密支持环境变量覆盖，生产部署建议通过环境变量注入，避免明文入库
+      username:  ${LITEMALL_DB_USERNAME:litemall}
+      password:  ${LITEMALL_DB_PASSWORD:litemall123456}
       initial-size:  10
       max-active:  50
       min-idle:  10
@@ -29,3 +30,12 @@ spring:
       filter:
         stat:
           enabled: false
+        # SQL 防火墙：项目中存在 ${query}/字符串拼接 SQL 的场景，
+        # WallFilter 作为最后一道防线，拦截 union 注入、多语句、注释截断等攻击
+        wall:
+          enabled: true
+          config:
+            db-type: mysql
+            multi-statement-allow: false
+            none-base-statement-allow: true
+            select-all-column-allow: true

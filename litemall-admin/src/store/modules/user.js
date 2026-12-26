@@ -35,11 +35,12 @@ const user = {
     LoginByUsername({ commit }, userInfo) {
       const username = userInfo.username.trim()
       return new Promise((resolve, reject) => {
-        loginByUsername(username, userInfo.password, userInfo.code).then(response => {
-          const token = response.data.data.token
+        loginByUsername(username, userInfo.password, userInfo.code, userInfo.captchaKey).then(response => {
+          const data = response.data.data
+          const token = data.token
           commit('SET_TOKEN', token)
           setToken(token)
-          resolve()
+          resolve(data)
         }).catch(error => {
           reject(error)
         })

@@ -9,6 +9,8 @@ public class AdminResponseCode {
     public static final Integer ADMIN_INVALID_ACCOUNT = 605;
     public static final Integer ADMIN_INVALID_KAPTCHA = 606;
     public static final Integer ADMIN_INVALID_KAPTCHA_REQUIRED = 607;
+    public static final Integer ADMIN_INVALID_KAPTCHA_EXPIRED = 608;
+    public static final Integer ADMIN_LOGIN_TOO_MANY = 609;
     public static final Integer GOODS_UPDATE_NOT_ALLOWED = 610;
     public static final Integer GOODS_NAME_EXIST = 611;
     public static final Integer ORDER_CONFIRM_NOT_ALLOWED = 620;
@@ -29,4 +31,8 @@ public class AdminResponseCode {
     public static final Integer NOTICE_UPDATE_NOT_ALLOWED = 660;
     public static final Integer AFTERSALE_NOT_ALLOWED = 670;
 
+    public static final Integer WEAK_PASSWORD_EXISTS = 695;
+    public static final Integer PASSWORD_IS_WEAK = 696;
+    public static final Integer ADMIN_RESET_PASSWORD_NOT_ALLOWED = 697;
+    public static final Integer ADMIN_INVALID_PASSWORD_STRENGTH = 698;
 }
