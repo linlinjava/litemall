@@ -149,4 +149,10 @@ public interface LitemallOrderMapper {
      * @mbg.generated
      */
     int logicalDeleteByPrimaryKey(Integer id);
+
+    /**
+     * 悲观锁读取订单（SELECT ... FOR UPDATE），用于支付/退款并发回调的行级串行化。
+     * 必须在事务内调用，事务结束行锁才释放；非事务调用无防护意义。
+     */
+    LitemallOrder selectByIdForUpdate(@Param("id") Integer id);
 }

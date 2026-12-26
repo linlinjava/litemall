@@ -478,29 +478,39 @@ public class AdminAuthController {
 
     @Autowired
     private ApplicationContext context;
-    private HashMap<String, String> systemPermissionsMap = null;
+    /**
+     * 一个权限码可能对应多个接口（例如 admin:order:read 同时用于订单详情和列表），
+     * 必须聚合成列表，否则后注册的接口会把先注册的覆盖掉，导致前端按接口串判断的按钮消失。
+     * （回迁自 etm 的聚合修复；基线 Map&lt;String,String&gt; 还会把未匹配权限的 null 塞入结果集）
+     */
+    private HashMap<String, List<String>> systemPermissionsMap = null;
 
-    private Collection<String> toApi(Set<String> permissions) {
+    private synchronized Collection<String> toApi(Set<String> permissions) {
         if (systemPermissionsMap == null) {
-            systemPermissionsMap = new HashMap<>();
+            HashMap<String, List<String>> map = new HashMap<>();
             final String basicPackage = "org.linlinjava.litemall.admin";
             List<Permission> systemPermissions = PermissionUtil.listPermission(context, basicPackage);
             for (Permission permission : systemPermissions) {
                 String perm = permission.getRequiresPermissions().value()[0];
                 String api = permission.getApi();
-                systemPermissionsMap.put(perm, api);
+                if (api == null || api.isEmpty()) {
+                    continue;
+                }
+                map.computeIfAbsent(perm, k -> new ArrayList<>()).add(api);
             }
+            systemPermissionsMap = map;
         }
 
         Collection<String> apis = new HashSet<>();
         for (String perm : permissions) {
-            String api = systemPermissionsMap.get(perm);
-            apis.add(api);
-
             if (perm.equals("*")) {
                 apis.clear();
                 apis.add("*");
                 return apis;
+            }
+            List<String> apiList = systemPermissionsMap.get(perm);
+            if (apiList != null) {
+                apis.addAll(apiList);
             }
         }
         return apis;

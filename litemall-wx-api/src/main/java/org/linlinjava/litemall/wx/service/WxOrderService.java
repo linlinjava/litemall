@@ -12,6 +12,8 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.config.AcceptLitemallException;
+import org.linlinjava.litemall.core.config.LitemallException;
 import org.linlinjava.litemall.core.express.ExpressService;
 import org.linlinjava.litemall.core.express.dao.ExpressInfo;
 import org.linlinjava.litemall.core.notify.NotifyService;
@@ -31,6 +33,7 @@ import org.linlinjava.litemall.db.util.OrderUtil;
 import org.linlinjava.litemall.core.util.IpUtil;
 import org.linlinjava.litemall.wx.task.OrderUnpaidTask;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
@@ -107,6 +110,14 @@ public class WxOrderService {
     private TaskService taskService;
     @Autowired
     private LitemallAftersaleService aftersaleService;
+
+    /**
+     * 自身代理引用：payNotify 同类调用 payFlow 必须经过 Spring 代理，@Transactional 才能生效。
+     * {@code @Lazy} 避免自注入的循环依赖问题。
+     */
+    @Autowired
+    @Lazy
+    private WxOrderService self;
 
     /**
      * 订单列表
@@ -714,40 +725,42 @@ public class WxOrderService {
     }
 
     /**
-     * 微信付款成功或失败回调接口
+     * 微信付款成功或失败回调接口（编排层，无事务）。
      * <p>
-     * 1. 检测当前订单是否是付款状态;
-     * 2. 设置订单付款成功状态相关信息;
-     * 3. 响应微信商户平台.
+     * 参照 etm payFlow 模式重构：
+     * 1. 解析校验、快速路径检查在事务外完成；
+     * 2. 团购分享图片生成等外部 IO 在事务前完成，不占用数据库连接与行锁；
+     * 3. 订单状态流转 + 团购更新处于同一事务（payFlow），悲观锁串行化并发回调，
+     *    任一步失败整体回滚，避免"订单已支付但团购未激活"等部分成功问题；
+     * 4. 通知、超时任务移除在事务提交后执行，失败不影响支付结果。
      *
      * @param request  请求内容
      * @param response 响应内容
      * @return 操作结果
      */
-    @Transactional
     public Object payNotify(HttpServletRequest request, HttpServletResponse response) {
-        String xmlResult = null;
+        String xmlResult;
         try {
             xmlResult = IOUtils.toString(request.getInputStream(), request.getCharacterEncoding());
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.error("读取支付回调请求体失败", e);
             return WxPayNotifyResponse.fail(e.getMessage());
         }
 
-        WxPayOrderNotifyResult result = null;
+        WxPayOrderNotifyResult result;
         try {
             result = wxPayService.parseOrderNotifyResult(xmlResult);
 
-            if(!WxPayConstants.ResultCode.SUCCESS.equals(result.getResultCode())){
+            if (!WxPayConstants.ResultCode.SUCCESS.equals(result.getResultCode())) {
                 logger.error(xmlResult);
                 throw new WxPayException("微信通知支付失败！");
             }
-            if(!WxPayConstants.ResultCode.SUCCESS.equals(result.getReturnCode())){
+            if (!WxPayConstants.ResultCode.SUCCESS.equals(result.getReturnCode())) {
                 logger.error(xmlResult);
                 throw new WxPayException("微信通知支付失败！");
             }
         } catch (WxPayException e) {
-            e.printStackTrace();
+            logger.error("解析支付回调失败", e);
             return WxPayNotifyResponse.fail(e.getMessage());
         }
 
@@ -764,9 +777,13 @@ public class WxOrderService {
             return WxPayNotifyResponse.fail("订单不存在 sn=" + orderSn);
         }
 
-        // 检查这个订单是否已经处理过
+        // 快速路径：已处理过的订单（含历史重复回调）直接返回成功，停止微信重试
         if (OrderUtil.hasPayed(order)) {
             return WxPayNotifyResponse.success("订单已经处理成功!");
+        }
+        // 非待支付状态（如已取消）不允许流转为已支付；事务内会基于最新数据再次权威校验
+        if (!OrderUtil.STATUS_CREATE.equals(order.getOrderStatus())) {
+            return WxPayNotifyResponse.fail("订单状态不能支付 sn=" + orderSn + " status=" + order.getOrderStatus());
         }
 
         // 检查支付订单金额
@@ -774,52 +791,131 @@ public class WxOrderService {
             return WxPayNotifyResponse.fail(order.getOrderSn() + " : 支付金额不符合 totalFee=" + totalFee);
         }
 
-        order.setPayId(payId);
-        order.setPayTime(LocalDateTime.now());
-        order.setOrderStatus(OrderUtil.STATUS_PAY);
-        if (orderService.updateWithOptimisticLocker(order) == 0) {
-            return WxPayNotifyResponse.fail("更新数据已失效");
-        }
-
-        //  支付成功，有团购信息，更新团购信息
+        // 团购分享图片：图片生成+存储属外部 IO，放在事务前完成。
+        // 生成失败仅记录日志，不阻断支付主流程；若后续事务回滚，残留图片文件可接受。
         LitemallGroupon groupon = grouponService.queryByOrderId(order.getId());
+        LitemallGrouponRules grouponRules = null;
+        String shareUrl = null;
         if (groupon != null) {
-            LitemallGrouponRules grouponRules = grouponRulesService.findById(groupon.getRulesId());
-
-            //仅当发起者才创建分享图片
-            if (groupon.getGrouponId() == 0) {
-                String url = qCodeService.createGrouponShareImage(grouponRules.getGoodsName(), grouponRules.getPicUrl(), groupon);
-                groupon.setShareUrl(url);
-            }
-            groupon.setStatus(GrouponConstant.STATUS_ON);
-            if (grouponService.updateById(groupon) == 0) {
-                return WxPayNotifyResponse.fail("更新数据已失效");
-            }
-
-
-            List<LitemallGroupon> grouponList = grouponService.queryJoinRecord(groupon.getGrouponId());
-            if (groupon.getGrouponId() != 0 && (grouponList.size() >= grouponRules.getDiscountMember() - 1)) {
-                for (LitemallGroupon grouponActivity : grouponList) {
-                    grouponActivity.setStatus(GrouponConstant.STATUS_SUCCEED);
-                    grouponService.updateById(grouponActivity);
+            grouponRules = grouponRulesService.findById(groupon.getRulesId());
+            // 仅当发起者才创建分享图片
+            if (groupon.getGrouponId() == 0 && grouponRules != null) {
+                try {
+                    shareUrl = qCodeService.createGrouponShareImage(grouponRules.getGoodsName(), grouponRules.getPicUrl(), groupon);
+                } catch (Exception e) {
+                    logger.error("生成团购分享图片失败，不影响支付处理 grouponId=" + groupon.getId(), e);
                 }
-
-                LitemallGroupon grouponSource = grouponService.queryById(groupon.getGrouponId());
-                grouponSource.setStatus(GrouponConstant.STATUS_SUCCEED);
-                grouponService.updateById(grouponSource);
             }
         }
 
-        //TODO 发送邮件和短信通知，这里采用异步发送
-        // 订单支付成功以后，会发送短信给用户，以及发送邮件给管理员
-        notifyService.notifyMail("新订单通知", order.toString());
-        // 这里微信的短信平台对参数长度有限制，所以将订单号只截取后6位
-        notifyService.notifySmsTemplateSync(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{orderSn.substring(8, 14)});
+        // 事务核心：悲观锁 + 状态机 + 团购，全部成功或全部回滚。
+        // 必须经 Spring 代理（self）调用，否则 @Transactional 不生效。
+        try {
+            self.payFlow(order.getId(), payId, totalFee, groupon == null ? null : groupon.getId(), grouponRules, shareUrl);
+        } catch (AcceptLitemallException e) {
+            // 并发重复回调已被先到事务处理，幂等返回成功
+            return WxPayNotifyResponse.success(e.getMessage());
+        } catch (LitemallException e) {
+            logger.error("支付回调处理失败 sn=" + orderSn + ": " + e.getMessage());
+            return WxPayNotifyResponse.fail(e.getMessage());
+        }
+
+        // 事务后处理：通知尽力而为，失败不改变支付成功结果（支付事实已提交）
+        try {
+            // 订单支付成功以后，会发送短信给用户，以及发送邮件给管理员
+            notifyService.notifyMail("新订单通知", order.toString());
+            // 这里微信的短信平台对参数长度有限制，所以将订单号只截取后6位
+            notifyService.notifySmsTemplateSync(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{orderSn.substring(8, 14)});
+        } catch (Exception e) {
+            logger.error("支付成功通知发送失败 sn=" + orderSn, e);
+        }
 
         // 取消订单超时未支付任务
         taskService.removeTask(new OrderUnpaidTask(order.getId()));
 
         return WxPayNotifyResponse.success("处理成功!");
+    }
+
+    /**
+     * 支付成功事务核心（悲观锁版 payFlow，回迁自 etm 并剥离其业务耦合）。
+     * <p>
+     * 1. SELECT ... FOR UPDATE 重读订单行，同一订单的并发回调被行锁串行化；
+     * 2. 仅待支付（101）订单允许流转为已支付：已支付幂等返回（AcceptLitemallException），
+     *    已取消等状态拒绝处理（LitemallException），避免"复活"已取消订单造成超卖；
+     * 3. 订单支付信息与团购状态同事务写入，任一步失败抛异常整体回滚。
+     * <p>
+     * 说明：事务回滚时微信会重试回调，支付事实以微信商户平台为准，可对账、可重试。
+     */
+    @Transactional
+    public void payFlow(Integer orderId, String payId, String totalFee, Integer grouponId,
+                        LitemallGrouponRules grouponRules, String shareUrl) {
+        // 1. 悲观锁重读订单：并发双回调时行锁串行，后到事务发现业务已完成则终止
+        LitemallOrder locked = orderService.selectByIdForUpdate(orderId);
+        if (locked == null) {
+            throw new LitemallException("订单不存在 id=" + orderId);
+        }
+        if (OrderUtil.hasPayed(locked)) {
+            // 并发方已处理或历史重复回调，不重复流转
+            throw new AcceptLitemallException("订单已经处理成功!");
+        }
+        if (!OrderUtil.STATUS_CREATE.equals(locked.getOrderStatus())) {
+            // 已取消（102/103/104）等状态：不能流转为已支付，需人工对账退款
+            throw new LitemallException("订单状态不能支付 sn=" + locked.getOrderSn() + " status=" + locked.getOrderStatus());
+        }
+
+        // 2. 金额复核（基于锁内最新数据）
+        if (!totalFee.equals(locked.getActualPrice().toString())) {
+            throw new LitemallException(locked.getOrderSn() + " : 支付金额不符合 totalFee=" + totalFee);
+        }
+
+        // 3. 订单支付状态流转（持有行锁，乐观锁作为纵深防御保留）
+        locked.setPayId(payId);
+        locked.setPayTime(LocalDateTime.now());
+        locked.setOrderStatus(OrderUtil.STATUS_PAY);
+        if (orderService.updateWithOptimisticLocker(locked) == 0) {
+            throw new LitemallException("更新数据已失效");
+        }
+
+        // 4. 团购处理（与订单同事务，失败抛异常整体回滚）
+        if (grouponId == null) {
+            return;
+        }
+        LitemallGroupon groupon = grouponService.queryById(grouponId);
+        if (groupon == null) {
+            throw new LitemallException("团购记录不存在 id=" + grouponId);
+        }
+        if (grouponRules == null) {
+            grouponRules = grouponRulesService.findById(groupon.getRulesId());
+        }
+        if (shareUrl != null) {
+            groupon.setShareUrl(shareUrl);
+        }
+        groupon.setStatus(GrouponConstant.STATUS_ON);
+        if (grouponService.updateById(groupon) == 0) {
+            throw new LitemallException("团购更新失败");
+        }
+
+        // 成团判断：参与者达到门槛，全部置为成功
+        if (groupon.getGrouponId() != 0 && grouponRules != null) {
+            List<LitemallGroupon> grouponList = grouponService.queryJoinRecord(groupon.getGrouponId());
+            if (grouponList.size() >= grouponRules.getDiscountMember() - 1) {
+                for (LitemallGroupon grouponActivity : grouponList) {
+                    grouponActivity.setStatus(GrouponConstant.STATUS_SUCCEED);
+                    if (grouponService.updateById(grouponActivity) == 0) {
+                        throw new LitemallException("团购更新失败");
+                    }
+                }
+
+                LitemallGroupon grouponSource = grouponService.queryById(groupon.getGrouponId());
+                if (grouponSource == null) {
+                    throw new LitemallException("团购发起者记录不存在 id=" + groupon.getGrouponId());
+                }
+                grouponSource.setStatus(GrouponConstant.STATUS_SUCCEED);
+                if (grouponService.updateById(grouponSource) == 0) {
+                    throw new LitemallException("团购更新失败");
+                }
+            }
+        }
     }
 
     /**

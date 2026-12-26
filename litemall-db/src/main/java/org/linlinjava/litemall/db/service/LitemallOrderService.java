@@ -40,6 +40,14 @@ public class LitemallOrderService {
         return litemallOrderMapper.selectByPrimaryKey(orderId);
     }
 
+    /**
+     * 悲观锁读取订单（SELECT ... FOR UPDATE）。
+     * 必须在 @Transactional 方法内调用，行锁随事务结束释放。
+     */
+    public LitemallOrder selectByIdForUpdate(Integer orderId) {
+        return litemallOrderMapper.selectByIdForUpdate(orderId);
+    }
+
     public LitemallOrder findById(Integer userId, Integer orderId) {
         LitemallOrderExample example = new LitemallOrderExample();
         example.or().andIdEqualTo(orderId).andUserIdEqualTo(userId).andDeletedEqualTo(false);

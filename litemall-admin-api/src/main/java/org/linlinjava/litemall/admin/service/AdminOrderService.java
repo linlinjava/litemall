@@ -7,6 +7,8 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.config.AcceptLitemallException;
+import org.linlinjava.litemall.core.config.LitemallException;
 import org.linlinjava.litemall.core.notify.NotifyService;
 import org.linlinjava.litemall.core.notify.NotifyType;
 import org.linlinjava.litemall.core.util.DateTimeUtil;
@@ -18,6 +20,7 @@ import org.linlinjava.litemall.db.util.CouponUserConstant;
 import org.linlinjava.litemall.db.util.GrouponConstant;
 import org.linlinjava.litemall.db.util.OrderUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -55,6 +58,14 @@ public class AdminOrderService {
     @Autowired
     private LitemallCouponUserService couponUserService;
 
+    /**
+     * 自身代理引用：refund 同类调用 refundFlow 必须经过 Spring 代理，@Transactional 才能生效。
+     * {@code @Lazy} 避免自注入的循环依赖问题。
+     */
+    @Autowired
+    @Lazy
+    private AdminOrderService self;
+
     public Object list(String nickname, String consignee, String orderSn, LocalDateTime start, LocalDateTime end, List<Short> orderStatusArray,
                        Integer page, Integer limit, String sort, String order) {
         Map<String, Object> data = (Map)orderService.queryVoSelective(nickname, consignee, orderSn, start, end, orderStatusArray, page, limit, sort, order);
@@ -89,7 +100,6 @@ public class AdminOrderService {
      * @param body 订单信息，{ orderId：xxx }
      * @return 订单退款操作结果
      */
-    @Transactional
     public Object refund(String body) {
         Integer orderId = JacksonUtil.parseInteger(body, "orderId");
         String refundMoney = JacksonUtil.parseString(body, "refundMoney");
@@ -114,7 +124,8 @@ public class AdminOrderService {
             return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "订单不能确认收货");
         }
 
-        // 微信退款
+        // 微信退款：外部 HTTP 调用置于事务外，避免长时间占用数据库连接。
+        // 微信侧按 outRefundNo 幂等，并发/重复调用不会重复退款。
         WxPayRefundRequest wxPayRefundRequest = new WxPayRefundRequest();
         wxPayRefundRequest.setOutTradeNo(order.getOrderSn());
         wxPayRefundRequest.setOutRefundNo("refund_" + order.getOrderSn());
@@ -130,48 +141,28 @@ public class AdminOrderService {
             logger.error(e.getMessage(), e);
             return ResponseUtil.fail(ORDER_REFUND_FAILED, "订单退款失败");
         }
-        if (!wxPayRefundResult.getReturnCode().equals("SUCCESS")) {
+        if (!"SUCCESS".equals(wxPayRefundResult.getReturnCode())) {
             logger.warn("refund fail: " + wxPayRefundResult.getReturnMsg());
             return ResponseUtil.fail(ORDER_REFUND_FAILED, "订单退款失败");
         }
-        if (!wxPayRefundResult.getResultCode().equals("SUCCESS")) {
+        if (!"SUCCESS".equals(wxPayRefundResult.getResultCode())) {
             logger.warn("refund fail: " + wxPayRefundResult.getReturnMsg());
             return ResponseUtil.fail(ORDER_REFUND_FAILED, "订单退款失败");
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        // 设置订单取消状态
-        order.setOrderStatus(OrderUtil.STATUS_REFUND_CONFIRM);
-        order.setEndTime(now);
-        // 记录订单退款相关信息
-        order.setRefundAmount(order.getActualPrice());
-        order.setRefundType("微信退款接口");
-        order.setRefundContent(wxPayRefundResult.getRefundId());
-        order.setRefundTime(now);
-        if (orderService.updateWithOptimisticLocker(order) == 0) {
-            throw new RuntimeException("更新数据已失效");
+        // 事务核心：悲观锁重读 + 状态流转 + 库存回库 + 优惠券返还，全部成功或全部回滚。
+        // 必须经 Spring 代理（self）调用，否则 @Transactional 不生效。
+        try {
+            self.refundFlow(order.getId(), wxPayRefundResult.getRefundId());
+        } catch (AcceptLitemallException e) {
+            // 并发退款已被先到事务处理，幂等返回成功
+            return ResponseUtil.ok();
+        } catch (LitemallException e) {
+            logger.error("退款处理失败 orderId=" + orderId + ": " + e.getMessage());
+            return ResponseUtil.fail(ORDER_REFUND_FAILED, e.getMessage());
         }
 
-        // 商品货品数量增加
-        List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(orderId);
-        for (LitemallOrderGoods orderGoods : orderGoodsList) {
-            Integer productId = orderGoods.getProductId();
-            Short number = orderGoods.getNumber();
-            if (productService.addStock(productId, number) == 0) {
-                throw new RuntimeException("商品货品库存增加失败");
-            }
-        }
-
-        // 返还优惠券
-        List<LitemallCouponUser> couponUsers = couponUserService.findByOid(orderId);
-        for (LitemallCouponUser couponUser: couponUsers) {
-            // 优惠券状态设置为可使用
-            couponUser.setStatus(CouponUserConstant.STATUS_USABLE);
-            couponUser.setUpdateTime(LocalDateTime.now());
-            couponUserService.update(couponUser);
-        }
-
-        //TODO 发送邮件和短信通知，这里采用异步发送
+        // 事务后通知（notifySmsTemplate 为 @Async 异步发送）
         // 退款成功通知用户, 例如“您申请的订单退款 [ 单号:{1} ] 已成功，请耐心等待到账。”
         // 注意订单号只发后6位
         notifyService.notifySmsTemplate(order.getMobile(), NotifyType.REFUND,
@@ -179,6 +170,63 @@ public class AdminOrderService {
 
         logHelper.logOrderSucceed("退款", "订单编号 " + order.getOrderSn());
         return ResponseUtil.ok();
+    }
+
+    /**
+     * 退款事务核心（悲观锁版，参照 etm payFlow 模式）。
+     * <p>
+     * 1. SELECT ... FOR UPDATE 重读订单行，并发退款操作串行化；
+     * 2. 已退款确认的订单幂等返回（AcceptLitemallException），仅申请退款（202）状态允许流转；
+     * 3. 订单状态、库存回库、优惠券返还同事务，任一步失败整体回滚。
+     * <p>
+     * 说明：进入本事务前微信退款已成功（支付事实在外部），若本事务回滚，
+     * 管理员可重试，微信侧按 outRefundNo 幂等返回原退款结果，不会重复退款。
+     */
+    @Transactional
+    public void refundFlow(Integer orderId, String refundId) {
+        LitemallOrder locked = orderService.selectByIdForUpdate(orderId);
+        if (locked == null) {
+            throw new LitemallException("订单不存在 id=" + orderId);
+        }
+        if (OrderUtil.STATUS_REFUND_CONFIRM.equals(locked.getOrderStatus())) {
+            // 并发方已处理，不重复回库/返还优惠券
+            throw new AcceptLitemallException("订单已退款");
+        }
+        if (!OrderUtil.STATUS_REFUND.equals(locked.getOrderStatus())) {
+            throw new LitemallException("订单状态不能退款 sn=" + locked.getOrderSn() + " status=" + locked.getOrderStatus());
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        // 设置订单退款确认状态
+        locked.setOrderStatus(OrderUtil.STATUS_REFUND_CONFIRM);
+        locked.setEndTime(now);
+        // 记录订单退款相关信息
+        locked.setRefundAmount(locked.getActualPrice());
+        locked.setRefundType("微信退款接口");
+        locked.setRefundContent(refundId);
+        locked.setRefundTime(now);
+        if (orderService.updateWithOptimisticLocker(locked) == 0) {
+            throw new LitemallException("更新数据已失效");
+        }
+
+        // 商品货品数量增加（库存回库）
+        List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(orderId);
+        for (LitemallOrderGoods orderGoods : orderGoodsList) {
+            Integer productId = orderGoods.getProductId();
+            Short number = orderGoods.getNumber();
+            if (productService.addStock(productId, number) == 0) {
+                throw new LitemallException("商品货品库存增加失败");
+            }
+        }
+
+        // 返还优惠券
+        List<LitemallCouponUser> couponUsers = couponUserService.findByOid(orderId);
+        for (LitemallCouponUser couponUser : couponUsers) {
+            // 优惠券状态设置为可使用
+            couponUser.setStatus(CouponUserConstant.STATUS_USABLE);
+            couponUser.setUpdateTime(LocalDateTime.now());
+            couponUserService.update(couponUser);
+        }
     }
 
     /**
