@@ -4,6 +4,7 @@ import com.github.pagehelper.PageInfo;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.linlinjava.litemall.core.system.SystemConfig;
+import org.linlinjava.litemall.core.util.HtmlSanitizer;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
 import org.linlinjava.litemall.core.validator.Sort;
@@ -93,6 +94,10 @@ public class WxGoodsController {
 	public Object detail(@LoginUser Integer userId, @NotNull Integer id) {
 		// 商品信息
 		LitemallGoods info = goodsService.findById(id);
+		// 深度防御：库中可能残留修复前写入的恶意详情，公开输出前再净化一次
+		if (info != null) {
+			info.setDetail(HtmlSanitizer.sanitizeGoodsDetail(info.getDetail()));
+		}
 
 		// 商品属性
 		Callable<List> goodsAttributeListCallable = () -> goodsAttributeService.queryByGid(id);

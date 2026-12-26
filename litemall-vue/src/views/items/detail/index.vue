@@ -45,7 +45,7 @@
 
     <div class="item_desc">
       <div class="item_desc_title">商品详情</div>
-      <div class="item_desc_wrap" v-if="goods.info.detail" v-html="goods.info.detail"></div>
+      <div class="item_desc_wrap" v-if="goods.info.detail" v-html="sanitizedDetail"></div>
       <div class="item_desc_wrap" v-else style="text-align: center;">
         <p>无详情</p>
       </div>
@@ -67,6 +67,7 @@ import { goodsDetail, cartGoodsCount, collectAddOrDelete, cartAdd, cartFastAdd }
 
 import { Sku, Swipe, SwipeItem, GoodsAction, GoodsActionButton, GoodsActionIcon, Popup } from 'vant';
 import { setLocalStorage } from '@/utils/local-storage';
+import sanitizeHtml from '@/utils/sanitize';
 import popupProps from './popup-props';
 import _ from 'lodash';
 
@@ -110,6 +111,9 @@ export default {
   },
 
   computed: {
+    sanitizedDetail() {
+      return sanitizeHtml(this.goods.info.detail);
+    },
     props_str() {
       let props_arr = [];
       _.each(this.goods.attribute, json => {

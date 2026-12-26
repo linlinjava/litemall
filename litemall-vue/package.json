@@ -17,6 +17,7 @@
     "@chenfengyuan/vue-countdown": "^1.1.2",
     "axios": ">=0.21.1",
     "dayjs": "^1.7.7",
+    "dompurify": "^2.5.8",
     "js-cookie": "2.2.0",
     "lodash": "^4.17.21",
     "vant": "^2.0.6",

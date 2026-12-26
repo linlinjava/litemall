@@ -5,6 +5,7 @@ import org.apache.commons.logging.LogFactory;
 import org.linlinjava.litemall.admin.dto.GoodsAllinone;
 import org.linlinjava.litemall.admin.vo.CatVo;
 import org.linlinjava.litemall.core.qcode.QCodeService;
+import org.linlinjava.litemall.core.util.HtmlSanitizer;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.db.domain.*;
 import org.linlinjava.litemall.db.service.*;
@@ -50,6 +51,8 @@ public class AdminGoodsService {
 
     private Object validate(GoodsAllinone goodsAllinone) {
         LitemallGoods goods = goodsAllinone.getGoods();
+        // 商品详情将在公开页面以 v-html 渲染，持久化前统一按白名单净化，防止存储型 XSS
+        goods.setDetail(HtmlSanitizer.sanitizeGoodsDetail(goods.getDetail()));
         String name = goods.getName();
         if (StringUtils.isEmpty(name)) {
             return ResponseUtil.badArgument();
