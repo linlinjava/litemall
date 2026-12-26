@@ -16,7 +16,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>1.8</java.version>
-        <maven.test.skip>true</maven.test.skip>
+        <maven.test.skip>false</maven.test.skip>
         <jackson-bom.version>2.21.5</jackson-bom.version>
         <spring-framework.version>5.3.39</spring-framework.version>
         <tomcat.version>9.0.125</tomcat.version>
@@ -201,6 +201,13 @@
                 <artifactId>core</artifactId>
                 <version>3.5.3</version>
             </dependency>
+
+            <!-- 商品详情富文本白名单净化（防存储型 XSS），1.18.3 字节码为 Java 8 -->
+            <dependency>
+                <groupId>org.jsoup</groupId>
+                <artifactId>jsoup</artifactId>
+                <version>1.18.3</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -256,6 +263,42 @@
                 <configuration>
                     <source>1.8</source>
                     <target>1.8</target>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- 遗留测试为手工集成测试：依赖 MySQL/Redis/短信/邮件/对象存储等外部环境，
+                         不纳入自动化构建（可在 IDE 中直接运行）；
+                         自动化覆盖由不依赖外部环境的单元测试承担。 -->
+                    <excludes>
+                        <exclude>**/AdminConfigTest.java</exclude>
+                        <exclude>**/BcryptTest.java</exclude>
+                        <exclude>**/CreateShareImageTest.java</exclude>
+                        <exclude>**/DbTest.java</exclude>
+                        <exclude>**/PermissionTest.java</exclude>
+                        <exclude>**/AllinoneConfigTest.java</exclude>
+                        <exclude>**/AliyunStorageTest.java</exclude>
+                        <exclude>**/AsyncTest.java</exclude>
+                        <exclude>**/CoreConfigTest.java</exclude>
+                        <exclude>**/ExpressTest.java</exclude>
+                        <exclude>**/IntegerTest.java</exclude>
+                        <exclude>**/LocalStorageTest.java</exclude>
+                        <exclude>**/MailTest.java</exclude>
+                        <exclude>**/QiniuStorageTest.java</exclude>
+                        <exclude>**/SmsTest.java</exclude>
+                        <exclude>**/TaskTest.java</exclude>
+                        <exclude>**/TencentStorageTest.java</exclude>
+                        <exclude>**/BCryptTest.java</exclude>
+                        <exclude>**/DbConfigTest.java</exclude>
+                        <exclude>**/DbUtilTest.java</exclude>
+                        <exclude>**/MapperReturnTest.java</exclude>
+                        <exclude>**/StatMapperTest.java</exclude>
+                        <exclude>**/StockTest.java</exclude>
+                        <exclude>**/BigDecimalTest.java</exclude>
+                        <exclude>**/WxConfigTest.java</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
         </plugins>
