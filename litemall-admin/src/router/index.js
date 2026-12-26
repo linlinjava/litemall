@@ -440,6 +440,26 @@ export const asyncRoutes = [
           title: 'app.menu.sys_os',
           noCache: true
         }
+      },
+      {
+        path: 'blacklist',
+        component: () => import('@/views/sys/blacklist'),
+        name: 'sysBlacklist',
+        meta: {
+          perms: ['GET /admin/blacklist/list', 'GET /admin/blacklist/read', 'POST /admin/blacklist/create', 'POST /admin/blacklist/update', 'POST /admin/blacklist/delete', 'POST /admin/blacklist/release'],
+          title: 'app.menu.sys_blacklist',
+          noCache: true
+        }
+      },
+      {
+        path: 'weak-password',
+        component: () => import('@/views/sys/weakPassword'),
+        name: 'sysWeakPassword',
+        meta: {
+          perms: ['GET /admin/weakPassword/list', 'GET /admin/weakPassword/read', 'POST /admin/weakPassword/create', 'POST /admin/weakPassword/update', 'POST /admin/weakPassword/delete', 'POST /admin/weakPassword/batchCreate'],
+          title: 'app.menu.sys_weak_password',
+          noCache: true
+        }
       }
     ]
   },

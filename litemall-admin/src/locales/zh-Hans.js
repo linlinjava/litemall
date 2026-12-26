@@ -42,6 +42,8 @@ export default {
       sys_log: '操作日志',
       sys_role: '角色管理',
       sys_os: '对象存储',
+      sys_blacklist: 'IP黑名单',
+      sys_weak_password: '弱口令字典',
       config: '配置管理',
       config_mall: '商场配置',
       config_express: '运费配置',
@@ -909,6 +911,96 @@ export default {
     },
     button: {
       upload: '点击上传'
+    }
+  },
+  sys_blacklist: {
+    table: {
+      id: 'ID',
+      ip: 'IP地址',
+      type: '封禁类型',
+      status: '状态',
+      reason: '封禁原因',
+      expire_time: '过期时间',
+      add_time: '添加时间',
+      actions: '操作'
+    },
+    value: {
+      type_auto: 'SQL注入自动封禁',
+      type_manual: '手动封禁',
+      status_banned: '封禁中',
+      status_released: '已解封',
+      permanent: '永久'
+    },
+    form: {
+      ip: 'IP地址',
+      reason: '封禁原因',
+      expire_time: '过期时间'
+    },
+    placeholder: {
+      filter_ip: '请输入IP地址',
+      filter_type: '封禁类型',
+      filter_status: '状态',
+      reason: '默认为“手动封禁”',
+      expire_time: '留空表示永久封禁'
+    },
+    dialog: {
+      create: '添加封禁',
+      update: '修改封禁时长',
+      detail: '封禁详情'
+    },
+    detail: {
+      url: '触发URL',
+      params: '触发参数'
+    },
+    button: {
+      detail: '详情',
+      release: '解封'
+    },
+    text: {
+      create_success: '封禁添加成功',
+      update_success: '封禁时长更新成功',
+      release_success: '解封成功',
+      delete_success: '删除成功',
+      release_confirm: '确定解封该IP吗？解封后该IP可立即访问系统',
+      delete_confirm: '确定删除该条封禁记录吗？删除后该IP的封禁同时失效'
+    }
+  },
+  sys_weak_password: {
+    table: {
+      id: 'ID',
+      password: '弱口令',
+      add_time: '添加时间',
+      actions: '操作'
+    },
+    form: {
+      password: '弱口令'
+    },
+    placeholder: {
+      filter_password: '请输入弱口令关键字',
+      batch: '每行一个弱口令，空行与重复项自动跳过',
+      check_password: '请输入待检测的密码'
+    },
+    dialog: {
+      create: '添加弱口令',
+      update: '编辑弱口令',
+      batch: '批量添加弱口令',
+      check: '弱口令检测'
+    },
+    button: {
+      batch_create: '批量添加',
+      check: '口令检测',
+      do_check: '开始检测'
+    },
+    text: {
+      create_success: '添加成功',
+      update_success: '更新成功',
+      delete_success: '删除成功',
+      delete_confirm: '确定删除该弱口令吗？删除后注册与改密将不再拦截该口令',
+      batch_empty: '请输入至少一个弱口令',
+      batch_success: '成功添加 {count} 条，重复项已跳过',
+      check_result: '检测结果',
+      check_weak: '命中弱口令字典，禁止使用',
+      check_strong: '未命中弱口令字典'
     }
   },
   config_mall: {

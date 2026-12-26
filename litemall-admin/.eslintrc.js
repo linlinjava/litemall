@@ -1,8 +1,9 @@
 module.exports = {
   root: true,
+  parser: 'vue-eslint-parser',
   parserOptions: {
-    ecmaVersion:"latest",
     parser: 'babel-eslint',
+    ecmaVersion: 2020,
     sourceType: 'module'
   },
   env: {

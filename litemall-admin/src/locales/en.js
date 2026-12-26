@@ -42,6 +42,8 @@ export default {
       sys_log: 'Logs',
       sys_role: 'Roles',
       sys_os: 'Storage',
+      sys_blacklist: 'IP Blacklist',
+      sys_weak_password: 'Weak Passwords',
       config: 'Configuration',
       config_mall: 'Mall config',
       config_express: 'Freight config',
@@ -909,6 +911,96 @@ export default {
     },
     button: {
       upload: 'Upload'
+    }
+  },
+  sys_blacklist: {
+    table: {
+      id: 'ID',
+      ip: 'IP address',
+      type: 'Ban type',
+      status: 'Status',
+      reason: 'Reason',
+      expire_time: 'Expire time',
+      add_time: 'Time added',
+      actions: 'Actions'
+    },
+    value: {
+      type_auto: 'SQL injection auto-ban',
+      type_manual: 'Manual ban',
+      status_banned: 'Banned',
+      status_released: 'Released',
+      permanent: 'Permanent'
+    },
+    form: {
+      ip: 'IP address',
+      reason: 'Reason',
+      expire_time: 'Expire time'
+    },
+    placeholder: {
+      filter_ip: 'IP address',
+      filter_type: 'Ban type',
+      filter_status: 'Status',
+      reason: 'Defaults to manual ban',
+      expire_time: 'Leave empty for permanent ban'
+    },
+    dialog: {
+      create: 'Add ban',
+      update: 'Edit ban duration',
+      detail: 'Ban detail'
+    },
+    detail: {
+      url: 'Trigger URL',
+      params: 'Trigger params'
+    },
+    button: {
+      detail: 'Detail',
+      release: 'Release'
+    },
+    text: {
+      create_success: 'Ban added',
+      update_success: 'Ban duration updated',
+      release_success: 'Released',
+      delete_success: 'Deleted',
+      release_confirm: 'Release this IP? It will be able to access the system immediately',
+      delete_confirm: 'Delete this ban record? The ban on this IP will be lifted as well'
+    }
+  },
+  sys_weak_password: {
+    table: {
+      id: 'ID',
+      password: 'Weak password',
+      add_time: 'Time added',
+      actions: 'Actions'
+    },
+    form: {
+      password: 'Weak password'
+    },
+    placeholder: {
+      filter_password: 'Weak password keyword',
+      batch: 'One weak password per line; empty lines and duplicates are skipped',
+      check_password: 'Password to check'
+    },
+    dialog: {
+      create: 'Add weak password',
+      update: 'Edit weak password',
+      batch: 'Batch add weak passwords',
+      check: 'Weak password check'
+    },
+    button: {
+      batch_create: 'Batch add',
+      check: 'Check',
+      do_check: 'Check now'
+    },
+    text: {
+      create_success: 'Added',
+      update_success: 'Updated',
+      delete_success: 'Deleted',
+      delete_confirm: 'Delete this weak password? Registration and password change will no longer reject it',
+      batch_empty: 'Please enter at least one weak password',
+      batch_success: '{count} added, duplicates skipped',
+      check_result: 'Result',
+      check_weak: 'Found in weak password dictionary, do not use',
+      check_strong: 'Not in weak password dictionary'
     }
   },
   config_mall: {
