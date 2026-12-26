@@ -22,6 +22,7 @@ import org.linlinjava.litemall.wx.dto.UserToken;
 import org.linlinjava.litemall.wx.dto.WxLoginInfo;
 import org.linlinjava.litemall.wx.service.CaptchaCodeManager;
 import org.linlinjava.litemall.wx.service.UserTokenManager;
+import org.linlinjava.litemall.core.security.LoginGuard;
 import org.linlinjava.litemall.core.util.IpUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
@@ -60,6 +61,14 @@ public class WxAuthController {
     @Autowired
     private LitemallWeakPasswordService weakPasswordService;
 
+    @Autowired
+    private LoginGuard loginGuard;
+
+    /**
+     * 账号不存在时用于等价 BCrypt 耗时的哑哈希，消除"账号是否存在"的响应时间差异（防枚举）。
+     */
+    private static final String DUMMY_PASSWORD_HASH = new BCryptPasswordEncoder().encode("litemall-timing-equalizer");
+
     /**
      * 账号登录
      *
@@ -75,24 +84,43 @@ public class WxAuthController {
             return ResponseUtil.badArgument();
         }
 
-        List<LitemallUser> userList = userService.queryByUsername(username);
-        LitemallUser user = null;
-        if (userList.size() > 1) {
-            return ResponseUtil.serious();
-        } else if (userList.size() == 0) {
-            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号不存在");
-        } else {
-            user = userList.get(0);
+        // 安全计数使用可信客户端 IP，防止伪造代理头轮换 IP 绕过限流
+        String clientIp = IpUtil.getTrustedClientIp(request);
+        String accountKey = "wx:" + username;
+
+        // 1. IP 限速：窗口内尝试次数过多直接拒绝（不论成败）；
+        //    响应伪装为普通登录失败，不暴露限流是否触发
+        if (loginGuard.registerIpAttempt(clientIp)) {
+            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号或密码错误");
         }
 
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        if (!encoder.matches(password, user.getPassword())) {
-            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号密码不对");
+        // 2. 账号锁定：连续失败达到阈值后锁定一段时间；响应同样伪装为普通登录失败
+        if (loginGuard.isAccountLocked(accountKey)) {
+            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号或密码错误");
         }
+
+        List<LitemallUser> userList = userService.queryByUsername(username);
+        if (userList.size() > 1) {
+            return ResponseUtil.serious();
+        }
+
+        // 3. 凭据校验：账号不存在/密码错误统一返回一致的错误码与文案，避免账号枚举；
+        //    账号不存在时对哑哈希做等价 BCrypt 运算，消除响应时间差异
+        LitemallUser user = userList.isEmpty() ? null : userList.get(0);
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String storedHash = (user != null) ? user.getPassword() : DUMMY_PASSWORD_HASH;
+        if (!encoder.matches(password, storedHash)) {
+            int failCount = loginGuard.recordAccountFail(accountKey);
+            loginGuard.applyFailDelay(failCount);
+            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号或密码错误");
+        }
+
+        // 登录成功：清空该账号与该 IP 的失败计数
+        loginGuard.recordSuccess(accountKey, clientIp);
 
         // 更新登录情况
         user.setLastLoginTime(LocalDateTime.now());
-        user.setLastLoginIp(IpUtil.getIpAddr(request));
+        user.setLastLoginIp(clientIp);
         if (userService.updateById(user) == 0) {
             return ResponseUtil.updatedDataFailed();
         }
@@ -152,7 +180,7 @@ public class WxAuthController {
             user.setUserLevel((byte) 0);
             user.setStatus((byte) 0);
             user.setLastLoginTime(LocalDateTime.now());
-            user.setLastLoginIp(IpUtil.getIpAddr(request));
+            user.setLastLoginIp(IpUtil.getTrustedClientIp(request));
             user.setSessionKey(sessionKey);
 
             userService.add(user);
@@ -161,7 +189,7 @@ public class WxAuthController {
             couponAssignService.assignForRegister(user.getId());
         } else {
             user.setLastLoginTime(LocalDateTime.now());
-            user.setLastLoginIp(IpUtil.getIpAddr(request));
+            user.setLastLoginIp(IpUtil.getTrustedClientIp(request));
             user.setSessionKey(sessionKey);
             if (userService.updateById(user) == 0) {
                 return ResponseUtil.updatedDataFailed();
@@ -181,14 +209,14 @@ public class WxAuthController {
     /**
      * 请求注册验证码
      *
-     * TODO
-     * 这里需要一定机制防止短信验证码被滥用
+     * 防滥用：同 IP 10 分钟内最多 5 次、同手机号每日最多 10 次、
+     * 同手机号 60 秒重发冷却；验证码由 SecureRandom 生成。
      *
      * @param body 手机号码 { mobile }
      * @return
      */
     @PostMapping("regCaptcha")
-    public Object registerCaptcha(@RequestBody String body) {
+    public Object registerCaptcha(@RequestBody String body, HttpServletRequest request) {
         String phoneNumber = JacksonUtil.parseString(body, "mobile");
         if (StringUtils.isEmpty(phoneNumber)) {
             return ResponseUtil.badArgument();
@@ -201,8 +229,15 @@ public class WxAuthController {
             return ResponseUtil.fail(AUTH_CAPTCHA_UNSUPPORT, "小程序后台验证码服务不支持");
         }
         String code = CharUtil.getRandomNum(6);
-        boolean successful = CaptchaCodeManager.addToCache(phoneNumber, code);
-        if (!successful) {
+        String clientIp = IpUtil.getTrustedClientIp(request);
+        int sendResult = CaptchaCodeManager.trySend(clientIp, phoneNumber, code);
+        if (sendResult == CaptchaCodeManager.SEND_IP_LIMITED) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_FREQUENCY, "请求过于频繁，请稍后再试");
+        }
+        if (sendResult == CaptchaCodeManager.SEND_PHONE_DAILY_LIMITED) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_FREQUENCY, "该手机号今日验证码发送次数已达上限");
+        }
+        if (sendResult == CaptchaCodeManager.SEND_COOLDOWN) {
             return ResponseUtil.fail(AUTH_CAPTCHA_FREQUENCY, "验证码未超时1分钟，不能发送");
         }
         notifyService.notifySmsTemplate(phoneNumber, NotifyType.CAPTCHA, new String[]{code});
@@ -268,9 +303,12 @@ public class WxAuthController {
         if (!RegexUtil.isMobileSimple(mobile)) {
             return ResponseUtil.fail(AUTH_INVALID_MOBILE, "手机号格式不正确");
         }
-        //判断验证码是否正确
-        String cacheCode = CaptchaCodeManager.getCachedCaptcha(mobile);
-        if (cacheCode == null || cacheCode.isEmpty() || !cacheCode.equals(code)) {
+        // 校验验证码：失败计数（5 次作废）+ 成功一次性消费
+        int verifyResult = CaptchaCodeManager.verifyCaptcha(mobile, code);
+        if (verifyResult == CaptchaCodeManager.VERIFY_TOO_MANY_ATTEMPTS) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_UNMATCH, "验证码错误次数过多，请重新获取");
+        }
+        if (verifyResult != CaptchaCodeManager.VERIFY_OK) {
             return ResponseUtil.fail(AUTH_CAPTCHA_UNMATCH, "验证码错误");
         }
 
@@ -313,7 +351,7 @@ public class WxAuthController {
         user.setUserLevel((byte) 0);
         user.setStatus((byte) 0);
         user.setLastLoginTime(LocalDateTime.now());
-        user.setLastLoginIp(IpUtil.getIpAddr(request));
+        user.setLastLoginIp(IpUtil.getTrustedClientIp(request));
         userService.add(user);
 
         // 给新用户发送注册优惠券
@@ -336,14 +374,14 @@ public class WxAuthController {
     /**
      * 请求验证码
      *
-     * TODO
-     * 这里需要一定机制防止短信验证码被滥用
+     * 防滥用：同 IP 10 分钟内最多 5 次、同手机号每日最多 10 次、
+     * 同手机号 60 秒重发冷却；验证码由 SecureRandom 生成。
      *
      * @param body 手机号码 { mobile: xxx, type: xxx }
      * @return
      */
     @PostMapping("captcha")
-    public Object captcha(@LoginUser Integer userId, @RequestBody String body) {
+    public Object captcha(@LoginUser Integer userId, @RequestBody String body, HttpServletRequest request) {
         if(userId == null){
             return ResponseUtil.unlogin();
         }
@@ -363,8 +401,15 @@ public class WxAuthController {
             return ResponseUtil.fail(AUTH_CAPTCHA_UNSUPPORT, "小程序后台验证码服务不支持");
         }
         String code = CharUtil.getRandomNum(6);
-        boolean successful = CaptchaCodeManager.addToCache(phoneNumber, code);
-        if (!successful) {
+        String clientIp = IpUtil.getTrustedClientIp(request);
+        int sendResult = CaptchaCodeManager.trySend(clientIp, phoneNumber, code);
+        if (sendResult == CaptchaCodeManager.SEND_IP_LIMITED) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_FREQUENCY, "请求过于频繁，请稍后再试");
+        }
+        if (sendResult == CaptchaCodeManager.SEND_PHONE_DAILY_LIMITED) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_FREQUENCY, "该手机号今日验证码发送次数已达上限");
+        }
+        if (sendResult == CaptchaCodeManager.SEND_COOLDOWN) {
             return ResponseUtil.fail(AUTH_CAPTCHA_FREQUENCY, "验证码未超时1分钟，不能发送");
         }
         notifyService.notifySmsTemplate(phoneNumber, NotifyType.CAPTCHA, new String[]{code});
@@ -402,10 +447,14 @@ public class WxAuthController {
             return ResponseUtil.fail(AUTH_PASSWORD_IS_WEAK, "新密码为弱口令，请设置更安全的密码");
         }
 
-        //判断验证码是否正确
-        String cacheCode = CaptchaCodeManager.getCachedCaptcha(mobile);
-        if (cacheCode == null || cacheCode.isEmpty() || !cacheCode.equals(code))
+        // 校验验证码：失败计数（5 次作废）+ 成功一次性消费
+        int verifyResult = CaptchaCodeManager.verifyCaptcha(mobile, code);
+        if (verifyResult == CaptchaCodeManager.VERIFY_TOO_MANY_ATTEMPTS) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_UNMATCH, "验证码错误次数过多，请重新获取");
+        }
+        if (verifyResult != CaptchaCodeManager.VERIFY_OK) {
             return ResponseUtil.fail(AUTH_CAPTCHA_UNMATCH, "验证码错误");
+        }
 
         List<LitemallUser> userList = userService.queryByMobile(mobile);
         LitemallUser user = null;
@@ -456,10 +505,14 @@ public class WxAuthController {
             return ResponseUtil.badArgument();
         }
 
-        //判断验证码是否正确
-        String cacheCode = CaptchaCodeManager.getCachedCaptcha(mobile);
-        if (cacheCode == null || cacheCode.isEmpty() || !cacheCode.equals(code))
+        // 校验验证码：失败计数（5 次作废）+ 成功一次性消费
+        int verifyResult = CaptchaCodeManager.verifyCaptcha(mobile, code);
+        if (verifyResult == CaptchaCodeManager.VERIFY_TOO_MANY_ATTEMPTS) {
+            return ResponseUtil.fail(AUTH_CAPTCHA_UNMATCH, "验证码错误次数过多，请重新获取");
+        }
+        if (verifyResult != CaptchaCodeManager.VERIFY_OK) {
             return ResponseUtil.fail(AUTH_CAPTCHA_UNMATCH, "验证码错误");
+        }
 
         List<LitemallUser> userList = userService.queryByMobile(mobile);
         LitemallUser user = null;

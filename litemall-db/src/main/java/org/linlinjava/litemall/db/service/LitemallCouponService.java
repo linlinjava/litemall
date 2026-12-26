@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
+import java.security.SecureRandom;
 import java.util.stream.Collectors;
 
 @Service
@@ -146,7 +146,8 @@ public class LitemallCouponService {
         String base = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         base += "0123456789";
 
-        Random random = new Random();
+        // 优惠码可被兑换为真实权益，使用 SecureRandom 避免 java.util.Random 的可预测性
+        SecureRandom random = new SecureRandom();
         StringBuffer sb = new StringBuffer();
         for (int i = 0; i < num; i++) {
             int number = random.nextInt(base.length());

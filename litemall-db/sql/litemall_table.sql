@@ -825,7 +825,7 @@ CREATE TABLE `litemall_user` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `litemall_weak_password` (P0 安全加固：弱口令字典)
+-- Table structure for table `litemall_weak_password`
 --
 
 CREATE TABLE IF NOT EXISTS `litemall_weak_password` (
@@ -839,7 +839,7 @@ CREATE TABLE IF NOT EXISTS `litemall_weak_password` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='弱口令字典表';
 
 --
--- Table structure for table `litemall_ip_blacklist` (P0 安全加固：IP黑名单)
+-- Table structure for table `litemall_ip_blacklist`
 --
 
 CREATE TABLE IF NOT EXISTS `litemall_ip_blacklist` (

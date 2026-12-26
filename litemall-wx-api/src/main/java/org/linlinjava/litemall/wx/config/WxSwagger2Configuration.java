@@ -1,6 +1,8 @@
 package org.linlinjava.litemall.wx.config;
 
 import com.github.xiaoymin.swaggerbootstrapui.annotations.EnableSwaggerBootstrapUI;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import springfox.documentation.builders.ApiInfoBuilder;
@@ -22,12 +24,20 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2;
 @Configuration
 @EnableSwagger2
 @EnableSwaggerBootstrapUI
+// 生产环境开关：swagger.production=true 时整个 Swagger 配置（含 @EnableSwagger2 与文档 UI）不装配，
+// 生产环境不暴露 API 文档面；开发环境保持 false。
+@ConditionalOnProperty(name = "swagger.production", havingValue = "false", matchIfMissing = true)
 public class WxSwagger2Configuration {
+
+    @Value("${swagger.production:false}")
+    private boolean production;
+
     @Bean
     public Docket wxDocket() {
 
         return new Docket(DocumentationType.SWAGGER_2)
                 .groupName("wx")
+                .enable(!production)
                 .apiInfo(wxApiInfo())
                 .select()
                 .apis(RequestHandlerSelectors.basePackage("org.linlinjava.litemall.wx.web"))

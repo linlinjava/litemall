@@ -9,6 +9,8 @@ public class CaptchaItem {
     private String phoneNumber;
     private String code;
     private LocalDateTime expireTime;
+    /** 累计校验失败次数，达到上限后验证码作废 */
+    private int attempts;
 
     public String getPhoneNumber() {
         return phoneNumber;
@@ -32,5 +34,13 @@ public class CaptchaItem {
 
     public void setExpireTime(LocalDateTime expireTime) {
         this.expireTime = expireTime;
+    }
+
+    public int getAttempts() {
+        return attempts;
+    }
+
+    public void setAttempts(int attempts) {
+        this.attempts = attempts;
     }
 }

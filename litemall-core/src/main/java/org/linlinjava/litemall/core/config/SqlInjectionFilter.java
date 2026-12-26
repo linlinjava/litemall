@@ -27,7 +27,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * SQL注入检测过滤器（回迁自 etm 并改良）。
+ * SQL注入检测过滤器。
  *
  * 职责：
  * 1. 拦截黑名单 IP 的请求（支持过期时间，过期自动放行）；
@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  *    - 中置信特征（注释符、关键字组合等）：仅记录告警日志放行，避免误封
  *      （正常内容可能包含 "--" 等字符；真正的注入由参数化查询 + Druid WallFilter 兜底）。
  *
- * 相对 etm 原实现的改良：
+ * 关键设计点：
  * - 客户端 IP 改用 IpUtil.getTrustedClientIp，防止伪造 X-Forwarded-For 绕过/嫁祸；
  * - 去除全角字符正则与"特殊字符数量>10"两条高误判规则；
  * - password 参数不参与检测（密码内容任意，且经参数化查询不存在注入风险）；

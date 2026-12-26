@@ -173,7 +173,7 @@ public class AdminOrderService {
     }
 
     /**
-     * 退款事务核心（悲观锁版，参照 etm payFlow 模式）。
+     * 退款事务核心（悲观锁版）。
      * <p>
      * 1. SELECT ... FOR UPDATE 重读订单行，并发退款操作串行化；
      * 2. 已退款确认的订单幂等返回（AcceptLitemallException），仅申请退款（202）状态允许流转；

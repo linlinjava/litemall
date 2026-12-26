@@ -18,6 +18,10 @@ litemall:
     token:
     # 消息推送配置AesKey
     aes-key:
+    # JWT 签名密钥：生产环境务必通过环境变量 LITEMALL_WX_JWT_SECRET 或此处注入，
+    # 长度>=32 字符、严格保密、多实例共享同一密钥。未配置时启动生成随机密钥（重启后 token 失效）；
+    # 配置为公开已知的旧密钥 "X-Litemall-Token" 或长度不足将拒绝启动。
+    jwt-secret:
 
   #通知相关配置
   notify:

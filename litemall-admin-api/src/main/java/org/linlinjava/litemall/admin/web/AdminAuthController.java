@@ -481,7 +481,7 @@ public class AdminAuthController {
     /**
      * 一个权限码可能对应多个接口（例如 admin:order:read 同时用于订单详情和列表），
      * 必须聚合成列表，否则后注册的接口会把先注册的覆盖掉，导致前端按接口串判断的按钮消失。
-     * （回迁自 etm 的聚合修复；基线 Map&lt;String,String&gt; 还会把未匹配权限的 null 塞入结果集）
+     * （旧 Map&lt;String,String&gt; 实现还会把未匹配权限的 null 塞入结果集）
      */
     private HashMap<String, List<String>> systemPermissionsMap = null;
 

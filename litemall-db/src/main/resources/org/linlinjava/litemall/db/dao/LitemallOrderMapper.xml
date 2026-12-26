@@ -804,7 +804,7 @@
     update litemall_order set deleted = 1
     where id = #{id,jdbcType=INTEGER}
   </update>
-  <!-- 悲观锁读取：支付/退款并发回调按行锁串行处理，必须在事务内使用（回迁自 etm） -->
+  <!-- 悲观锁读取：支付/退款并发回调按行锁串行处理，必须在事务内使用 -->
   <select id="selectByIdForUpdate" parameterType="java.lang.Integer" resultMap="BaseResultMap">
     select
     <include refid="Base_Column_List" />

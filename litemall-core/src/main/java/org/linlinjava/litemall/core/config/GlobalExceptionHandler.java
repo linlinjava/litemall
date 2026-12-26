@@ -22,7 +22,7 @@ import javax.validation.ValidationException;
 import java.util.Set;
 
 /**
- * 全局异常处理（回迁自 etm 并适配 Spring 5.1 / javax）。
+ * 全局异常处理。
  * <p>
  * 分级策略：
  * 1. 客户端参数类错误（类型不匹配、缺参、请求体解析失败、上传超限等）降为 WARN，不打印堆栈；

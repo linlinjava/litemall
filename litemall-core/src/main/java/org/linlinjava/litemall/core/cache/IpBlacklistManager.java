@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * IP黑名单内存缓存（启动时从数据库加载，管理端操作时同步更新）。
- * 使用 ConcurrentHashMap 保证并发安全（原 etm 实现为 HashMap，存在并发风险）。
+ * 使用 ConcurrentHashMap 保证并发安全。
  */
 public class IpBlacklistManager {
     private static final Map<String, LitemallIpBlacklist> IP_BLACKLIST = new ConcurrentHashMap<>();
