@@ -1,4 +1,9 @@
 litemall:
+  # 本地开发跨域白名单：仅允许本机前端来源；生产部署请清空 patterns 并配置精确域名白名单
+  cors:
+    allowed-origin-patterns: http://localhost:*,http://127.0.0.1:*
+    allow-credentials: true
+
   # 开发者应该设置成自己的wx相关信息
   wx:
     app-id: wxa5b486c6b918ecfb
