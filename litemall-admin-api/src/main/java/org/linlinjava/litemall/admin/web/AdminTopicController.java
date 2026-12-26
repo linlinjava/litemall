@@ -5,6 +5,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.linlinjava.litemall.admin.annotation.RequiresPermissionsDesc;
+import org.linlinjava.litemall.core.util.HtmlSanitizer;
 import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
@@ -53,7 +54,9 @@ public class AdminTopicController {
         if (StringUtils.isEmpty(title)) {
             return ResponseUtil.badArgument();
         }
-        String content = topic.getContent();
+        // 专题正文将在公开页面以 v-html 渲染，持久化前统一按白名单净化，防止存储型 XSS
+        String content = HtmlSanitizer.sanitizeTopicContent(topic.getContent());
+        topic.setContent(content);
         if (StringUtils.isEmpty(content)) {
             return ResponseUtil.badArgument();
         }

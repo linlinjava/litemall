@@ -74,4 +74,28 @@ public class HtmlSanitizerTest {
         assertEquals(HtmlSanitizer.sanitizeGoodsDetail(dirty),
                 HtmlSanitizer.sanitizeGoodsDetail(HtmlSanitizer.sanitizeGoodsDetail(dirty)));
     }
+
+    @Test
+    public void testTopicContentStripsDangerousTagsAttributesAndProtocols() {
+        String dirty = "<h2>专题标题</h2><p onmouseover=\"alert(1)\">专题正文"
+                + "<script>alert('xss')</script><iframe src=\"https://evil.example\"></iframe>"
+                + "<img src=\"x\" onerror=\"alert(2)\">"
+                + "<a href=\"javascript:alert(3)\">危险链接</a>"
+                + "<a href=\"https://example.com\">安全链接</a></p>";
+        String clean = HtmlSanitizer.sanitizeTopicContent(dirty);
+        assertTrue(clean.contains("<h2>专题标题</h2>"));
+        assertTrue(clean.contains("专题正文"));
+        assertTrue(clean.contains("href=\"https://example.com\""));
+        assertFalse(clean.contains("<script"));
+        assertFalse(clean.contains("<iframe"));
+        assertFalse(clean.contains("onmouseover"));
+        assertFalse(clean.contains("onerror"));
+        assertFalse(clean.contains("javascript:"));
+        assertFalse(clean.contains("alert"));
+    }
+
+    @Test
+    public void testTopicContentOnlyUnsafeTagsBecomesEmpty() {
+        assertEquals("", HtmlSanitizer.sanitizeTopicContent("<script>alert(1)</script><svg onload=\"alert(2)\"/>"));
+    }
 }

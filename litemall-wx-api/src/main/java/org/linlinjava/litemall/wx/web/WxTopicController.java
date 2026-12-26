@@ -2,6 +2,7 @@ package org.linlinjava.litemall.wx.web;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.util.HtmlSanitizer;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
 import org.linlinjava.litemall.core.validator.Sort;
@@ -65,6 +66,10 @@ public class WxTopicController {
     @GetMapping("detail")
     public Object detail(@LoginUser Integer userId, @NotNull Integer id) {
         LitemallTopic topic = topicService.findById(id);
+        // 深度防御：库中可能残留修复前写入的恶意正文，公开输出前再净化一次
+        if (topic != null) {
+            topic.setContent(HtmlSanitizer.sanitizeTopicContent(topic.getContent()));
+        }
         List<LitemallGoods> goods = new ArrayList<>();
         for (Integer i : topic.getGoods()) {
             LitemallGoods good = goodsService.findByIdVO(i);

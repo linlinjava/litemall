@@ -40,6 +40,17 @@ public final class HtmlSanitizer {
      * 净化商品详情富文本，返回仅包含安全标签与属性的 HTML。
      */
     public static String sanitizeGoodsDetail(String dirty) {
+        return sanitizeRichText(dirty);
+    }
+
+    /**
+     * 净化专题正文富文本，返回仅包含安全标签与属性的 HTML。
+     */
+    public static String sanitizeTopicContent(String dirty) {
+        return sanitizeRichText(dirty);
+    }
+
+    private static String sanitizeRichText(String dirty) {
         if (dirty == null) {
             return null;
         }

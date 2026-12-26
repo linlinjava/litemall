@@ -1,7 +1,7 @@
 <template>
   <div class="goods_topic">
     <div class="topic-detail"
-         v-html="topic.content">
+         v-html="sanitizedContent">
     </div>
 
     <van-row gutter>
@@ -23,6 +23,7 @@
 <script>
 import { topicDetail, topicRelated } from '@/api/api';
 import { Card, Row, Col } from 'vant';
+import sanitizeHtml from '@/utils/sanitize';
 
 export default {
   props: {
@@ -34,6 +35,11 @@ export default {
       topicGoods: [],
       topicRelated: []
     };
+  },
+  computed: {
+    sanitizedContent() {
+      return sanitizeHtml(this.topic.content);
+    }
   },
 
   created() {
