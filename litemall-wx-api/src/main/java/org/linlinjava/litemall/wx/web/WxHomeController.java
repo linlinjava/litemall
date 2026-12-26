@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
+import java.util.function.IntFunction;
 
 /**
  * 首页服务
@@ -96,13 +97,17 @@ public class WxHomeController {
         }
 
 
-        Callable<List> newGoodsListCallable = () -> goodsService.queryByNew(0, SystemConfig.getNewLimit());
+        Callable<List> newGoodsListCallable = () -> queryByLimit(SystemConfig.getNewLimit(),
+                limit -> goodsService.queryByNew(0, limit));
 
-        Callable<List> hotGoodsListCallable = () -> goodsService.queryByHot(0, SystemConfig.getHotLimit());
+        Callable<List> hotGoodsListCallable = () -> queryByLimit(SystemConfig.getHotLimit(),
+                limit -> goodsService.queryByHot(0, limit));
 
-        Callable<List> brandListCallable = () -> brandService.query(0, SystemConfig.getBrandLimit());
+        Callable<List> brandListCallable = () -> queryByLimit(SystemConfig.getBrandLimit(),
+                limit -> brandService.query(0, limit));
 
-        Callable<List> topicListCallable = () -> topicService.queryList(0, SystemConfig.getTopicLimit());
+        Callable<List> topicListCallable = () -> queryByLimit(SystemConfig.getTopicLimit(),
+                limit -> topicService.queryList(0, limit));
 
         //团购专区
         Callable<List> grouponListCallable = () -> grouponService.queryList(0, 5);
@@ -152,9 +157,22 @@ public class WxHomeController {
         return ResponseUtil.ok(entity);
     }
 
+    /**
+     * 按展示数量查询首页数据。
+     * PageHelper 中 limit 为 0 表示不分页（返回全部数据），
+     * 因此配置的展示数量不大于 0 时直接返回空列表，避免展示全部。
+     */
+    private static <T> List<T> queryByLimit(int limit, IntFunction<List<T>> query) {
+        if (limit <= 0) {
+            return new ArrayList<>();
+        }
+        return query.apply(limit);
+    }
+
     private List<Map> getCategoryList() {
         List<Map> categoryList = new ArrayList<>();
-        List<LitemallCategory> catL1List = categoryService.queryL1WithoutRecommend(0, SystemConfig.getCatlogListLimit());
+        List<LitemallCategory> catL1List = queryByLimit(SystemConfig.getCatlogListLimit(),
+                limit -> categoryService.queryL1WithoutRecommend(0, limit));
         for (LitemallCategory catL1 : catL1List) {
             List<LitemallCategory> catL2List = categoryService.queryByPid(catL1.getId());
             List<Integer> l2List = new ArrayList<>();
@@ -166,7 +184,8 @@ public class WxHomeController {
             if (l2List.size() == 0) {
                 categoryGoods = new ArrayList<>();
             } else {
-                categoryGoods = goodsService.queryByCategory(l2List, 0, SystemConfig.getCatlogMoreLimit());
+                categoryGoods = queryByLimit(SystemConfig.getCatlogMoreLimit(),
+                        limit -> goodsService.queryByCategory(l2List, 0, limit));
             }
 
             Map<String, Object> catGoods = new HashMap<>();
