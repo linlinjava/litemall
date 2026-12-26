@@ -1,6 +1,13 @@
 spring:
   profiles:
     active: db, core, admin
+  # Boot 2.6+ 默认禁止循环引用，而 pagehelper-spring-boot-starter 1.2.5 存在自引用 Bean
+  main:
+    allow-circular-references: true
+  # Springfox 2.9.2 需要 AntPathMatcher，Boot 2.6+ 默认 PathPatternParser 会导致启动失败
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
   messages:
     encoding: UTF-8
 
