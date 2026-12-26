@@ -98,4 +98,25 @@ public class HtmlSanitizerTest {
     public void testTopicContentOnlyUnsafeTagsBecomesEmpty() {
         assertEquals("", HtmlSanitizer.sanitizeTopicContent("<script>alert(1)</script><svg onload=\"alert(2)\"/>"));
     }
+
+    @Test
+    public void testPreserveProtocolRelativeImageUrls() {
+        String dirty = "<p>专题图片</p>"
+                + "<img src=\"//yanxuan.nosdn.127.net/75c55a13fde5eb2bc2dd6813b4.jpg\" onerror=\"alert(1)\">"
+                + "<img src=\"https://yanxuan.nosdn.127.net/other.jpg\">"
+                + "<a href=\"//evil.example\">相对协议链接</a>";
+        String clean = HtmlSanitizer.sanitizeTopicContent(dirty);
+        assertTrue(clean.contains("src=\"https://yanxuan.nosdn.127.net/75c55a13fde5eb2bc2dd6813b4.jpg\""));
+        assertTrue(clean.contains("src=\"https://yanxuan.nosdn.127.net/other.jpg\""));
+        assertFalse(clean.contains("href=\"//evil.example\""));
+        assertFalse(clean.contains("onerror"));
+        assertFalse(clean.contains("alert(1)"));
+        assertEquals(clean, HtmlSanitizer.sanitizeTopicContent(clean));
+    }
+
+    @Test
+    public void testGoodsDetailPreservesProtocolRelativeImages() {
+        String clean = HtmlSanitizer.sanitizeGoodsDetail("<img src=\"//yanxuan.nosdn.127.net/goods.jpg\">");
+        assertTrue(clean.contains("src=\"https://yanxuan.nosdn.127.net/goods.jpg\""));
+    }
 }

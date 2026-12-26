@@ -1,6 +1,8 @@
 package org.linlinjava.litemall.core.util;
 
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
 import org.jsoup.safety.Safelist;
 
 /**
@@ -54,6 +56,22 @@ public final class HtmlSanitizer {
         if (dirty == null) {
             return null;
         }
-        return Jsoup.clean(dirty, "", GOODS_DETAIL);
+        return Jsoup.clean(normalizeProtocolRelativeImages(dirty), "", GOODS_DETAIL);
+    }
+
+    /**
+     * 将协议相对图片地址（如 {@code //yanxuan.nosdn.127.net/a.jpg}）显式补全为 https，
+     * 否则 jsoup 的白名单会因缺少协议而剥离 img 的 src（种子专题数据大量使用该写法）。
+     * 仅改写 img[src]，链接仍必须携带 http/https/mailto 协议。
+     */
+    private static String normalizeProtocolRelativeImages(String dirty) {
+        Document doc = Jsoup.parseBodyFragment(dirty);
+        for (Element img : doc.select("img[src]")) {
+            String src = img.attr("src").trim();
+            if (src.startsWith("//")) {
+                img.attr("src", "https:" + src);
+            }
+        }
+        return doc.body().html();
     }
 }
