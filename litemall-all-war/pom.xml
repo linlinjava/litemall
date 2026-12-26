@@ -32,6 +32,12 @@
             <artifactId>litemall-admin-api</artifactId>
         </dependency>
 
+        <!-- 健康探针：仅暴露 /actuator/health，供负载均衡与容器探活 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-tomcat</artifactId>

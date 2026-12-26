@@ -9,6 +9,7 @@ import org.apache.shiro.web.mgt.DefaultWebSecurityManager;
 import org.linlinjava.litemall.admin.shiro.AdminAuthorizingRealm;
 import org.linlinjava.litemall.admin.shiro.AdminWebSessionManager;
 import org.springframework.aop.framework.autoproxy.DefaultAdvisorAutoProxyCreator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
@@ -45,16 +46,18 @@ public class ShiroConfig {
     }
 
     @Bean
-    public SessionManager sessionManager() {
-
-        return new AdminWebSessionManager();
+    public SessionManager sessionManager(
+            @Value("${litemall.admin.session-timeout-minutes:360}") long sessionTimeoutMinutes,
+            @Value("${litemall.admin.cookie-secure:false}") boolean cookieSecure) {
+        // 超时默认 360 分钟（6 小时），可按需缩短；Secure 属性生产 HTTPS 部署应置 true
+        return new AdminWebSessionManager(sessionTimeoutMinutes * 60 * 1000, cookieSecure);
     }
 
     @Bean
-    public DefaultWebSecurityManager defaultWebSecurityManager() {
+    public DefaultWebSecurityManager defaultWebSecurityManager(SessionManager sessionManager) {
         DefaultWebSecurityManager securityManager = new DefaultWebSecurityManager();
         securityManager.setRealm(realm());
-        securityManager.setSessionManager(sessionManager());
+        securityManager.setSessionManager(sessionManager);
         return securityManager;
     }
 

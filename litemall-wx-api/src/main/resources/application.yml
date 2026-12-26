@@ -16,12 +16,29 @@ server:
 
 logging:
   level:
-    root:  ERROR
-    org.springframework:  ERROR
-    org.mybatis:  ERROR
-    org.linlinjava.litemall.wx:  DEBUG
-    org.linlinjava.litemall:  ERROR
+    root: ERROR
+    org.springframework: ERROR
+    org.mybatis: ERROR
+    # 业务日志默认 INFO；调试时可临时将 org.linlinjava.litemall 调整为 DEBUG
+    org.linlinjava.litemall: INFO
+  file:
+    name: logs/litemall-wx.log
+  logback:
+    rollingpolicy:
+      max-file-size: 100MB
+      max-history: 30
+      total-size-cap: 2GB
 
 # Swagger 文档开关：生产环境务必置 true，禁用全部 API 文档端点与 UI。
 swagger:
   production: false
+
+# 健康探针：仅暴露 health 端点，不泄露组件细节；供负载均衡与容器探活（GET /actuator/health）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

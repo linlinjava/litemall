@@ -1,0 +1,8 @@
+litemall:
+  admin:
+    # 管理端会话超时（分钟），默认 360（6 小时）；生产可按需缩短
+    session-timeout-minutes: 360
+    # 会话 Cookie 是否加 Secure 属性（仅经 HTTPS 传输）。
+    # 生产 HTTPS 部署务必置 true；本地 HTTP 开发保持 false，否则 Cookie 不会被浏览器发送。
+    # 前端主认证通道为 X-Litemall-Admin-Token 请求头，此开关不影响主流程。
+    cookie-secure: false

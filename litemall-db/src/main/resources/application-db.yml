@@ -7,7 +7,10 @@ pagehelper:
 spring:
   datasource:
     druid:
-      url:  jdbc:mysql://localhost:3306/litemall?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&verifyServerCertificate=false&useSSL=false
+      # 连接 URL 支持环境变量 LITEMALL_DB_URL 整体覆盖。
+      # 默认值仅用于本地开发：sslMode=DISABLED（明文）+ allowPublicKeyRetrieval（caching_sha2_password 认证所需）。
+      # 生产环境务必通过 LITEMALL_DB_URL 覆盖，建议 sslMode=REQUIRED（至少 PREFERRED）并移除 allowPublicKeyRetrieval。
+      url: ${LITEMALL_DB_URL:jdbc:mysql://localhost:3306/litemall?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&sslMode=DISABLED&allowPublicKeyRetrieval=true}
       driver-class-name:  com.mysql.cj.jdbc.Driver
       # 数据库账密支持环境变量覆盖，生产部署建议通过环境变量注入，避免明文入库
       username:  ${LITEMALL_DB_USERNAME:litemall}

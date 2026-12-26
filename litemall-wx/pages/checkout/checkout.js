@@ -37,6 +37,10 @@ Page({
       grouponRulesId: that.data.grouponRulesId
     }).then(function(res) {
       if (res.errno === 0) {
+        // 服务端在 cartId 失效时会回退为 0，同步回本地缓存，避免后续提交订单仍带上失效的 cartId
+        if (that.data.cartId !== res.data.cartId) {
+          wx.setStorageSync('cartId', res.data.cartId);
+        }
         that.setData({
           checkedGoodsList: res.data.checkedGoodsList,
           checkedAddress: res.data.checkedAddress,
@@ -47,6 +51,7 @@ Page({
           freightPrice: res.data.freightPrice,
           goodsTotalPrice: res.data.goodsTotalPrice,
           orderTotalPrice: res.data.orderTotalPrice,
+          cartId: res.data.cartId,
           addressId: res.data.addressId,
           couponId: res.data.couponId,
           userCouponId: res.data.userCouponId,

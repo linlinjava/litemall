@@ -29,3 +29,13 @@ logging:
 # deploy/docker 的生产配置已为 true；开发环境保持 false。
 swagger:
   production: false
+
+# 健康探针：仅暴露 health 端点，不泄露组件细节；供负载均衡与容器探活（GET /actuator/health）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

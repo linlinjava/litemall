@@ -1,7 +1,9 @@
 package org.linlinjava.litemall.admin.shiro;
 
 import com.alibaba.druid.util.StringUtils;
+import org.apache.shiro.web.servlet.Cookie;
 import org.apache.shiro.web.servlet.ShiroHttpServletRequest;
+import org.apache.shiro.web.servlet.SimpleCookie;
 import org.apache.shiro.web.session.mgt.DefaultWebSessionManager;
 import org.apache.shiro.web.util.WebUtils;
 
@@ -16,10 +18,26 @@ public class AdminWebSessionManager extends DefaultWebSessionManager {
 
 
     public AdminWebSessionManager() {
+        this(MILLIS_PER_HOUR * 6, false);
+    }
+
+    /**
+     * @param globalSessionTimeoutMillis 会话超时（毫秒）
+     * @param cookieSecure               会话 Cookie 是否加 Secure 属性（仅 HTTPS 传输，生产 HTTPS 部署应为 true）
+     */
+    public AdminWebSessionManager(long globalSessionTimeoutMillis, boolean cookieSecure) {
         super();
-        setGlobalSessionTimeout(MILLIS_PER_HOUR * 6);
+        setGlobalSessionTimeout(globalSessionTimeoutMillis);
 //        setSessionIdCookieEnabled(false);
         setSessionIdUrlRewritingEnabled(false);
+
+        // 会话 Cookie 加固：HttpOnly 防脚本读取，SameSite=Lax 防跨站请求携带，Secure 按部署形态配置。
+        // 前端主认证通道为 X-Litemall-Admin-Token 请求头，Cookie 仅为备用通道，加固不影响主流程。
+        SimpleCookie cookie = new SimpleCookie("JSESSIONID");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(cookieSecure);
+        cookie.setSameSite(Cookie.SameSiteOptions.LAX);
+        setSessionIdCookie(cookie);
     }
 
     @Override

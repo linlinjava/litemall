@@ -443,10 +443,15 @@ public class WxCartController {
         } else {
             LitemallCart cart = cartService.findById(userId, cartId);
             if (cart == null) {
-                return ResponseUtil.badArgumentValue();
+                // 客户端缓存的 cartId 可能已删除、已下单或属于其他用户（如重启导致 token 失效后重新登录），
+                // 回退到当前用户勾选的购物车，并通过响应中的 cartId=0 让前端纠正本地缓存
+                logger.warn("结算购物车项不存在或不属于当前用户，已回退：userId=" + userId + "，cartId=" + cartId);
+                cartId = 0;
+                checkedGoodsList = cartService.queryByUidAndChecked(userId);
+            } else {
+                checkedGoodsList = new ArrayList<>(1);
+                checkedGoodsList.add(cart);
             }
-            checkedGoodsList = new ArrayList<>(1);
-            checkedGoodsList.add(cart);
         }
         BigDecimal checkedGoodsPrice = new BigDecimal(0.00);
         for (LitemallCart cart : checkedGoodsList) {

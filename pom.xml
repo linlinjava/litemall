@@ -127,7 +127,8 @@
             <dependency>
                 <groupId>com.aliyun.oss</groupId>
                 <artifactId>aliyun-sdk-oss</artifactId>
-                <version>2.5.0</version>
+                <!-- 3.x 以 jdom2 替代 jdom 1.1，消除 CVE-2021-33813（XXE）；API 与 2.x 兼容 -->
+                <version>3.17.4</version>
             </dependency>
 
             <dependency>
@@ -163,7 +164,8 @@
 		<dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
-            <version>32.0.0-jre</version>
+            <!-- 32.0.1-jre 修复 CVE-2023-2976（临时目录信息泄露） -->
+            <version>32.0.1-jre</version>
         </dependency>
 
             <dependency>

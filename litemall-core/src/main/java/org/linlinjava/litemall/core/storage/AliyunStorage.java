@@ -1,6 +1,7 @@
 package org.linlinjava.litemall.core.storage;
 
-import com.aliyun.oss.OSSClient;
+import com.aliyun.oss.OSS;
+import com.aliyun.oss.OSSClientBuilder;
 import com.aliyun.oss.model.ObjectMetadata;
 import com.aliyun.oss.model.PutObjectRequest;
 import com.aliyun.oss.model.PutObjectResult;
@@ -62,12 +63,11 @@ public class AliyunStorage implements Storage {
     }
 
     /**
-     * 获取阿里云OSS客户端对象
-     *
-     * @return ossClient
+     * 创建阿里云OSS客户端对象。
+     * 客户端持有连接池等资源，按次创建、用完必须 shutdown，避免资源泄漏。
      */
-    private OSSClient getOSSClient() {
-        return new OSSClient(endpoint, accessKeyId, accessKeySecret);
+    private OSS createClient() {
+        return new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
     }
 
     private String getBaseUrl() {
@@ -79,6 +79,7 @@ public class AliyunStorage implements Storage {
      */
     @Override
     public void store(InputStream inputStream, long contentLength, String contentType, String keyName) {
+        OSS ossClient = createClient();
         try {
             // 简单文件上传, 最大支持 5 GB, 适用于小文件上传, 建议 20M以下的文件使用该接口
             ObjectMetadata objectMetadata = new ObjectMetadata();
@@ -86,9 +87,11 @@ public class AliyunStorage implements Storage {
             objectMetadata.setContentType(contentType);
             // 对象键（Key）是对象在存储桶中的唯一标识。
             PutObjectRequest putObjectRequest = new PutObjectRequest(bucketName, keyName, inputStream, objectMetadata);
-            PutObjectResult putObjectResult = getOSSClient().putObject(putObjectRequest);
+            PutObjectResult putObjectResult = ossClient.putObject(putObjectRequest);
         } catch (Exception ex) {
             logger.error(ex.getMessage(), ex);
+        } finally {
+            ossClient.shutdown();
         }
 
     }
@@ -121,12 +124,14 @@ public class AliyunStorage implements Storage {
 
     @Override
     public void delete(String keyName) {
+        OSS ossClient = createClient();
         try {
-            getOSSClient().deleteObject(bucketName, keyName);
+            ossClient.deleteObject(bucketName, keyName);
         } catch (Exception e) {
             logger.error(e.getMessage(), e);
+        } finally {
+            ossClient.shutdown();
         }
-
     }
 
     @Override

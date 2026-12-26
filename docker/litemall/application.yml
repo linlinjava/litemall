@@ -12,10 +12,11 @@ spring:
     encoding: UTF-8
   datasource:
     druid:
-      url:  jdbc:mysql://mysql:3306/litemall?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&allowPublicKeyRetrieval=true&verifyServerCertificate=false&useSSL=true
+      # 连接 URL/账密支持环境变量覆盖；生产建议 LITEMALL_DB_URL 指定 sslMode=REQUIRED 并移除 allowPublicKeyRetrieval
+      url: ${LITEMALL_DB_URL:jdbc:mysql://mysql:3306/litemall?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&sslMode=PREFERRED&allowPublicKeyRetrieval=true}
       driver-class-name:  com.mysql.cj.jdbc.Driver
-      username:  litemall
-      password:  litemall123456
+      username: ${LITEMALL_DB_USERNAME:litemall}
+      password: ${LITEMALL_DB_PASSWORD:litemall123456}
       initial-size:  10
       max-active:  50
       min-idle:  10
@@ -42,6 +43,10 @@ pagehelper:
   params: count=countSql
 
 litemall:
+  # 管理端会话安全：生产 HTTPS 部署 Cookie 加 Secure 属性；会话时长按需缩短
+  admin:
+    cookie-secure: true
+    session-timeout-minutes: 360
   # 开发者应该设置成自己的wx相关信息
   wx:
     app-id: wxa5b486c6b918ecfb
@@ -153,3 +158,13 @@ litemall:
 
 swagger:
   production: true
+
+# 健康探针：仅暴露 health 端点，不泄露组件细节；供负载均衡与容器探活（GET /actuator/health）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
