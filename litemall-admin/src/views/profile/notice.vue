@@ -44,7 +44,7 @@
 
     <el-dialog :title="notice.title" :visible.sync="noticeVisible" center>
       <el-divider content-position="left">{{ $t('profile_notice.text.admin_time', { admin: notice.admin, time: notice.time }) }}</el-divider>
-      <div v-html="notice.content" />
+      <div v-safe-html="notice.content" />
       <div slot="footer" class="dialog-footer">
         <el-button type="primary" @click="afterRead">{{ $t('app.button.confirm') }}</el-button>
       </div>

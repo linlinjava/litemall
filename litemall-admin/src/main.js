@@ -21,6 +21,7 @@ import './permission' // permission control
 import * as filters from './filters' // global filters
 
 import permission from '@/directive/permission/index.js' // 权限判断指令
+import safeHtml from '@/directive/safe-html/index.js' // 富文本安全渲染指令
 
 import Print from '@/utils/print' // 打印
 
@@ -65,6 +66,7 @@ Vue.use(Element, {
 })
 
 Vue.directive('permission', permission)
+Vue.directive('safe-html', safeHtml)
 
 // register global utility filters.
 Object.keys(filters).forEach(key => {
