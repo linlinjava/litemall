@@ -8,8 +8,8 @@ import org.apache.shiro.authc.UsernamePasswordToken;
 import org.apache.shiro.authz.AuthorizationInfo;
 import org.apache.shiro.authz.SimpleAuthorizationInfo;
 import org.apache.shiro.realm.AuthorizingRealm;
+import org.apache.shiro.session.InvalidSessionException;
 import org.apache.shiro.session.Session;
-import org.apache.shiro.session.mgt.ValidatingSession;
 import org.apache.shiro.subject.PrincipalCollection;
 import org.apache.shiro.subject.Subject;
 import org.apache.shiro.util.ThreadContext;
@@ -27,6 +27,7 @@ import java.io.Serializable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -76,38 +77,43 @@ public class AdminAuthControllerSessionTest {
         return new WebSubject.Builder(securityManager, request, response).buildSubject();
     }
 
-    /** 模拟会话固定前置：登录前已存在会话，登录后 Shiro 沿用其ID */
-    private Session loginWithPreexistingSession(MockHttpServletRequest request, MockHttpServletResponse response) {
+    /**
+     * 模拟会话固定前置：登录前已存在会话，登录后 Shiro 沿用其ID。
+     * 返回执行登录的 Subject（与生产一致：控制器持有的是同一个会话已绑定的 Subject）。
+     */
+    private Subject loginWithPreexistingSession(MockHttpServletRequest request, MockHttpServletResponse response) {
         Subject subject = newSubject(request, response);
         Session preLogin = subject.getSession(true);
         subject.login(new UsernamePasswordToken("admin123", "password123"));
         assertEquals(preLogin.getId(), subject.getSession().getId(),
                 "前提确认：Shiro 默认沿用登录前会话ID（会话固定风险来源）");
-        return preLogin;
+        return subject;
     }
 
     @Test
     public void rotationIssuesNewIdAndStopsOldSession() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/admin/auth/login");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        Session preLogin = loginWithPreexistingSession(request, response);
-        Serializable oldId = preLogin.getId();
+        Subject subject = loginWithPreexistingSession(request, response);
+        Session oldSession = subject.getSession();
+        Serializable oldId = oldSession.getId();
 
-        Subject subject = newSubject(request, response);
         Serializable newId = AdminAuthController.migrateSession(subject, request, response);
 
         assertNotEquals(oldId, newId, "轮换后必须签发全新会话ID");
-        assertFalse(((ValidatingSession) preLogin).isValid(), "旧会话必须被停用");
+        // 旧会话已停用：任何属性访问都应抛会话失效异常
+        assertThrows(InvalidSessionException.class, () -> oldSession.getAttribute("probe"),
+                "旧会话必须被停用");
     }
 
     @Test
     public void migratedSessionKeepsAuthenticationAndAttributes() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/admin/auth/login");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        Session preLogin = loginWithPreexistingSession(request, response);
-        preLogin.setAttribute("biz-key", "biz-value");
+        Subject subject = loginWithPreexistingSession(request, response);
+        subject.getSession().setAttribute("biz-key", "biz-value");
 
-        Serializable newId = AdminAuthController.migrateSession(newSubject(request, response), request, response);
+        Serializable newId = AdminAuthController.migrateSession(subject, request, response);
 
         // 后续请求携带新令牌：认证状态与业务属性完整迁移
         MockHttpServletRequest nextRequest = new MockHttpServletRequest("GET", "/admin/auth/info");
@@ -122,10 +128,10 @@ public class AdminAuthControllerSessionTest {
     public void oldSessionIdNoLongerAuthenticates() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/admin/auth/login");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        Session preLogin = loginWithPreexistingSession(request, response);
-        Serializable oldId = preLogin.getId();
+        Subject subject = loginWithPreexistingSession(request, response);
+        Serializable oldId = subject.getSession().getId();
 
-        AdminAuthController.migrateSession(newSubject(request, response), request, response);
+        AdminAuthController.migrateSession(subject, request, response);
 
         // 攻击者持有的旧会话ID不再对应任何已认证会话
         MockHttpServletRequest attackRequest = new MockHttpServletRequest("GET", "/admin/auth/info");
@@ -138,9 +144,9 @@ public class AdminAuthControllerSessionTest {
     public void sessionCookieUpdatedToNewId() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/admin/auth/login");
         MockHttpServletResponse response = new MockHttpServletResponse();
-        loginWithPreexistingSession(request, response);
+        Subject subject = loginWithPreexistingSession(request, response);
 
-        Serializable newId = AdminAuthController.migrateSession(newSubject(request, response), request, response);
+        Serializable newId = AdminAuthController.migrateSession(subject, request, response);
 
         boolean cookieUpdated = response.getHeaders("Set-Cookie").stream()
                 .anyMatch(v -> v.contains(newId.toString()));
