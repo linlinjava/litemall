@@ -30,6 +30,10 @@ services:
       - /etc/localtime:/etc/localtime
     environment:
       - TZ=Asia/Shanghai
+    # 优雅停机窗口：docker stop 默认 10 秒后即 SIGKILL，会切断在途请求与异步任务；
+    # 应用停机最长耗时约为 Web 排空 30s + 定时任务收尾 30s + 异步线程池排空 60s，
+    # 此处放宽到 120 秒，确保 SIGTERM 触发的优雅停机完整执行
+    stop_grace_period: 120s
     depends_on:
       - mysql57
     restart: always

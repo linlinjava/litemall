@@ -4,6 +4,17 @@ spring:
   # Boot 2.6+ 默认禁止循环引用，而 pagehelper-spring-boot-starter 1.2.5 存在自引用 Bean
   main:
     allow-circular-references: true
+  # 优雅停机：关闭上下文前等待在途任务收尾，每个生命周期阶段最长等待 30 秒。
+  # war 部署到外部 Tomcat 时，HTTP 连接的排空由容器自身停机流程负责；
+  # 此处的生命周期超时与定时任务收尾对两种运行方式（外部容器/可执行 war）均生效
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  # 定时任务（订单超时/优惠券过期等）停机时等待正在执行的一轮跑完，防止任务被拦腰切断
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
   # Springfox 2.9.2 需要 AntPathMatcher，Boot 2.6+ 默认 PathPatternParser 会导致启动失败
   mvc:
     pathmatch:

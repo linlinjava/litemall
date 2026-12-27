@@ -4,6 +4,16 @@ spring:
   # Boot 2.6+ 默认禁止循环引用，而 pagehelper-spring-boot-starter 1.2.5 存在自引用 Bean
   main:
     allow-circular-references: true
+  # 优雅停机：收到 SIGTERM 后先停收新请求并等待在途请求（下单/支付回调等）完成，
+  # 再关闭上下文；每个生命周期阶段最长等待 30 秒，超时强制继续，避免停机挂死
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  # 定时任务（订单超时/优惠券过期等）停机时等待正在执行的一轮跑完，防止任务被拦腰切断
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
   # Springfox 2.9.2 需要 AntPathMatcher，Boot 2.6+ 默认 PathPatternParser 会导致启动失败
   mvc:
     pathmatch:
@@ -48,6 +58,10 @@ spring:
 
 server:
   port: 8080
+  # 优雅停机：停机时不再接受新连接，等待在途 HTTP 请求处理完成。
+  # 配套要求：停止进程用 SIGTERM（stop.sh 默认），勿用 kill -9；
+  # 若前置负载均衡，摘流后再停机可做到零中断
+  shutdown: graceful
 
 logging:
   config: classpath:logback-spring.xml
