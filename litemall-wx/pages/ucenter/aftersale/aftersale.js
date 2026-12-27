@@ -31,7 +31,6 @@ Page({
       orderId: that.data.orderId
     }).then(function (res) {
       if (res.errno === 0) {
-        console.log(res.data);
         that.setData({
           orderInfo: res.data.orderInfo,
           orderGoods: res.data.orderGoods,
@@ -57,7 +56,7 @@ Page({
   afterRead(event) {
     const { file } = event.detail
     let that = this
-    const uploadTask = wx.uploadFile({
+    wx.uploadFile({
       url: api.StorageUpload,
       filePath: file.path,
       name: 'file',

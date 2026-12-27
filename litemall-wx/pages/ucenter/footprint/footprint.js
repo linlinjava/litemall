@@ -49,7 +49,6 @@ Page({
     let footprintId = this.data.footprintList[index][iindex].id;
     let goodsId = this.data.footprintList[index][iindex].goodsId;
     var touchTime = that.data.touchEnd - that.data.touchStart;
-    console.log(touchTime);
     //如果按下时间大于350为长按  
     if (touchTime > 350) {
       wx.showModal({
@@ -122,7 +121,6 @@ Page({
     that.setData({
       touchStart: e.timeStamp
     })
-    console.log(e.timeStamp + '- touchStart')
   },
   //按下事件结束  
   touchEnd: function(e) {
@@ -130,6 +128,5 @@ Page({
     that.setData({
       touchEnd: e.timeStamp
     })
-    console.log(e.timeStamp + '- touchEnd')
   },
 })

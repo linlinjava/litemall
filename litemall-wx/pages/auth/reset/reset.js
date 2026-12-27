@@ -8,7 +8,9 @@ Page({
     mobile: '',
     code: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    sendingCode: false,
+    countdown: 0
   },
   onLoad: function(options) {
     // 页面初始化 options为页面跳转所带来的参数
@@ -28,11 +30,24 @@ Page({
   },
   onUnload: function() {
     // 页面关闭
-
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+    }
   },
 
   sendCode: function() {
     let that = this;
+    if (this.data.sendingCode) {
+      return false;
+    }
+    if (!check.isValidPhone(this.data.mobile)) {
+      wx.showModal({
+        title: '错误信息',
+        content: '请输入正确的手机号',
+        showCancel: false
+      });
+      return false;
+    }
     util.request(api.AuthRegisterCaptcha, {
       mobile: that.data.mobile
     }, 'POST').then(function(res) {
@@ -42,6 +57,7 @@ Page({
           content: '验证码已发送',
           showCancel: false
         });
+        that.startCountdown();
       } else {
         wx.showModal({
           title: '错误信息',
@@ -51,6 +67,19 @@ Page({
       }
     });
   },
+  startCountdown: function() {
+    let that = this;
+    this.setData({ sendingCode: true, countdown: 60 });
+    this.countdownTimer = setInterval(function() {
+      let left = that.data.countdown - 1;
+      if (left <= 0) {
+        clearInterval(that.countdownTimer);
+        that.setData({ sendingCode: false, countdown: 0 });
+      } else {
+        that.setData({ countdown: left });
+      }
+    }, 1000);
+  },
   startReset: function() {
     var that = this;
 
@@ -58,6 +87,15 @@ Page({
       wx.showModal({
         title: '错误信息',
         content: '手机号和验证码不能为空',
+        showCancel: false
+      });
+      return false;
+    }
+
+    if (!check.isValidPhone(this.data.mobile)) {
+      wx.showModal({
+        title: '错误信息',
+        content: '请输入正确的手机号',
         showCancel: false
       });
       return false;

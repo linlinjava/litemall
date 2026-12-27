@@ -22,6 +22,14 @@ function formatNumber(n) {
 
 function clearLoginState() {
   try {
+    var app = getApp();
+    if (app && app.globalData) {
+      app.globalData.hasLogin = false;
+    }
+  } catch (e) {
+    // 忽略 App 实例获取异常
+  }
+  try {
     ['userInfo', 'token', 'cartId', 'couponId', 'userCouponId', 'grouponRulesId', 'grouponLinkId'].forEach(function(key) {
       wx.removeStorageSync(key);
     });
@@ -108,6 +116,13 @@ function redirect(url) {
   });
 }
 
+function finishPullDownRefresh(promises) {
+  Promise.all(promises || []).then(function() {
+    wx.hideNavigationBarLoading();
+    wx.stopPullDownRefresh();
+  });
+}
+
 function showErrorToast(msg) {
   wx.showToast({
     title: msg,
@@ -121,5 +136,6 @@ module.exports = {
   redirect,
   showErrorToast,
   clearLoginState,
-  navigateToLogin
+  navigateToLogin,
+  finishPullDownRefresh
 }

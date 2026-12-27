@@ -56,9 +56,7 @@ Page({
    */
   onPullDownRefresh() {
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getCouponList();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getCouponList()]);
   },
 
   /**
@@ -82,7 +80,7 @@ Page({
       showPage: false,
       couponList: []
     });
-    util.request(api.CouponMyList, {
+    return util.request(api.CouponMyList, {
       status: that.data.status,
       page: that.data.page,
       limit: that.data.limit

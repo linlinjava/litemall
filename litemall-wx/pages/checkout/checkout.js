@@ -107,7 +107,6 @@ Page({
 
     } catch (e) {
       // Do something when catch error
-      console.log(e);
     }
 
     this.getCheckoutInfo();

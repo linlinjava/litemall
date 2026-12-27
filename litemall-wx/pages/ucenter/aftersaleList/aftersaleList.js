@@ -19,7 +19,6 @@ Page({
       limit: that.data.limit
     }).then(function (res) {
       if (res.errno === 0) {
-        console.log(res.data);
         that.setData({
           aftersaleList: that.data.aftersaleList.concat(res.data.list),
           totalPages: res.data.pages

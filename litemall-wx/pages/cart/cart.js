@@ -26,20 +26,19 @@ Page({
   },
   onPullDownRefresh() {
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getCartList();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getCartList()]);
   },
   onShow: function() {
-    // 页面显示
-    if (app.globalData.hasLogin) {
-      this.getCartList();
-    }
-
-    this.setData({
-      hasLogin: app.globalData.hasLogin
+    // 等待登录态校验完成后再决定是否拉取购物车，避免异步竞态
+    var that = this;
+    app.getLoginReady().then(function() {
+      that.setData({
+        hasLogin: app.globalData.hasLogin
+      });
+      if (app.globalData.hasLogin) {
+        that.getCartList();
+      }
     });
-
   },
   onHide: function() {
     // 页面隐藏
@@ -54,7 +53,7 @@ Page({
   },
   getCartList: function() {
     let that = this;
-    util.request(api.CartList).then(function(res) {
+    return util.request(api.CartList).then(function(res) {
       if (res.errno === 0) {
         that.setData({
           cartGoods: res.data.cartList,
@@ -129,7 +128,6 @@ Page({
         checkedGoodsCount += v.number;
       }
     });
-    console.log(checkedGoodsCount);
     return checkedGoodsCount;
   },
   checkedAll: function() {
@@ -144,7 +142,6 @@ Page({
         isChecked: that.isCheckedAll() ? 0 : 1
       }, 'POST').then(function(res) {
         if (res.errno === 0) {
-          console.log(res.data);
           that.setData({
             cartGoods: res.data.cartList,
             cartTotal: res.data.cartTotal
@@ -283,7 +280,6 @@ Page({
       productIds: productIds
     }, 'POST').then(function(res) {
       if (res.errno === 0) {
-        console.log(res.data);
         let cartList = res.data.cartList.map(v => {
           v.checked = false;
           return v;

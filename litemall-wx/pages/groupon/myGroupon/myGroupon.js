@@ -12,14 +12,12 @@ Page({
 
   onPullDownRefresh() {
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getOrderList();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getOrderList()]);
   },
 
   getOrderList() {
     let that = this;
-    util.request(api.GroupOnMy, {
+    return util.request(api.GroupOnMy, {
       showType: that.data.showType
     }).then(function(res) {
       if (res.errno === 0) {

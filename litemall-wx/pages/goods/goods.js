@@ -56,7 +56,6 @@ Page({
   },
   handleSetting: function(e) {
       var that = this;
-      // console.log(e)
       if (!e.detail.authSetting['scope.writePhotosAlbum']) {
           wx.showModal({
               title: '警告',
@@ -81,7 +80,6 @@ Page({
     wx.downloadFile({
       url: that.data.shareImage,
       success: function(res) {
-        console.log(res)
         wx.saveImageToPhotosAlbum({
           filePath: res.tempFilePath,
           success: function(res) {
@@ -93,18 +91,15 @@ Page({
               confirmColor: '#a78845',
               success: function(res) {
                 if (res.confirm) {
-                  console.log('用户点击确定');
                 }
               }
             })
           },
           fail: function(res) {
-            console.log('fail')
           }
         })
       },
       fail: function() {
-        console.log('fail')
       }
     })
   },
@@ -136,7 +131,6 @@ Page({
 
         let _specificationList = res.data.specificationList;
         let _tmpPicUrl = res.data.productList[0].url;
-        //console.log("pic: "+_tmpPicUrl);
         // 如果仅仅存在一种货品，那么商品页面初始化时默认checked
         if (_specificationList.length == 1) {
           if (_specificationList[0].valueList.length == 1) {
@@ -377,7 +371,6 @@ Page({
       }
 
       let checkedProduct = checkedProductArray[0];
-      //console.log("checkedProduct: "+checkedProduct.url);
       if (checkedProduct.number > 0) {
         this.setData({
           checkedSpecPrice: checkedProduct.price,
@@ -433,7 +426,6 @@ Page({
     let that = this;
     wx.getSetting({
         success: function (res) {
-            console.log(res)
             //不存在相册授权
             if (!res.authSetting['scope.writePhotosAlbum']) {
                 wx.authorize({

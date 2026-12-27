@@ -87,7 +87,6 @@ Page({
 
     util.request(api.SearchClearHistory, {}, 'POST')
       .then(function(res) {
-        console.log('清除成功');
       });
   },
   getGoodsList: function() {

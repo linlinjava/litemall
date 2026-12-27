@@ -19,9 +19,7 @@ Page({
   },
   onPullDownRefresh() {
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getOrderDetail();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getOrderDetail()]);
   },
   expandDetail: function() {
     let that = this;
@@ -35,11 +33,10 @@ Page({
     });
 
     let that = this;
-    util.request(api.OrderDetail, {
+    return util.request(api.OrderDetail, {
       orderId: that.data.orderId
     }).then(function(res) {
       if (res.errno === 0) {
-        console.log(res.data);
         that.setData({
           orderInfo: res.data.orderInfo,
           orderGoods: res.data.orderGoods,
@@ -59,7 +56,6 @@ Page({
     }, 'POST').then(function(res) {
       if (res.errno === 0) {
         const payParam = res.data;
-        console.log("支付过程开始");
         wx.requestPayment({
           'timeStamp': payParam.timeStamp,
           'nonceStr': payParam.nonceStr,
@@ -67,15 +63,12 @@ Page({
           'signType': payParam.signType,
           'paySign': payParam.paySign,
           'success': function(res) {
-            console.log("支付过程成功");
             util.redirect('/pages/ucenter/order/order');
           },
           'fail': function(res) {
-            console.log("支付过程失败");
             util.showErrorToast('支付失败');
           },
           'complete': function(res) {
-            console.log("支付过程结束")
           }
         });
       }

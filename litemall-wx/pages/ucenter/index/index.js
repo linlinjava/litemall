@@ -24,25 +24,27 @@ Page({
 
   },
   onShow: function() {
+    // 等待登录态校验完成后再读取用户信息，避免异步竞态
+    let that = this;
+    app.getLoginReady().then(function() {
+      if (app.globalData.hasLogin) {
+        let userInfo = wx.getStorageSync('userInfo');
+        that.setData({
+          userInfo: userInfo,
+          hasLogin: true
+        });
 
-    //获取用户的登录信息
-    if (app.globalData.hasLogin) {
-      let userInfo = wx.getStorageSync('userInfo');
-      this.setData({
-        userInfo: userInfo,
-        hasLogin: true
-      });
-
-      let that = this;
-      util.request(api.UserIndex).then(function(res) {
-        if (res.errno === 0) {
-          that.setData({
-            order: res.data.order
-          });
-        }
-      });
-    }
-
+        util.request(api.UserIndex).then(function(res) {
+          if (res.errno === 0) {
+            that.setData({
+              order: res.data.order
+            });
+          }
+        });
+      } else {
+        that.setData({ hasLogin: false });
+      }
+    });
   },
   onHide: function() {
     // 页面隐藏
@@ -220,12 +222,11 @@ Page({
           return;
         }
 
-        util.request(api.AuthLogout, {}, 'POST');
-        app.globalData.hasLogin = false;
-        wx.removeStorageSync('token');
-        wx.removeStorageSync('userInfo');
-        wx.reLaunch({
-          url: '/pages/index/index'
+        util.request(api.AuthLogout, {}, 'POST').then(function() {
+          util.clearLoginState();
+          wx.reLaunch({
+            url: '/pages/index/index'
+          });
         });
       }
     })

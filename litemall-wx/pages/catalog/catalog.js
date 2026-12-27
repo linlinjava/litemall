@@ -16,9 +16,7 @@ Page({
   },
   onPullDownRefresh() {
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getCatalog();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getCatalog()]);
   },
   getCatalog: function() {
     //CatalogList
@@ -26,20 +24,21 @@ Page({
     wx.showLoading({
       title: '加载中...',
     });
-    util.request(api.CatalogList).then(function(res) {
-      that.setData({
-        categoryList: res.data.categoryList,
-        currentCategory: res.data.currentCategory,
-        currentSubCategoryList: res.data.currentSubCategory
-      });
-      wx.hideLoading();
-    });
-    util.request(api.GoodsCount).then(function(res) {
-      that.setData({
-        goodsCount: res.data
-      });
-    });
-
+    return Promise.all([
+      util.request(api.CatalogList).then(function(res) {
+        that.setData({
+          categoryList: res.data.categoryList,
+          currentCategory: res.data.currentCategory,
+          currentSubCategoryList: res.data.currentSubCategory
+        });
+        wx.hideLoading();
+      }),
+      util.request(api.GoodsCount).then(function(res) {
+        that.setData({
+          goodsCount: res.data
+        });
+      })
+    ]);
   },
   getCurrentCategory: function(id) {
     let that = this;

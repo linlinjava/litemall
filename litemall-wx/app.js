@@ -1,9 +1,8 @@
-var util = require('./utils/util.js');
-var api = require('./config/api.js');
 var user = require('./utils/user.js');
 
 App({
   onLaunch: function() {
+    this.checkLogin();
     const updateManager = wx.getUpdateManager();
     updateManager.onUpdateReady(function() {
       wx.showModal({
@@ -19,13 +18,27 @@ App({
     })
   },
   onShow: function(options) {
-    user.checkLogin().then(res => {
-      this.globalData.hasLogin = true;
-    }).catch(() => {
-      this.globalData.hasLogin = false;
+    this.checkLogin();
+  },
+  checkLogin: function() {
+    var that = this;
+    this.globalData.loginReady = user.checkLogin().then(function() {
+      that.globalData.hasLogin = true;
+      return true;
+    }).catch(function() {
+      that.globalData.hasLogin = false;
+      return false;
     });
+    return this.globalData.loginReady;
+  },
+  getLoginReady: function() {
+    if (!this.globalData.loginReady) {
+      return this.checkLogin();
+    }
+    return this.globalData.loginReady;
   },
   globalData: {
-    hasLogin: false
+    hasLogin: false,
+    loginReady: null
   }
 })

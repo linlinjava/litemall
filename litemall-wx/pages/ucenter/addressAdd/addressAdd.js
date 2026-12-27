@@ -152,7 +152,6 @@ Page({
   },
   onLoad: function(options) {
     // 页面初始化 options为页面跳转所带来的参数
-    console.log(options)
     if (options.id && options.id != 0) {
       this.setData({
         addressId: options.id
@@ -297,7 +296,6 @@ Page({
     wx.navigateBack();
   },
   saveAddress() {
-    console.log(this.data.address)
     let address = this.data.address;
 
     if (address.name == '') {
@@ -308,6 +306,11 @@ Page({
 
     if (address.tel == '') {
       util.showErrorToast('请输入手机号码');
+      return false;
+    }
+
+    if (!check.isValidPhone(address.tel)) {
+      util.showErrorToast('请输入正确的手机号码');
       return false;
     }
 
@@ -338,7 +341,6 @@ Page({
         //返回之前，先取出上一页对象，并设置addressId
         var pages = getCurrentPages();
         var prevPage = pages[pages.length - 2];
-        console.log(prevPage);
         if (prevPage.route == "pages/checkout/checkout") {
           prevPage.setData({
             addressId: res.data
@@ -349,7 +351,6 @@ Page({
           } catch (e) {
 
           }
-          console.log("set address");
         }
         wx.navigateBack();
       }

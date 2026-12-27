@@ -11,7 +11,7 @@
         <input class="code" value="{{code}}" bindinput="bindCodeInput" placeholder="验证码" />
         <van-icon  wx:if="{{ code.length > 0 }}" id="clear-code" class="clear" catchtap="clearInput" name="close" />      
       </view>
-      <view class="code-btn" bindtap="sendCode">获取验证码</view>
+      <view class="code-btn" bindtap="sendCode">{{ countdown > 0 ? countdown + 's后重发' : '获取验证码' }}</view>
     </view>
 
     <view class="form-item">

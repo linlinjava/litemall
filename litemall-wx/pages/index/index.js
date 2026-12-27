@@ -29,33 +29,33 @@ Page({
 
   onPullDownRefresh() {
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getIndexData();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getIndexData()]);
   },
 
   getIndexData: function() {
     let that = this;
-    util.request(api.IndexUrl).then(function(res) {
-      if (res.errno === 0) {
+    return Promise.all([
+      util.request(api.IndexUrl).then(function(res) {
+        if (res.errno === 0) {
+          that.setData({
+            newGoods: res.data.newGoodsList,
+            hotGoods: res.data.hotGoodsList,
+            topics: res.data.topicList,
+            brands: res.data.brandList,
+            floorGoods: res.data.floorGoodsList,
+            banner: res.data.banner,
+            groupons: res.data.grouponList,
+            channel: res.data.channel,
+            coupon: res.data.couponList
+          });
+        }
+      }),
+      util.request(api.GoodsCount).then(function (res) {
         that.setData({
-          newGoods: res.data.newGoodsList,
-          hotGoods: res.data.hotGoodsList,
-          topics: res.data.topicList,
-          brands: res.data.brandList,
-          floorGoods: res.data.floorGoodsList,
-          banner: res.data.banner,
-          groupons: res.data.grouponList,
-          channel: res.data.channel,
-          coupon: res.data.couponList
+          goodsCount: res.data
         });
-      }
-    });
-    util.request(api.GoodsCount).then(function (res) {
-      that.setData({
-        goodsCount: res.data
-      });
-    });
+      })
+    ]);
   },
   onLoad: function(options) {
 
@@ -63,7 +63,6 @@ Page({
     if (options.scene) {
       //这个scene的值存在则证明首页的开启来源于朋友圈分享的图,同时可以通过获取到的goodId的值跳转导航到对应的详情页
       var scene = decodeURIComponent(options.scene);
-      console.log("scene:" + scene);
 
       let info_arr = [];
       info_arr = scene.split(',');

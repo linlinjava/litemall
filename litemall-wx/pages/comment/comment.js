@@ -18,7 +18,7 @@ Page({
   },
   getCommentCount: function() {
     let that = this;
-    util.request(api.CommentCount, {
+    return util.request(api.CommentCount, {
       valueId: that.data.valueId,
       type: that.data.type
     }).then(function(res) {
@@ -32,7 +32,7 @@ Page({
   },
   getCommentList: function() {
     let that = this;
-    util.request(api.CommentList, {
+    return util.request(api.CommentList, {
       valueId: that.data.valueId,
       type: that.data.type,
       limit: that.data.limit,
@@ -75,10 +75,7 @@ Page({
       comments: []
     });
     wx.showNavigationBarLoading() //在标题栏中显示加载
-    this.getCommentCount();
-    this.getCommentList();
-    wx.hideNavigationBarLoading() //完成停止加载
-    wx.stopPullDownRefresh() //停止下拉刷新
+    util.finishPullDownRefresh([this.getCommentCount(), this.getCommentList()]);
   },
   onReady: function() {
     // 页面渲染完成
