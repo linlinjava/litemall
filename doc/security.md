@@ -125,7 +125,7 @@
 
 ### 4.1 服务端入库净化（HtmlSanitizer）
 
-- 商品详情、专题正文等富文本在**持久化前**经 jsoup 白名单净化（`litemall-core` 的 `HtmlSanitizer`）：仅放行安全标签与属性，剥离脚本、事件处理器与危险协议。
+- 商品详情、专题正文、系统通知等富文本在**持久化前**经 jsoup 白名单净化（`litemall-core` 的 `HtmlSanitizer`）：仅放行安全标签与属性，剥离脚本、事件处理器与危险协议。
 - 净化在写入侧执行，保证任何读取方（管理端、小程序、第三方）拿到的都是已净化内容。
 
 ### 4.2 管理端渲染净化（v-safe-html）
@@ -167,6 +167,16 @@
 
 - 连接 URL 支持环境变量 `LITEMALL_DB_URL` 整体覆盖；账号/密码支持 `LITEMALL_DB_USERNAME`/`LITEMALL_DB_PASSWORD` 外置；
 - 默认值仅用于本地开发（`sslMode=DISABLED`）；**生产必须覆盖为 `sslMode=REQUIRED`（至少 `PREFERRED`）并移除 `allowPublicKeyRetrieval`**。
+
+### 5.4 安全响应头
+
+`SecurityHeadersFilter` 为所有响应统一附加：
+
+| 响应头 | 值 | 作用 |
+|---|---|---|
+| `X-Content-Type-Options` | `nosniff` | 禁止 MIME 嗅探，防上传内容被当作脚本执行 |
+| `X-Frame-Options` | `DENY` | 禁止 iframe 嵌套，防点击劫持 |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | 跨站跳转不泄露完整 URL（可能含令牌/单号） |
 
 ---
 
@@ -218,6 +228,7 @@
 - **有界异步线程池**（`AsyncConfig`）：核心 4 / 最大 8 / 队列 200，拒绝策略 `CallerRunsPolicy`（背压到调用方而非丢弃），优雅停机等待任务完成（最长 60s），线程命名 `litemall-async-`。替代默认无上限执行器，短信/邮件风暴不会耗尽线程资源。
 - **事务边界纪律**：外部 HTTP 调用（微信支付下单、退款等）一律移出事务，事务内只做数据库操作。
 - **对象存储客户端**：OSS 客户端使用后即 `shutdown()`，杜绝连接池泄漏。
+- **上传大小限制**：全部模块统一单文件 20MB / 单请求 20MB（显式配置，不依赖框架默认值），收敛大文件耗尽磁盘/带宽的风险。
 - **健康检查**：Docker 镜像内置 `HEALTHCHECK`（90 秒启动宽限），编排层可自动摘除异常实例。
 
 ---
@@ -248,7 +259,7 @@
 | 可信代理 | `litemall.security.trusted-proxies` |
 | 会话 Cookie Secure | `litemall.admin.cookie-secure` |
 
-仓库内默认值仅用于本地开发，生产部署模板（`deploy/`、`docker/`）已按生产口径配置。
+仓库内默认值仅用于本地开发。生产部署模板（`deploy/`、`docker/`）已按生产口径配置：Cookie Secure、Swagger 关闭、actuator 最小暴露、JWT 密钥环境变量占位（`LITEMALL_WX_JWT_SECRET`）、CORS 白名单与可信代理配置示例、SQL 防火墙与开发环境同一加固口径。
 
 ---
 
@@ -286,6 +297,7 @@
 | `LoginGuardTest` | IP 限速、账号锁定/到期解锁、渐进延迟封顶 |
 | `IpUtilTest` | 可信代理 XFF 最右回溯、CIDR 边界、伪造头忽略 |
 | `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
+| `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type |
 | `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |
 | `CharUtilTest` / `BCryptHashTest` | SecureRandom 字符集与随机性、BCrypt 加盐校验 |
 | `JwtHelperTest` | 弱密钥 fail-fast、令牌篡改拒绝、有效期不放宽 |
