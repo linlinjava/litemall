@@ -28,6 +28,7 @@
 
 - 管理端与小程序端用户密码一律使用 **BCrypt** 加盐哈希存储（`BCryptPasswordEncoder`），数据库中不存在明文或可逆加密密码。
 - 管理端创建/修改管理员时校验**弱口令字典**（`litemall_weak_password_dict`，初始化脚本 `litemall-db/sql/litemall_weak_password_dict.sql`），命中即拒绝；管理后台提供字典维护页面。
+- **启动默认口令检测**（`AdminDefaultPasswordChecker`）：应用启动后扫描全部管理员账号，仍使用种子默认口令（`admin123`/`promotion123`/`mall123`）或上游版本默认口令 `admin123456` 的账号会触发 WARN 日志提示立即改密；只告警不阻断启动。检测采用 BCrypt 单向匹配，不存储、不输出明文口令。
 
 ### 1.2 管理端会话（Shiro）
 
@@ -158,6 +159,7 @@
 - **拒绝高风险主动内容与可执行类型**（SVG、HTML、XML、JS、JSP/PHP/ASP 等服务端脚本、exe/bat/jar 等可执行/安装包），杜绝上传型存储 XSS 与恶意文件托管；
 - 图片白名单**不含 SVG**（SVG 可携带脚本）；
 - 读取接口 `/wx/storage/fetch` 不信任数据库中的 type 字段，按存储 key 扩展名重新推导 MIME；仅图片/视频/音频内联展示，其余文件一律以 `Content-Disposition: attachment` 下载，配合全局 `X-Content-Type-Options: nosniff` 防止上传内容被当作页面或脚本执行。
+- **本地存储路径约束**（`LocalStorage`）：存储键在读取/写入/删除时统一规范化并校验必须落在存储根目录内，`../` 穿越键与逃逸根目录的绝对路径一律拒绝，非法键按资源不存在处理，防止借助构造的存储键读取、覆盖或删除服务器上的任意文件。
 
 ---
 
@@ -250,7 +252,7 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 
 - **优雅停机**：`server.shutdown=graceful` + `spring.lifecycle.timeout-per-shutdown-phase=30s`。收到 SIGTERM 后先停收新请求，等待在途 HTTP 请求（下单/支付回调等）处理完成再关闭上下文；定时任务等待正在执行的一轮跑完（`spring.task.scheduling.shutdown.await-termination`，30s）；异步线程池排空在途任务（最长 60s）。延时队列为内存态，启动时由 `AdminTaskStartupRunner` 从数据库重建，停机不丢任务。容器编排配套 `stop_grace_period: 120s`（覆盖各阶段最长耗时之和），避免 `docker stop` 默认 10 秒后强杀；进程部署经 `stop.sh` 发送 SIGTERM 触发。
 - **有界异步线程池**（`AsyncConfig`）：核心 4 / 最大 8 / 队列 200，拒绝策略 `CallerRunsPolicy`（背压到调用方而非丢弃），优雅停机等待任务完成（最长 60s），线程命名 `litemall-async-`。替代默认无上限执行器，短信/邮件风暴不会耗尽线程资源。
-- **接口限流**（`RateLimitFilter` + `RateLimiter`）：内存令牌桶按**可信客户端 IP** 双层限速——普通接口默认 20 次/秒（突发上限 40）；登录/注册/验证码/改密/绑定手机等敏感入口共享独立桶，默认 10 次/分钟。超限返回 HTTP 429 + `errno:429` + `Retry-After`（秒），请求不进入业务逻辑。CORS 预检不计数；静态资源交付（`/wx/storage/fetch/`）与 actuator 探针豁免。桶按 key 原子扣减（`ConcurrentHashMap.compute`），空闲桶自动清理防内存膨胀。与 LoginGuard（登录窗口/账号锁定）、CaptchaCodeManager（短信 IP/手机号频控）构成纵深防御。阈值经 `litemall.security.rate-limit.*` 调整，`enabled=false` 可整体关闭。内存态适用于单实例部署，多实例需替换为 Redis 等共享存储。
+- **接口限流**（`RateLimitFilter` + `RateLimiter`）：内存令牌桶按**可信客户端 IP** 双层限速——普通接口默认 20 次/秒（突发上限 40）；登录/注册/验证码/改密/绑定手机/优惠券兑换码等敏感入口共享独立桶，默认 10 次/分钟（兑换码为可枚举字符串，严限防暴力猜码套取优惠券）。超限返回 HTTP 429 + `errno:429` + `Retry-After`（秒），请求不进入业务逻辑。CORS 预检不计数；静态资源交付（`/wx/storage/fetch/`）与 actuator 探针豁免。桶按 key 原子扣减（`ConcurrentHashMap.compute`），空闲桶自动清理防内存膨胀。与 LoginGuard（登录窗口/账号锁定）、CaptchaCodeManager（短信 IP/手机号频控）构成纵深防御。阈值经 `litemall.security.rate-limit.*` 调整，`enabled=false` 可整体关闭。内存态适用于单实例部署，多实例需替换为 Redis 等共享存储。
 - **事务边界纪律**：外部 HTTP 调用（微信支付下单、退款等）一律移出事务，事务内只做数据库操作。
 - **对象存储客户端**：OSS 客户端使用后即 `shutdown()`，杜绝连接池泄漏。
 - **上传大小限制**：全部模块统一单文件 20MB / 单请求 20MB（显式配置，不依赖框架默认值），收敛大文件耗尽磁盘/带宽的风险。
@@ -298,7 +300,7 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 | `LitemallUser.sessionKey` | `@JsonIgnore` | 微信会话密钥仅服务端内部使用，泄露后可解密该用户微信加密数据 |
 | `LitemallUser.weixinOpenid` | `@JsonIgnore` | 微信 openid 属用户敏感标识，仅服务端内部定位用户用 |
 
-该防护作用于实体本身，覆盖会员查询/详情、管理员查询/详情/创建等所有直接返回实体的接口；内部程序化读写（getter/setter、MyBatis 映射、Shiro 会话）不受影响。
+该防护作用于实体本身，覆盖会员查询/详情、管理员查询/详情/创建等所有直接返回实体的接口；内部程序化读写（getter/setter、MyBatis 映射、Shiro 会话）不受影响。实体的 `toString()` 同样对 `password`/`sessionKey`/`weixinOpenid` 脱敏（输出 `[PROTECTED]` 占位符），防止实体被意外打印进日志时泄露敏感值。
 
 ---
 
@@ -344,7 +346,7 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 | `AdminAuthControllerSessionTest` | 登录会话轮换：新ID签发、旧会话停用、认证状态与属性迁移、旧ID不再认证、Cookie 同步 |
 | `AdminRoleControllerTest` | 角色增删改与授权分配审计留痕、超级权限变更拒绝并记失败审计 |
 | `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |
-| `RateLimiterTest` / `RateLimitFilterTest` | 令牌桶突发/补充/并发原子扣减、双层限速阈值、429 与 Retry-After、预检与豁免路径、伪造 XFF 不绕过 |
+| `RateLimiterTest` / `RateLimitFilterTest` | 令牌桶突发/补充/并发原子扣减、双层限速阈值、429 与 Retry-After、预检与豁免路径、伪造 XFF 不绕过、兑换码入口共享敏感预算 |
 | `CharUtilTest` / `BCryptHashTest` / `BCryptTest` / `BcryptTest` | SecureRandom 字符集与随机性、BCrypt 盐格式 fail-fast、已知向量、加盐校验 |
 | `JwtHelperTest` | 弱密钥 fail-fast、令牌篡改拒绝、有效期不放宽 |
 | `CaptchaCodeManagerTest` | 一次性消费、失败作废、冷却、IP/日频控 |
@@ -354,15 +356,16 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 | `WxCouponServiceClaimFlowTest` | 总量/限领锁内复核、过期下架拒绝 |
 | `AdminAftersaleServiceRefundFlowTest` | 按真实类型回库、并发双退款串行、已退款幂等 |
 | `HtmlSanitizerTest` | 服务端富文本白名单净化 |
-| `SensitiveFieldSerializationTest` | 密码哈希只写不读、会话密钥/openid 序列化与反序列化双向屏蔽 |
+| `SensitiveFieldSerializationTest` | 密码哈希只写不读、会话密钥/openid 序列化与反序列化双向屏蔽、toString 敏感字段脱敏 |
 | `AdminUserControllerTest` | 会员编辑白名单（敏感字段拒写）、缺 id 拒绝、更新失败码 |
+| `AdminDefaultPasswordCheckerTest` | 种子默认口令识别（真实哈希已知向量）、上游默认口令、强口令不误报、空/畸形哈希安全跳过、告警不阻断启动 |
 | `StorageFileTypesTest` | 任意文件类型兼容、高风险扩展拒绝、MIME 推导与内联/下载判定 |
 | `MapperReturnTest` / `StockTest` | Mapper 影响行数契约、库存条件扣减（不足拒绝、不为负） |
 | `StatMapperTest` | 经营统计按日聚合、仅计已完成订单 |
 | `DbTest` / `DbConfigTest` / `CoreConfigTest` / `AdminConfigTest` / `WxConfigTest` / `AllinoneConfigTest` | 各部署形态完整上下文启动冒烟、配置合并、数据源接管 |
 | `PermissionTest` | 控制器权限注解扫描完整性（按钮级权限数据来源） |
 | `CreateShareImageTest` | 分享图合成与存储管线（小程序码 API 以本地替身隔离） |
-| `LocalStorageTest` / `AsyncTest` / `TaskTest` | 本地存储读写删闭环、@Async 有界线程池执行、延时任务调度顺序 |
+| `LocalStorageTest` / `AsyncTest` / `TaskTest` | 本地存储读写删闭环与路径穿越防护、@Async 有界线程池执行、延时任务调度顺序 |
 
 仅 7 个依赖真实外部凭据/网络的测试（短信、邮件、阿里云/腾讯云/七牛存储、物流查询、mysqldump 备份）保留为 IDE 手工集成测试入口，不纳入自动化构建。
 
@@ -371,6 +374,7 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 ## 11. 生产部署安全检查清单
 
 - [ ] `LITEMALL_DB_URL` 覆盖为生产库，`sslMode=REQUIRED`（至少 `PREFERRED`），移除 `allowPublicKeyRetrieval`；账号密码经环境变量注入，不使用仓库默认值。
+- [ ] 修改种子管理员账号（`admin123`/`promotion123`/`mall123`）的默认口令；启动时若仍在使用默认口令会输出 WARN（`AdminDefaultPasswordChecker`），应作为上线前必改项。
 - [ ] `litemall.wx.jwt-secret`（或 `LITEMALL_WX_JWT_SECRET`）配置 ≥32 字符的随机密钥，多实例部署保持一致。
 - [ ] `litemall.admin.cookie-secure=true`，站点全程 HTTPS。
 - [ ] `litemall.cors.allowed-origins` 配置为实际前端域名，不开启 `allow-credentials` 除非必要。
