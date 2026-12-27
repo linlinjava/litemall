@@ -7,18 +7,30 @@ Page({
   data: {
     canUseProfileForm: false,
     avatarUrl: '',
-    nickName: ''
+    nickName: '',
+    avatarChanged: false
   },
   onLoad: function(options) {
+    let that = this;
     let userInfo = wx.getStorageSync('userInfo') || {};
-    this.setData({
+    that.setData({
       canUseProfileForm: wx.canIUse('button.open-type.chooseAvatar'),
       avatarUrl: userInfo.avatarUrl || '',
-      nickName: userInfo.nickName || ''
+      nickName: userInfo.nickName || '',
+      avatarChanged: false
     });
+    // 已登录进入时从后端拉取真实资料预填，避免本地缓存过期或缺失
+    if (wx.getStorageSync('token')) {
+      user.fetchUserInfo().then(function(info) {
+        that.setData({
+          avatarUrl: info.avatarUrl || '',
+          nickName: info.nickName || ''
+        });
+      }).catch(function() {});
+    }
   },
   onChooseAvatar: function(e) {
-    this.setData({ avatarUrl: e.detail.avatarUrl });
+    this.setData({ avatarUrl: e.detail.avatarUrl, avatarChanged: true });
   },
   onNicknameInput: function(e) {
     this.setData({ nickName: e.detail.value });
@@ -27,13 +39,11 @@ Page({
     let that = this;
     let nickName = (that.data.nickName || '').trim();
     let avatarUrl = that.data.avatarUrl;
-    let hasAvatar = !!(avatarUrl && avatarUrl !== '/static/images/my.png' && !avatarUrl.startsWith('/wx/'));
-    let hasNickname = !!nickName;
 
     let submit = function(finalAvatarUrl) {
       let profile = {};
-      if (hasNickname) profile.nickname = nickName;
-      if (hasAvatar && finalAvatarUrl) profile.avatar = finalAvatarUrl;
+      if (nickName) profile.nickname = nickName;
+      if (finalAvatarUrl) profile.avatar = finalAvatarUrl;
       that.doLogin({
         nickName: nickName || '微信用户',
         avatarUrl: finalAvatarUrl || '/static/images/my.png',
@@ -42,8 +52,8 @@ Page({
       }, profile);
     };
 
-    // chooseAvatar 返回的是本地临时路径，需上传换取永久地址
-    if (hasAvatar && (avatarUrl.indexOf('http://tmp/') === 0 || avatarUrl.indexOf('wxfile://') === 0)) {
+    // 仅本次新选的头像需要上传换取永久地址，预填的已绑定头像不再重复提交
+    if (that.data.avatarChanged && avatarUrl) {
       upload.uploadImage(avatarUrl, {
         silent: true,
         onSuccess: submit,
@@ -53,7 +63,7 @@ Page({
         }
       });
     } else {
-      submit(avatarUrl);
+      submit('');
     }
   },
   doLogin: function(userInfo, profile) {

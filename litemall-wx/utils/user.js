@@ -54,11 +54,12 @@ function loginByWeixin(userInfo) {
         userInfo: userInfo
       }, 'POST').then(res => {
         if (res.errno === 0) {
-          //存储用户信息
-          wx.setStorageSync('userInfo', res.data.userInfo);
           wx.setStorageSync('token', res.data.token);
-
-          resolve(res);
+          wx.setStorageSync('userInfo', res.data.userInfo);
+          // 后端 login_by_weixin 回显的是请求传入的 userInfo，需从 auth/info 拉取真实资料覆盖
+          fetchUserInfo().catch(function() {}).then(function() {
+            resolve(res);
+          });
         } else {
           reject(res);
         }
@@ -68,6 +69,26 @@ function loginByWeixin(userInfo) {
     }).catch((err) => {
       reject(err);
     })
+  });
+}
+
+/**
+ * 从后端拉取当前用户真实资料并同步到本地缓存
+ * auth/info 返回 { nickName, avatar, gender, mobile }，本地统一使用 avatarUrl 字段
+ */
+function fetchUserInfo() {
+  return util.request(api.AuthInfo, {}, 'GET').then(function(res) {
+    if (res.errno !== 0) {
+      return Promise.reject(res);
+    }
+    let data = res.data || {};
+    let userInfo = wx.getStorageSync('userInfo') || {};
+    userInfo.nickName = data.nickName;
+    userInfo.avatarUrl = data.avatar;
+    userInfo.gender = data.gender;
+    userInfo.mobile = data.mobile;
+    wx.setStorageSync('userInfo', userInfo);
+    return userInfo;
   });
 }
 
@@ -115,4 +136,5 @@ module.exports = {
   loginByWeixin,
   checkLogin,
   updateProfile,
+  fetchUserInfo,
 };
