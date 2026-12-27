@@ -232,6 +232,7 @@
 
 - **优雅停机**：`server.shutdown=graceful` + `spring.lifecycle.timeout-per-shutdown-phase=30s`。收到 SIGTERM 后先停收新请求，等待在途 HTTP 请求（下单/支付回调等）处理完成再关闭上下文；定时任务等待正在执行的一轮跑完（`spring.task.scheduling.shutdown.await-termination`，30s）；异步线程池排空在途任务（最长 60s）。延时队列为内存态，启动时由 `AdminTaskStartupRunner` 从数据库重建，停机不丢任务。容器编排配套 `stop_grace_period: 120s`（覆盖各阶段最长耗时之和），避免 `docker stop` 默认 10 秒后强杀；进程部署经 `stop.sh` 发送 SIGTERM 触发。
 - **有界异步线程池**（`AsyncConfig`）：核心 4 / 最大 8 / 队列 200，拒绝策略 `CallerRunsPolicy`（背压到调用方而非丢弃），优雅停机等待任务完成（最长 60s），线程命名 `litemall-async-`。替代默认无上限执行器，短信/邮件风暴不会耗尽线程资源。
+- **接口限流**（`RateLimitFilter` + `RateLimiter`）：内存令牌桶按**可信客户端 IP** 双层限速——普通接口默认 20 次/秒（突发上限 40）；登录/注册/验证码/改密/绑定手机等敏感入口共享独立桶，默认 10 次/分钟。超限返回 HTTP 429 + `errno:429` + `Retry-After`（秒），请求不进入业务逻辑。CORS 预检不计数；静态资源交付（`/wx/storage/fetch/`）与 actuator 探针豁免。桶按 key 原子扣减（`ConcurrentHashMap.compute`），空闲桶自动清理防内存膨胀。与 LoginGuard（登录窗口/账号锁定）、CaptchaCodeManager（短信 IP/手机号频控）构成纵深防御。阈值经 `litemall.security.rate-limit.*` 调整，`enabled=false` 可整体关闭。内存态适用于单实例部署，多实例需替换为 Redis 等共享存储。
 - **事务边界纪律**：外部 HTTP 调用（微信支付下单、退款等）一律移出事务，事务内只做数据库操作。
 - **对象存储客户端**：OSS 客户端使用后即 `shutdown()`，杜绝连接池泄漏。
 - **上传大小限制**：全部模块统一单文件 20MB / 单请求 20MB（显式配置，不依赖框架默认值），收敛大文件耗尽磁盘/带宽的风险。
@@ -311,6 +312,7 @@
 | `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
 | `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type |
 | `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |
+| `RateLimiterTest` / `RateLimitFilterTest` | 令牌桶突发/补充/并发原子扣减、双层限速阈值、429 与 Retry-After、预检与豁免路径、伪造 XFF 不绕过 |
 | `CharUtilTest` / `BCryptHashTest` / `BCryptTest` / `BcryptTest` | SecureRandom 字符集与随机性、BCrypt 盐格式 fail-fast、已知向量、加盐校验 |
 | `JwtHelperTest` | 弱密钥 fail-fast、令牌篡改拒绝、有效期不放宽 |
 | `CaptchaCodeManagerTest` | 一次性消费、失败作废、冷却、IP/日频控 |
@@ -339,6 +341,7 @@
 - [ ] `litemall.admin.cookie-secure=true`，站点全程 HTTPS。
 - [ ] `litemall.cors.allowed-origins` 配置为实际前端域名，不开启 `allow-credentials` 除非必要。
 - [ ] `litemall.security.trusted-proxies` 配置为实际反向代理/负载均衡网段（未配置则不信任转发头）。
+- [ ] 接口限流默认开启（普通 20 次/秒、敏感 10 次/分钟），按实际流量评估 `litemall.security.rate-limit.*` 阈值；限流与 IP 封禁均依赖可信代理配置取真实客户端 IP。
 - [ ] `swagger.production=true`，关闭接口文档面。
 - [ ] 按需开启 `litemall_mall_ipblacklist` 系统配置，启用请求级注入检测与 IP 封禁。
 - [ ] 确认 actuator 仅暴露 health（默认已配置），管理端口不对外网开放。

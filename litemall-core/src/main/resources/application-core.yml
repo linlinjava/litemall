@@ -4,6 +4,18 @@ litemall:
     allowed-origin-patterns: http://localhost:*,http://127.0.0.1:*
     allow-credentials: true
 
+  # 接口限流（内存令牌桶，按可信客户端 IP）：
+  # global-per-second/global-burst 为普通接口的持续速率与突发上限；
+  # sensitive-per-minute 为登录/注册/验证码/改密等敏感接口共享的每分钟上限；
+  # 静态资源交付（/wx/storage/fetch/）与 actuator 探针豁免，CORS 预检不计数。
+  # 内存态计数适用于单实例部署；多实例部署需替换为 Redis 等共享存储。
+  security:
+    rate-limit:
+      enabled: true
+      global-per-second: 20
+      global-burst: 40
+      sensitive-per-minute: 10
+
   # 开发者应该设置成自己的wx相关信息
   wx:
     app-id: wxa5b486c6b918ecfb

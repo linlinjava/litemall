@@ -86,6 +86,14 @@ litemall:
   # 未配置时不信任任何转发头（取直连 IP），登录限速与 IP 封禁据此生效
   # security:
   #   trusted-proxies: 127.0.0.1,10.0.0.0/8
+  #   # 接口限流（内存令牌桶，按可信客户端 IP）：默认普通接口 20 次/秒（突发 40）、
+  #   # 登录/注册/验证码/改密等敏感接口共享 10 次/分钟；超限返回 HTTP 429 + Retry-After。
+  #   # 静态资源交付与 actuator 探针豁免。单机部署按带宽与用户量调整阈值即可。
+  #   rate-limit:
+  #     enabled: true
+  #     global-per-second: 20
+  #     global-burst: 40
+  #     sensitive-per-minute: 10
   # 开发者应该设置成自己的wx相关信息
   wx:
     app-id: wxa5b486c6b918ecfb
