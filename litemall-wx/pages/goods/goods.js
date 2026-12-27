@@ -30,8 +30,7 @@ Page({
     collect: false,
     shareImage: '',
     isGroupon: false, //标识是否是一个参团购买
-    soldout: false,
-    canWrite: false, //用户是否获取了保存相册的权限
+    soldout: false
   },
 
   // 页面分享
@@ -54,54 +53,69 @@ Page({
       return false;
     }
   },
-  handleSetting: function(e) {
-      var that = this;
-      if (!e.detail.authSetting['scope.writePhotosAlbum']) {
-          wx.showModal({
-              title: '警告',
-              content: '不授权无法保存',
-              showCancel: false
-          })
-          that.setData({
-              canWrite: false
-          })
-      } else {
-          wx.showToast({
-              title: '保存成功'
-          })
-          that.setData({
-              canWrite: true
-          })
-      }
-  },
-  // 保存分享图
+  // 按需申请相册权限并在授权后下载保存海报
   saveShare: function() {
+    let that = this;
+    wx.getSetting({
+      success: function(res) {
+        let setting = res.authSetting || {};
+        if (setting['scope.writePhotosAlbum']) {
+          that.downloadShareImage();
+        } else if (setting['scope.writePhotosAlbum'] === false) {
+          wx.showModal({
+            title: '需要相册权限',
+            content: '请开启「保存到相册」权限后再试',
+            success: function(modalRes) {
+              if (modalRes.confirm) {
+                wx.openSetting({
+                  success: function(settingRes) {
+                    if (settingRes.authSetting && settingRes.authSetting['scope.writePhotosAlbum']) {
+                      that.downloadShareImage();
+                    }
+                  }
+                });
+              }
+            }
+          });
+        } else {
+          wx.authorize({
+            scope: 'scope.writePhotosAlbum',
+            success: function() {
+              that.downloadShareImage();
+            },
+            fail: function() {
+              util.showErrorToast('需要相册权限才能保存海报');
+            }
+          });
+        }
+      }
+    });
+  },
+  downloadShareImage: function() {
     let that = this;
     wx.downloadFile({
       url: that.data.shareImage,
       success: function(res) {
         wx.saveImageToPhotosAlbum({
           filePath: res.tempFilePath,
-          success: function(res) {
+          success: function() {
             wx.showModal({
               title: '生成海报成功',
               content: '海报已成功保存到相册，可以分享到朋友圈了',
               showCancel: false,
               confirmText: '好的',
-              confirmColor: '#a78845',
-              success: function(res) {
-                if (res.confirm) {
-                }
-              }
-            })
+              confirmColor: '#a78845'
+            });
           },
-          fail: function(res) {
+          fail: function() {
+            util.showErrorToast('保存海报失败');
           }
-        })
+        });
       },
       fail: function() {
+        util.showErrorToast('海报下载失败');
       }
-    })
+    });
   },
 
   //从分享的团购进入
@@ -454,31 +468,6 @@ Page({
       });
       this.getGrouponInfo(options.grouponId);
     }
-    let that = this;
-    wx.getSetting({
-        success: function (res) {
-            //不存在相册授权
-            if (!res.authSetting['scope.writePhotosAlbum']) {
-                wx.authorize({
-                    scope: 'scope.writePhotosAlbum',
-                    success: function () {
-                        that.setData({
-                            canWrite: true
-                        })
-                    },
-                    fail: function (err) {
-                        that.setData({
-                            canWrite: false
-                        })
-                    }
-                })
-            } else {
-                that.setData({
-                    canWrite: true
-                });
-            }
-        }
-    })
   },
   onShow: function() {
     // 页面显示

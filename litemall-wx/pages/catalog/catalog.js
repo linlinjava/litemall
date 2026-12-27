@@ -9,7 +9,8 @@ Page({
     scrollLeft: 0,
     scrollTop: 0,
     goodsCount: 0,
-    scrollHeight: 0
+    scrollHeight: 0,
+    loadError: false
   },
   onLoad: function(options) {
     this.getCatalog();
@@ -26,12 +27,17 @@ Page({
     });
     return Promise.all([
       util.request(api.CatalogList).then(function(res) {
-        that.setData({
-          categoryList: res.data.categoryList,
-          currentCategory: res.data.currentCategory,
-          currentSubCategoryList: res.data.currentSubCategory
-        });
         wx.hideLoading();
+        if (res.errno === 0) {
+          that.setData({
+            loadError: false,
+            categoryList: res.data.categoryList,
+            currentCategory: res.data.currentCategory,
+            currentSubCategoryList: res.data.currentSubCategory
+          });
+        } else if (util.isNetworkError(res)) {
+          that.setData({ loadError: true });
+        }
       }),
       util.request(api.GoodsCount).then(function(res) {
         that.setData({

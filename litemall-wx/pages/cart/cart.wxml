@@ -11,13 +11,17 @@
       <view class="item">48小时快速退款</view>
       <view class="item">满88元免邮费</view>
     </view>
-    <view class="no-cart" wx:if="{{cartGoods.length <= 0}}">
+    <view class="no-cart" wx:if="{{cartGoods.length <= 0 && !loadError}}">
       <view class="c">
         <text>空空如也~</text>
         <text>去添加点什么吧</text>
       </view>
     </view>
-    <view class="cart-view" wx:else>
+    <view class="load-error" wx:if="{{loadError}}">
+      <text class="tip">网络异常，加载失败</text>
+      <view class="retry-btn" bindtap="getCartList">点击重试</view>
+    </view>
+    <view class="cart-view" wx:if="{{cartGoods.length > 0 && !loadError}}">
       <view class="list">
         <view class="group-item">
           <view class="goods">

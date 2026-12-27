@@ -16,7 +16,8 @@ Page({
     isEditCart: false,
     checkedAllStatus: true,
     editCartList: [],
-    hasLogin: false
+    hasLogin: false,
+    loadError: false
   },
   onLoad: function(options) {
     // 页面初始化 options为页面跳转所带来的参数
@@ -57,6 +58,7 @@ Page({
     return util.request(api.CartList).then(function(res) {
       if (res.errno === 0) {
         that.setData({
+          loadError: false,
           cartGoods: res.data.cartList,
           cartTotal: res.data.cartTotal
         });
@@ -64,6 +66,8 @@ Page({
         that.setData({
           checkedAllStatus: that.isCheckedAll()
         });
+      } else if (util.isNetworkError(res)) {
+        that.setData({ loadError: true });
       }
     });
   },

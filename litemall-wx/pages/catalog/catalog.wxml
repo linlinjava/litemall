@@ -27,4 +27,8 @@
       </view>
     </scroll-view>
   </view>
+  <view class="load-error" wx:if="{{loadError}}">
+    <text class="tip">网络异常，加载失败</text>
+    <view class="retry-btn" bindtap="getCatalog">点击重试</view>
+  </view>
 </view>

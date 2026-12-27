@@ -17,3 +17,26 @@ view, text {
   font-size: 29rpx;
   color: #333;
 }
+
+/* 网络异常重试态（util.request 网络/HTTP 失败时统一返回 errno: -1） */
+.load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 40rpx;
+}
+
+.load-error .tip {
+  font-size: 28rpx;
+  color: #999;
+  margin-bottom: 30rpx;
+}
+
+.load-error .retry-btn {
+  padding: 14rpx 60rpx;
+  border: 1rpx solid #ab956d;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  color: #ab956d;
+}

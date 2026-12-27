@@ -16,7 +16,8 @@ Page({
     banner: [],
     channel: [],
     coupon: [],
-    goodsCount: 0
+    goodsCount: 0,
+    loadError: false
   },
 
   onShareAppMessage: function() {
@@ -38,6 +39,7 @@ Page({
       util.request(api.IndexUrl).then(function(res) {
         if (res.errno === 0) {
           that.setData({
+            loadError: false,
             newGoods: res.data.newGoodsList,
             hotGoods: res.data.hotGoodsList,
             topics: res.data.topicList,
@@ -48,6 +50,8 @@ Page({
             channel: res.data.channel,
             coupon: res.data.couponList
           });
+        } else if (util.isNetworkError(res)) {
+          that.setData({ loadError: true });
         }
       }),
       util.request(api.GoodsCount).then(function (res) {

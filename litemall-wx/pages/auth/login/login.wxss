@@ -7,6 +7,43 @@
   background: #fff;
 }
 
+.profile-form {
+  display: flex;
+  align-items: center;
+  padding: 40rpx 0;
+}
+
+.avatar-btn {
+  width: 120rpx;
+  height: 120rpx;
+  padding: 0;
+  margin: 0 30rpx 0 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: transparent;
+  line-height: normal;
+}
+
+.avatar-btn::after {
+  border: none;
+}
+
+.avatar {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+}
+
+.nickname-input {
+  flex: 1;
+  height: 80rpx;
+  padding: 0 24rpx;
+  border: 1rpx solid #e6e6e6;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+
 .wx-login-btn {
   margin: 60rpx 0 40rpx 0;
   height: 96rpx;

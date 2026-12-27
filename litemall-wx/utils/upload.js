@@ -7,11 +7,13 @@ var api = require('../config/api.js');
 function uploadImage(filePath, options) {
   options = options || {};
   function fail(err) {
-    wx.showModal({
-      title: '错误',
-      content: '上传失败',
-      showCancel: false
-    });
+    if (!options.silent) {
+      wx.showModal({
+        title: '错误',
+        content: '上传失败',
+        showCancel: false
+      });
+    }
     if (options.onFail) {
       options.onFail(err);
     }

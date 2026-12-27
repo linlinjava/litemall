@@ -16,10 +16,14 @@
       <view class="txt">待评价</view>
     </view>
   </view>
-  <view class="no-order" wx:if="{{orderList.length <= 0}}">
+  <view class="no-order" wx:if="{{orderList.length <= 0 && !loadError}}">
     <view class="c">
       <text>还没有任何订单呢</text>
     </view>
+  </view>
+  <view class="load-error" wx:if="{{loadError}}">
+    <text class="tip">网络异常，加载失败</text>
+    <view class="retry-btn" bindtap="retryLoad">点击重试</view>
   </view>
 
   <view class="orders">

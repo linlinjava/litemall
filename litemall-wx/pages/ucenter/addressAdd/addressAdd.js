@@ -338,21 +338,19 @@ Page({
       isDefault: address.isDefault
     }, 'POST').then(function(res) {
       if (res.errno === 0) {
-        //返回之前，先取出上一页对象，并设置addressId
+        // 结算链路中保存地址后写入 storage，由结算页 onShow 自行读取，避免跨页直接修改数据
         var pages = getCurrentPages();
-        var prevPage = pages[pages.length - 2];
-        if (prevPage.route == "pages/checkout/checkout") {
-          prevPage.setData({
-            addressId: res.data
-          })
-
+        var inCheckoutFlow = pages.some(function(page) {
+          return page.route === 'pages/checkout/checkout';
+        });
+        if (inCheckoutFlow) {
           try {
             wx.setStorageSync('addressId', res.data);
-          } catch (e) {
-
-          }
+          } catch (e) {}
         }
         wx.navigateBack();
+      } else {
+        util.showErrorToast(res.errmsg);
       }
     });
 

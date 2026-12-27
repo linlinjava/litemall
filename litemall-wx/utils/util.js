@@ -132,6 +132,10 @@ function navigateWithAuth(url) {
   }
 }
 
+function isNetworkError(res) {
+  return !!(res && res.errno === -1);
+}
+
 function showErrorToast(msg) {
   wx.showToast({
     title: msg,
@@ -147,5 +151,6 @@ module.exports = {
   clearLoginState,
   navigateToLogin,
   finishPullDownRefresh,
-  navigateWithAuth
+  navigateWithAuth,
+  isNetworkError
 }

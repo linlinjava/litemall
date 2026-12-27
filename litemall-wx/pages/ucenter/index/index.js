@@ -103,16 +103,28 @@ Page({
       return;
     }
 
+    let that = this;
     util.request(api.AuthBindPhone, {
       iv: e.detail.iv,
       encryptedData: e.detail.encryptedData
     }, 'POST').then(function(res) {
       if (res.errno === 0) {
+        // 拉取后端最新用户信息（含手机号），合并进本地缓存并刷新页面
+        util.request(api.AuthInfo).then(function(infoRes) {
+          if (infoRes.errno === 0) {
+            let userInfo = wx.getStorageSync('userInfo') || {};
+            userInfo.mobile = infoRes.data.mobile;
+            wx.setStorageSync('userInfo', userInfo);
+            that.setData({ userInfo: userInfo });
+          }
+        });
         wx.showToast({
           title: '绑定手机号码成功',
           icon: 'success',
           duration: 2000
         });
+      } else {
+        util.showErrorToast(res.errmsg);
       }
     });
   },
