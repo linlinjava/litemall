@@ -31,7 +31,7 @@
       </view>
       <view class="weui-uploader__bd">
         <view class="weui-uploader__files" id="uploaderFiles">
-          <block wx:for="{{files}}" wx:key="*this">
+          <block wx:for="{{files}}" wx:key="index">
             <view class="weui-uploader__file" bindtap="previewImage" id="{{item}}">
               <image class="weui-uploader__img" src="{{item}}" mode="aspectFill"  lazy-load />
             </view>

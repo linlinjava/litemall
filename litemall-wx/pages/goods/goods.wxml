@@ -1,13 +1,13 @@
 <view class="container">
   <swiper class="goodsimgs" indicator-dots="true" autoplay="true" interval="3000" duration="1000">
-    <swiper-item wx:for="{{goods.gallery}}" wx:key="*this">
+    <swiper-item wx:for="{{goods.gallery}}" wx:key="index">
       <image src="{{item}}" mode="aspectFill" lazy-load></image>
     </swiper-item>
   </swiper>
   <!-- 分享 -->
   <view class='goods_name'>
     <view class='goods_name_left'>{{goods.name}}</view>
-    <view hidden="{{!canShare}}" class="goods_name_right" bindtap="shareFriendOrCircle">分享</view>
+    <view class="goods_name_right" bindtap="shareFriendOrCircle">分享</view>
   </view>
   <view class="share-pop-box" hidden="{{!openShare}}" bindtap="closeShare">
     <view class="share-pop" catchtap="noop">
@@ -15,11 +15,11 @@
         <van-icon class="icon" name="cross" />      
       </view>
       <view class='share-info'>
-        <button class="sharebtn" open-type="share">
+        <button class="sharebtn {{!canShare || !shareImage || isGroupon ? 'sharebtn-center' : ''}}" open-type="share">
           <image class='sharebtn_image' src='/static/images/wechat.png'></image>
           <view class='sharebtn_text'>分享给好友</view>
         </button>
-        <button class="savesharebtn" bindtap="saveShare" wx:if="{{!isGroupon}}">
+        <button class="savesharebtn" bindtap="saveShare" wx:if="{{!isGroupon && canShare && shareImage}}">
           <image class='sharebtn_image' src='/static/images/friend.png'></image>
           <view class='sharebtn_text'>生成海报</view>
         </button>
@@ -69,7 +69,7 @@
           {{item.content}}
         </view>
         <view class="imgs" wx:if="{{item.picList.length > 0}}">
-          <image class="img" wx:for="{{item.picList}}" wx:key="*this" wx:for-item="iitem" src="{{iitem}} " lazy-load></image>
+          <image class="img" wx:for="{{item.picList}}" wx:key="index" wx:for-item="iitem" src="{{iitem}} " lazy-load></image>
         </view>
         <view class="customer-service" wx:if="{{item.adminContent}}">
           <text class="u">商家回复：</text>

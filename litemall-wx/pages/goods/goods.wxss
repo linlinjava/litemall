@@ -886,6 +886,12 @@
   border-radius: 0%;
 }
 
+.sharebtn.sharebtn-center {
+  float: none;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .savesharebtn {
   top: 75rpx;
   background: none !important;

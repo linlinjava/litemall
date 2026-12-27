@@ -18,7 +18,7 @@
       </view>
       <view class="comment">{{item.content}}</view>
       <view class="imgs" wx:if="{{item.picList.length > 0}}">
-        <image class="img" wx:for="{{item.picList}}" wx:key="*this" wx:for-item="pitem" src="{{pitem}}" lazy-load></image>
+        <image class="img" wx:for="{{item.picList}}" wx:key="index" wx:for-item="pitem" src="{{pitem}}" lazy-load></image>
       </view>
       <view class="customer-service" wx:if="{{item.adminContent}}">
         <text class="u">商家回复：</text>
