@@ -31,11 +31,7 @@ Page({
    * 生命周期函数--监听页面显示
    */
   onShow: function () {
-    // 页面显示
-    wx.showLoading({
-      title: '加载中...',
-    });
-
+    // 页面显示（加载提示由 getCouponList 统一处理）
     try {
       var cartId = wx.getStorageSync('cartId');
       if (!cartId) {
