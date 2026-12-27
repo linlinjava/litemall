@@ -10,6 +10,11 @@ spring:
       matching-strategy: ant_path_matcher
   message:
     encoding: UTF-8
+  # 上传大小限制：与开发模块口径一致，防止超大文件耗尽磁盘/带宽
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
   datasource:
     druid:
       # 连接 URL/账密支持环境变量覆盖；生产建议 LITEMALL_DB_URL 指定 sslMode=REQUIRED 并移除 allowPublicKeyRetrieval
@@ -28,7 +33,18 @@ spring:
       test-on-return:  false
       test-while-idle:  true
       time-between-eviction-runs-millis:  60000
-      filters:  stat,wall
+      # SQL 防火墙：与 application-db.yml 加固口径一致——拦截多语句/UNION 注入，
+      # 放行业务所需的 SELECT ... FOR UPDATE；不启用 statViewServlet，不对外暴露监控页
+      filter:
+        stat:
+          enabled: false
+        wall:
+          enabled: true
+          config:
+            db-type: mysql
+            multi-statement-allow: false
+            none-base-statement-allow: true
+            select-all-column-allow: true
 
 server:
   port: 8080
@@ -47,6 +63,15 @@ litemall:
   admin:
     cookie-secure: true
     session-timeout-minutes: 360
+  # CORS 白名单：默认拒绝所有跨域请求。前后端同源部署（nginx 反向代理）无需配置；
+  # 跨域部署时配置实际前端 Origin（逗号分隔），凭据携带仅在确有必要时开启：
+  # cors:
+  #   allowed-origins: https://admin.example.com,https://m.example.com
+  #   allow-credentials: false
+  # 可信代理：部署在反向代理/负载均衡之后时配置其 IP 或 CIDR，才能正确解析 X-Forwarded-For 取真实客户端 IP；
+  # 未配置时不信任任何转发头（取直连 IP），登录限速与 IP 封禁据此生效
+  # security:
+  #   trusted-proxies: 127.0.0.1,10.0.0.0/8
   # 开发者应该设置成自己的wx相关信息
   wx:
     app-id: wxa5b486c6b918ecfb
@@ -57,6 +82,9 @@ litemall:
     # 商户证书文件路径
     # 请参考“商户证书”一节 https://pay.weixin.qq.com/wiki/doc/api/wxa/wxa_api.php?chapter=4_3
     key-path: xxxxx
+    # JWT 签名密钥：生产务必通过环境变量 LITEMALL_WX_JWT_SECRET 注入不少于 32 字符的随机串，
+    # 多实例部署保持一致；未设置时启动生成随机密钥，重启后全体用户令牌失效
+    jwt-secret: ${LITEMALL_WX_JWT_SECRET:}
 
   #通知相关配置
   notify:

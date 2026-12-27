@@ -10,6 +10,11 @@ spring:
       matching-strategy: ant_path_matcher
   messages:
     encoding: UTF-8
+  # 上传大小限制：与聚合部署模块（litemall-all）口径一致，防止超大文件耗尽磁盘/带宽
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
 
 server:
   port: 8082
