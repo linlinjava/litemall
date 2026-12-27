@@ -13,3 +13,9 @@ currently being supported with security updates.
 ## Reporting a Vulnerability
 
 Please report security issues to linlinjavaer@gmail.com
+
+## Security Mechanisms
+
+For an overview of the security controls implemented in this project
+(authentication, injection and XSS protection, fund consistency, hardening
+defaults and the production deployment checklist), see [doc/security.md](./doc/security.md).

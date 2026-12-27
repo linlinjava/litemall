@@ -1,0 +1,316 @@
+# 安全机制
+
+本文档描述 litemall 当前版本的安全设计与实现，覆盖认证、授权、输入防护、XSS、网络传输、资金一致性、资源保护、配置加固与依赖安全九个层面，并附生产部署安全检查清单。
+
+技术栈基线：Spring Boot 2.7.x / Java 8 / Shiro 1.13 / MyBatis / MySQL。
+
+> 漏洞报告流程见根目录 [SECURITY.md](../SECURITY.md)。
+
+## 目录
+
+1. [认证与凭据安全](#1-认证与凭据安全)
+2. [授权与越权防护](#2-授权与越权防护)
+3. [SQL 注入与 IP 黑名单](#3-sql-注入与-ip-黑名单)
+4. [XSS 防护](#4-xss-防护)
+5. [网络与传输安全](#5-网络与传输安全)
+6. [资金一致性](#6-资金一致性)
+7. [可用性与资源保护](#7-可用性与资源保护)
+8. [配置与信息泄露防护](#8-配置与信息泄露防护)
+9. [依赖安全](#9-依赖安全)
+10. [安全测试](#10-安全测试)
+11. [生产部署安全检查清单](#11-生产部署安全检查清单)
+
+---
+
+## 1. 认证与凭据安全
+
+### 1.1 密码存储
+
+- 管理端与小程序端用户密码一律使用 **BCrypt** 加盐哈希存储（`BCryptPasswordEncoder`），数据库中不存在明文或可逆加密密码。
+- 管理端创建/修改管理员时校验**弱口令字典**（`litemall_weak_password_dict`，初始化脚本 `litemall-db/sql/litemall_weak_password_dict.sql`），命中即拒绝；管理后台提供字典维护页面。
+
+### 1.2 管理端会话（Shiro）
+
+- 会话 Cookie 加固（`AdminWebSessionManager`）：
+  - `HttpOnly=true`：禁止脚本读取会话 Cookie；
+  - `SameSite=Lax`：阻止跨站请求携带会话凭据（CSRF 纵深防御）；
+  - `Secure` 按部署形态配置：`litemall.admin.cookie-secure`，默认 `false`（本地 HTTP 开发），**生产 HTTPS 部署必须置 `true`**（生产配置模板已默认开启）。
+- 会话超时配置化：`litemall.admin.session-timeout-minutes`，默认 360 分钟，可按运营要求收紧。
+
+### 1.3 登录防爆破（LoginGuard）
+
+管理端与小程序端登录共用 `litemall-core` 的 `LoginGuard`，纯内存实现、无外部依赖：
+
+| 机制 | 参数 | 说明 |
+|---|---|---|
+| 账号锁定 | 连续失败 5 次 → 锁定 15 分钟 | 到期自动解锁，成功登录清零 |
+| IP 限速 | 60 秒窗口内超过 10 次尝试 → 拒绝 | 防止单 IP 撞库/扫号 |
+| 渐进延迟 | 每次失败延迟 300ms × 失败次数，封顶 3s | 提高暴力破解成本，不影响正常用户 |
+| 统一错误文案 | 账号不存在与密码错误返回相同提示 | 防止账号枚举 |
+| 抗时序攻击 | 账号不存在时仍执行一次哑 BCrypt 校验 | 抹平响应时间差异 |
+
+客户端 IP 一律取自可信代理回溯结果（见 [5.2](#52-可信代理与真实-ip)），防止伪造 `X-Forwarded-For` 绕过限速或嫁祸他人。
+
+### 1.4 小程序端 JWT
+
+- 算法 HS256，令牌有效期 **2 小时**，校验 issuer/subject/audience 与签名。
+- **密钥外置与启动校验**（`JwtSecretConfig`）：
+  - 优先读取配置 `litemall.wx.jwt-secret`，回退环境变量 `LITEMALL_WX_JWT_SECRET`；
+  - 配置为公开已知的历史默认密钥、或长度不足 32 字符时**启动失败**（fail-fast），杜绝弱密钥上线；
+  - 未配置时启动自动生成 256 位 `SecureRandom` 随机密钥并输出 WARN——服务可用，但重启后所有令牌失效，提示运维显式配置固定密钥。
+
+### 1.5 短信验证码
+
+验证码生成与校验由 `CaptchaCodeManager` 统一管理：
+
+- **生成**：`SecureRandom` 产生 6 位数字码（`CharUtil`），不使用 `Math.random()`/`Random`。
+- **有效期**：1 分钟；有效期内禁止重发（60 秒冷却）。
+- **一次性消费**：校验成功立即作废，防止重放。
+- **失败作废**：同一验证码累计校验失败 5 次即作废，需重新获取。
+- **常量时间比较**：验证码比对不受字符串提前返回影响，抗时序侧信道。
+- **发送频控**（检查与计数在同一锁内原子完成，无竞态窗口）：
+  - 同 IP：10 分钟内最多 5 次；
+  - 同手机号：每日最多 10 次。
+
+---
+
+## 2. 授权与越权防护
+
+### 2.1 接口权限
+
+- 管理端所有写接口与敏感读接口使用 Shiro `@RequiresPermissions` 注解声明权限，`@RequiresPermissionsDesc` 同步登记菜单/按钮权限元数据；权限粒度到按钮级。
+- 小程序端接口通过 JWT 解析出的 `userId` 做**资源归属校验**（订单、购物车、地址、优惠券等一律以令牌身份为准，不信任请求体中的用户 ID）。
+
+### 2.2 Mass Assignment 白名单
+
+管理员创建/更新接口（`AdminAdminController`）不再把请求体整体绑定到实体，而是**显式白名单映射**可写字段（用户名、密码、头像等），`roleIds` 等敏感字段仅由具备相应权限的独立流程处理，防止普通管理员通过构造请求体自我提权。
+
+### 2.3 排序字段白名单
+
+列表接口的 `sort`/`order` 参数经 `@Sort`/`@Order` 校验器白名单校验后才进入 SQL，杜绝 ORDER BY 注入。
+
+### 2.4 售后退款以服务端数据为准
+
+售后退款请求体**仅接受售后单 ID**；退款类型（是否退货回库）与退款金额一律从数据库中的售后单读取，客户端无法通过篡改请求体控制回库行为或退款金额（详见 [6.6](#66-售后退款)）。
+
+---
+
+## 3. SQL 注入与 IP 黑名单
+
+防御分三层，职责清晰：
+
+### 3.1 参数化查询（根本防线）
+
+全部数据库访问经 MyBatis `#{}` 预编译参数绑定，字符串拼接仅出现在白名单校验后的排序字段。
+
+### 3.2 请求级检测过滤器（SqlInjectionFilter）
+
+- **高置信特征**（UNION 注入、恒真式、堆叠查询、时间盲注）：拒绝请求并**自动封禁来源 IP**（封禁记录带过期时间，到期自动放行）。
+- **中置信特征**（注释符、关键字组合等）：仅记录告警日志放行，避免误封正常内容（如商品描述中的 `--`）。
+- 设计要点：
+  - `password` 参数不参与检测（密码内容任意，且经参数化查询无注入风险）；
+  - 客户端 IP 使用可信代理回溯结果，防伪造头绕过/嫁祸；
+  - 检测范围为 Query String 与表单参数；JSON 请求体由参数化查询与 WallFilter 防御。
+- 开关：系统配置 `litemall_mall_ipblacklist`（默认关闭），管理后台可维护 IP 黑名单（增删查、过期时间）。
+
+### 3.3 Druid WallFilter（最后防线）
+
+数据源启用 Druid `WallFilter`（`application-db.yml`），在 SQL 执行层拦截 UNION 注入、多语句、注释截断等攻击，覆盖包括 JSON 体在内的所有入口。业务所需的 `SELECT ... FOR UPDATE` 已在 Wall 配置中放行。
+
+---
+
+## 4. XSS 防护
+
+存储型 XSS 采用**服务端入库净化 + 管理端渲染净化**双重防线：
+
+### 4.1 服务端入库净化（HtmlSanitizer）
+
+- 商品详情、专题正文等富文本在**持久化前**经 jsoup 白名单净化（`litemall-core` 的 `HtmlSanitizer`）：仅放行安全标签与属性，剥离脚本、事件处理器与危险协议。
+- 净化在写入侧执行，保证任何读取方（管理端、小程序、第三方）拿到的都是已净化内容。
+
+### 4.2 管理端渲染净化（v-safe-html）
+
+- 管理端引入 DOMPurify，封装全局指令 `v-safe-html` 替换全部裸 `v-html`（商品详情、系统通知、个人通知、专题内容四处）。
+- 配置 `USE_PROFILES: { html: true }`：仅放行 HTML，排除 SVG/MathML 以缩小 mXSS 攻击面；保留富文本排版所需的内联样式与图片。
+- 钩子强制外链附加 `target="_blank" rel="noopener noreferrer"`，防反向钓鱼。
+
+### 4.3 文件上传
+
+- 管理端与小程序端上传接口均按**扩展名 → MIME 白名单**映射，**不信任客户端 Content-Type**；
+- 图片白名单**不含 SVG**（SVG 可携带脚本），杜绝上传型存储 XSS。
+
+---
+
+## 5. 网络与传输安全
+
+### 5.1 CORS 白名单（默认拒绝）
+
+`CorsConfig` 采用白名单模式，覆写 `CorsConfiguration.checkOrigin` 实现精确来源 + 模式匹配：
+
+| 配置项 | 默认值 | 说明 |
+|---|---|---|
+| `litemall.cors.allowed-origins` | 空 | 精确 Origin 白名单，逗号分隔 |
+| `litemall.cors.allowed-origin-patterns` | 空 | 模式匹配（如 `http://localhost:*`），字面量语义，非正则 |
+| `litemall.cors.allow-credentials` | `false` | 凭据携带默认关闭，开启时日志提示确认来源可信 |
+
+**未配置白名单时不输出任何 CORS 头，即拒绝所有跨域请求**（启动 WARN 提示），不存在 `Access-Control-Allow-Origin: *` 的宽松默认。
+
+### 5.2 可信代理与真实 IP
+
+`IpUtil.getTrustedClientIp` 从 `X-Forwarded-For` **最右向左回溯**，跳过可信代理链，取第一个不可信节点作为客户端 IP：
+
+- 可信代理由 `litemall.security.trusted-proxies` 显式配置（支持单 IP 与 CIDR），默认仅 `127.0.0.1`、`::1`；
+- 未配置可信代理时直接取 `remoteAddr`，**不信任任何转发头**；
+- 登录限速、验证码频控、SQL 注入封禁全部使用该可信 IP，伪造 `X-Forwarded-For` 无法绕过或嫁祸。
+
+### 5.3 数据库连接
+
+- 连接 URL 支持环境变量 `LITEMALL_DB_URL` 整体覆盖；账号/密码支持 `LITEMALL_DB_USERNAME`/`LITEMALL_DB_PASSWORD` 外置；
+- 默认值仅用于本地开发（`sslMode=DISABLED`）；**生产必须覆盖为 `sslMode=REQUIRED`（至少 `PREFERRED`）并移除 `allowPublicKeyRetrieval`**。
+
+---
+
+## 6. 资金一致性
+
+资金与营销资产（优惠券、团购、库存、退款）的并发安全**完全由代码层保证**，不依赖数据库唯一约束或手工 DDL。核心手法：**条件更新原子抢占 + 悲观行锁串行 + 编排/事务分离**。
+
+### 6.1 优惠券占用与返还
+
+- 下单占券为条件更新：`UPDATE coupon_user SET status=已用 WHERE id=? AND status=可用`，以影响行数判定抢占成败——同一张券的并发下单只有一个成功，杜绝双花。
+- 返还同样为条件更新（仅已用且归属该订单的券可返还），天然幂等，重复取消不会重复还券。
+
+### 6.2 领券/兑换防超发
+
+`WxCouponService.claimFlow` 事务内先对券主记录 `SELECT ... FOR UPDATE`，**锁内权威复核**发行总量与每人限领后再写入领取记录。同一券的所有并发领取被行锁串行，check-then-act 竞态窗口不存在。
+
+### 6.3 团购防超员/重复参团
+
+下单参团先对团主记录 `SELECT ... FOR UPDATE`，锁内复核：参与人数是否已满、是否重复参团、是否参加自己发起的团。成团状态更新走乐观锁校验，失败即回滚。
+
+### 6.4 下单事务
+
+`submit` 拆为编排层 + `submitFlow` 事务核心：订单、订单商品、扣库存、占券、参团**同一事务全成或全滚**；库存扣减为带库存校验的条件更新，超卖即拒单回滚。
+
+### 6.5 支付与取消的串行化
+
+- **支付回调**（`payFlow`）：`SELECT ... FOR UPDATE` 锁单 → 状态复核（仅未支付可流转）→ 金额复核（数值比较，与金额标度无关）→ 乐观锁更新；重复回调幂等接受，已取消订单拒绝流转并留痕待对账。
+- **用户取消 / 超时取消**（`cancelUnpaidFlow`）：与支付回调共用同一行锁，锁内仅未支付单可取消，状态变更 + 回库存 + 还券原子完成；已支付订单拒绝取消。
+- **零元订单**：券全额抵扣后实付为 0 时，走内部零元支付通道，**复用与正常支付完全相同的 payFlow 状态机**（不经微信支付），库存/券/团购逻辑一致；判断使用 `compareTo` 而非字符串相等，避免金额标度陷阱。
+- **对账兜底**：管理端提供 `GET /admin/order/reconciliation`（权限 `admin:order:list`），查询"已取消但存在支付交易号"的异常订单。支付事实以支付平台为准，**系统只告警查询，不做自动退款**，资金处置留人工。
+
+### 6.6 售后退款
+
+`AdminAftersaleService` 采用编排/事务分离：
+
+1. 请求体仅取售后单 ID，类型与金额以数据库为准；
+2. 事务内置"退款中"状态；
+3. 微信退款 HTTP 调用在**事务外**执行（避免长事务与连接占用）；
+4. 成功后事务内**先锁订单行再重读售后单**，落终态并按真实类型回库——并发重复退款被行锁串行，已退款幂等返回，杜绝双回库。
+
+### 6.7 超时任务
+
+`OrderUnpaidTask` 仅做调度，取消逻辑委托事务化的 `cancelUnpaidFlow`；失败记录日志等待下次调度重试，应用启动时重扫未支付订单兜底。
+
+---
+
+## 7. 可用性与资源保护
+
+- **有界异步线程池**（`AsyncConfig`）：核心 4 / 最大 8 / 队列 200，拒绝策略 `CallerRunsPolicy`（背压到调用方而非丢弃），优雅停机等待任务完成（最长 60s），线程命名 `litemall-async-`。替代默认无上限执行器，短信/邮件风暴不会耗尽线程资源。
+- **事务边界纪律**：外部 HTTP 调用（微信支付下单、退款等）一律移出事务，事务内只做数据库操作。
+- **对象存储客户端**：OSS 客户端使用后即 `shutdown()`，杜绝连接池泄漏。
+- **健康检查**：Docker 镜像内置 `HEALTHCHECK`（90 秒启动宽限），编排层可自动摘除异常实例。
+
+---
+
+## 8. 配置与信息泄露防护
+
+### 8.1 Swagger 生产开关
+
+管理端与小程序端的 Swagger 配置均受 `swagger.production` 控制：置 `true` 时整个文档配置（含 `@EnableSwagger2` 与 UI）不装配，生产环境不暴露接口文档面。默认 `false` 便于开发。
+
+### 8.2 Actuator 最小暴露
+
+仅暴露 `health` 端点，`show-details: never`——健康检查只返回 UP/DOWN，不泄露数据源、磁盘、依赖版本等内部信息。
+
+### 8.3 日志
+
+- 生产默认 INFO，`debug` 关闭；DEBUG 仅在 `dev` profile 下对业务包开放（logback `springProfile` 分级）；
+- 滚动策略封顶：单文件 100MB、保留 30 天、普通日志总量上限 2GB / 错误日志 1GB，防止日志撑爆磁盘；
+- 敏感信息（密码、密钥）不落日志。
+
+### 8.4 敏感配置外置
+
+| 配置 | 方式 |
+|---|---|
+| 数据库 URL/账号/密码 | `LITEMALL_DB_URL` / `LITEMALL_DB_USERNAME` / `LITEMALL_DB_PASSWORD` |
+| 小程序 JWT 密钥 | `litemall.wx.jwt-secret` / `LITEMALL_WX_JWT_SECRET` |
+| CORS 白名单 | `litemall.cors.*` |
+| 可信代理 | `litemall.security.trusted-proxies` |
+| 会话 Cookie Secure | `litemall.admin.cookie-secure` |
+
+仓库内默认值仅用于本地开发，生产部署模板（`deploy/`、`docker/`）已按生产口径配置。
+
+---
+
+## 9. 依赖安全
+
+在 Spring Boot 2.x / Java 8 线内，通过 Maven 属性覆盖将已知 CVE 组件修补至安全版本：
+
+| 组件 | 版本 | 主要修复方向 |
+|---|---|---|
+| Spring Framework | 5.3.39 | 框架层 RCE/路径遍历系列 CVE |
+| Tomcat（内嵌） | 9.0.125 | 请求走私/拒绝服务系列 CVE |
+| Jackson | 2.21.5 | 反序列化 gadget 系列 CVE |
+| Shiro | 1.13.0 | 认证绕过/路径匹配 CVE，原生 SameSite Cookie 支持 |
+| SnakeYAML | 1.33 | 反序列化 RCE |
+| Logback | 1.2.13 | JNDI 注入 CVE |
+| Druid | 1.2.24 | 监控页未授权访问等 |
+| HttpClient | 4.5.14 | 主机名验证缺陷 |
+| java-jwt | 3.19.4 | 签名校验缺陷 |
+| Guava | 32.0.1-jre | 临时目录信息泄露 |
+| Aliyun OSS SDK | 3.17.4 | jdom → jdom2，消除 XXE |
+| ZXing | 3.5.3 | 解析拒绝服务 |
+| MySQL 驱动 | mysql-connector-j 8.0.33 | 新坐标，反序列化 CVE |
+| DOMPurify（前端） | 2.5.8 | mXSS 绕过修复 |
+
+> 升级原则：保持 Boot 2.x 与 Java 8 兼容线，不做跨大版本迁移；版本覆盖集中在根 `pom.xml` 属性，便于审计与后续跟进。
+
+---
+
+## 10. 安全测试
+
+自动化单元测试覆盖关键安全组件与资金状态机（JUnit 5，不依赖数据库/网络，`mvn test` 可重复绿色运行）：
+
+| 测试类 | 覆盖点 |
+|---|---|
+| `LoginGuardTest` | IP 限速、账号锁定/到期解锁、渐进延迟封顶 |
+| `IpUtilTest` | 可信代理 XFF 最右回溯、CIDR 边界、伪造头忽略 |
+| `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
+| `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |
+| `CharUtilTest` / `BCryptHashTest` | SecureRandom 字符集与随机性、BCrypt 加盐校验 |
+| `JwtHelperTest` | 弱密钥 fail-fast、令牌篡改拒绝、有效期不放宽 |
+| `CaptchaCodeManagerTest` | 一次性消费、失败作废、冷却、IP/日频控 |
+| `WxOrderServicePayFlowTest` | 支付幂等、取消单拒付、金额复核、乐观锁、零元通道、团购成团 |
+| `WxOrderServiceSubmitFlowTest` | 占券双花拒单、库存超卖回滚、参团超员/重复/自参拒绝 |
+| `WxOrderServiceCancelFlowTest` | 取消幂等、已支付拒取消、还券幂等 |
+| `WxCouponServiceClaimFlowTest` | 总量/限领锁内复核、过期下架拒绝 |
+| `AdminAftersaleServiceRefundFlowTest` | 按真实类型回库、并发双退款串行、已退款幂等 |
+| `HtmlSanitizerTest` | 服务端富文本白名单净化 |
+
+遗留的手工集成测试（依赖 MySQL/Redis/短信/邮件等外部环境）保留为 IDE 调试入口，不纳入自动化构建。
+
+---
+
+## 11. 生产部署安全检查清单
+
+- [ ] `LITEMALL_DB_URL` 覆盖为生产库，`sslMode=REQUIRED`（至少 `PREFERRED`），移除 `allowPublicKeyRetrieval`；账号密码经环境变量注入，不使用仓库默认值。
+- [ ] `litemall.wx.jwt-secret`（或 `LITEMALL_WX_JWT_SECRET`）配置 ≥32 字符的随机密钥，多实例部署保持一致。
+- [ ] `litemall.admin.cookie-secure=true`，站点全程 HTTPS。
+- [ ] `litemall.cors.allowed-origins` 配置为实际前端域名，不开启 `allow-credentials` 除非必要。
+- [ ] `litemall.security.trusted-proxies` 配置为实际反向代理/负载均衡网段（未配置则不信任转发头）。
+- [ ] `swagger.production=true`，关闭接口文档面。
+- [ ] 按需开启 `litemall_mall_ipblacklist` 系统配置，启用请求级注入检测与 IP 封禁。
+- [ ] 确认 actuator 仅暴露 health（默认已配置），管理端口不对外网开放。
+- [ ] 会话超时 `litemall.admin.session-timeout-minutes` 按运营要求收紧。
+- [ ] 定期执行 `GET /admin/order/reconciliation` 对账，异常单人工核实后走退款流程。
+- [ ] 关注根 `pom.xml` 依赖覆盖版本的安全公告，及时跟进补丁。

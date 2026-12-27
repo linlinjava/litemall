@@ -11,3 +11,4 @@
 * [3. 小商场](./wxmall.md)
 * [4. 管理后台](./admin.md)
 * [5. 轻商城](./mobmall.md)
+* [6. 安全机制](./security.md)
