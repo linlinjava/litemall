@@ -43,7 +43,7 @@
 #### 依赖安全
 
   * Spring Boot 升级至 2.7.11（保持 Java 8 / javax 兼容线）
-  * 已知 CVE 组件修补：Spring Framework 5.3.39、Tomcat 9.0.125、Jackson 2.21.5、Shiro 1.13.0、SnakeYAML 1.33、Logback 1.2.13、Druid 1.2.24、HttpClient 4.5.14、java-jwt 3.19.4、Guava 32.0.1-jre、Aliyun OSS SDK 3.17.4、ZXing 3.5.3、MySQL 驱动（mysql-connector-j 8.0.33）
+  * 已知 CVE 组件修补：Spring Framework 5.3.39、Tomcat 9.0.125、Jackson 2.21.5、Shiro 1.13.0、SnakeYAML 1.33、Logback 1.2.13、Druid 1.2.24、HttpClient 4.5.14、java-jwt 3.19.4、Guava 33.8.0-jre、Aliyun OSS SDK 3.17.4、ZXing 3.5.3、MySQL 驱动（mysql-connector-j 8.0.33）
 
 #### 测试与文档
 

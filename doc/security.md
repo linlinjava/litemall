@@ -286,7 +286,7 @@
 | Druid | 1.2.24 | 监控页未授权访问等 |
 | HttpClient | 4.5.14 | 主机名验证缺陷 |
 | java-jwt | 3.19.4 | 签名校验缺陷 |
-| Guava | 32.0.1-jre | 临时目录信息泄露 |
+| Guava | 33.8.0-jre | 临时目录信息泄露、JDK 24+ Unsafe 弃用告警、集合哈希洪水风险 |
 | Aliyun OSS SDK | 3.17.4 | jdom → jdom2，消除 XXE |
 | ZXing | 3.5.3 | 解析拒绝服务 |
 | MySQL 驱动 | mysql-connector-j 8.0.33 | 新坐标，反序列化 CVE |
