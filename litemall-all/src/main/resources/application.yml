@@ -14,10 +14,6 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 30s
-  # Springfox 2.9.2 需要 AntPathMatcher，Boot 2.6+ 默认 PathPatternParser 会导致启动失败
-  mvc:
-    pathmatch:
-      matching-strategy: ant_path_matcher
   messages:
     encoding: UTF-8
   servlet:
@@ -37,10 +33,13 @@ server:
 logging:
   config: classpath:logback-spring.xml
 
-# Swagger 文档开关：生产环境务必置 true，禁用全部 API 文档端点与 UI。
-# deploy/docker 的生产配置已为 true；开发环境保持 false。
-swagger:
-  production: false
+# API 文档开关（springdoc）：生产环境务必将两项置 false，禁用文档数据端点与 UI。
+# deploy/docker 的生产配置模板已为 false；开发环境保持 true。
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 
 # 健康探针：仅暴露 health 端点，不泄露组件细节；供负载均衡与容器探活（GET /actuator/health）
 management:

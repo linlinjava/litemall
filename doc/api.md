@@ -474,25 +474,28 @@ API应该存在版本控制，以保证兼容性。
 如果使用Swagger，为了得到完整的文档，需要在每一个方法前面加上多个文档注解，文档越是详尽，则注解越多，
 造成代码不是很简洁。特别是具备代码属性的注解和Swagger文档注解混杂在一起，可能不是很好。
 
-当然，本项目也简单地配置了Swagger(见`WxSwagger2Configuration`和`AdminSwagger2Configuration`)，
-* 在线Swagger文档链接：http://122.51.199.160:8080/swagger-ui.html
-* 本地Swagger文档链接：http://localhost:8080/swagger-ui.html
+当然，本项目也简单地配置了OpenAPI在线文档(见`WxOpenApiConfiguration`和`AdminOpenApiConfiguration`)，
+基于springdoc实现，产出OpenAPI 3.0规范文档：
+* 本地文档界面链接：http://localhost:8080/swagger-ui.html
+* 本地文档数据端点：http://localhost:8080/v3/api-docs/admin（管理端）、http://localhost:8080/v3/api-docs/wx（小程序端）
+* 在线演示链接：http://122.51.199.160:8080/swagger-ui.html（上游旧版本部署，仅供参考）
 
-此外，也使用了swagger-bootstrap-ui对Swagger进一步增强了使用效果。
-* 在线swagger-bootstrap-ui文档链接：http://122.51.199.160:8080/doc.html
-* 本地swagger-bootstrap-ui文档链接：http://localhost:8080/doc.html
+早期的swagger-bootstrap-ui增强界面（doc.html）已随springfox一并移除，统一使用官方swagger-ui。
 
-当然正如上文讨论，本项目不是很接受Swagger的理念，所以后端没有使用Swagger的相关文档注解，
-这也导致了Swagger接口文档的不具可读性。如果开发者需要，可以自行在后端补充Swagger注解。
+当然正如上文讨论，本项目不是很接受Swagger的理念，所以后端没有使用OpenAPI的相关文档注解（如`@Tag`、`@Operation`），
+这也导致了接口文档的不具可读性。如果开发者需要，可以自行在后端补充OpenAPI注解。
 
 需要注意的是：
-> 接口文档面默认仅在开发环境开放。项目上线时设置 `swagger.production=true`，
-> Swagger 相关装配整体关闭（无需移除依赖），防止接口结构对外暴露造成**安全隐患**。
+> 接口文档面默认仅在开发环境开放。项目上线时设置 `springdoc.api-docs.enabled=false` 与 `springdoc.swagger-ui.enabled=false`，
+> 文档数据端点与 UI 整体关闭（无需移除依赖），防止接口结构对外暴露造成**安全隐患**。
 
 例如
 ```
-swagger:
-  production: true
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 ```
 
 ## 2 商城API服务

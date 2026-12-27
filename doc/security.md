@@ -262,11 +262,11 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 
 ## 8. 配置与信息泄露防护
 
-### 8.1 Swagger 生产开关
+### 8.1 接口文档生产开关（springdoc）
 
-管理端与小程序端的 Swagger 配置均受 `swagger.production` 控制：置 `true` 时整个文档配置（含 `@EnableSwagger2` 与 UI）不装配，生产环境不暴露接口文档面。默认 `false` 便于开发。
+接口文档基于 springdoc（OpenAPI 3），管理端与小程序端分别以分组 `admin`/`wx` 装配（`AdminOpenApiConfiguration`/`WxOpenApiConfiguration`）。生产开关使用 springdoc 标准属性：`springdoc.api-docs.enabled=false` 且 `springdoc.swagger-ui.enabled=false` 时，文档数据端点（`/v3/api-docs/**`）与 UI（`/swagger-ui.html`、`/swagger-ui/**`）整体关闭（均返回 404），生产环境不暴露接口文档面。开发环境默认开启。
 
-开发模式（Swagger 开启）下同时启用 actuator 时，springfox 2.9.2 会因 actuator 端点映射采用 PathPattern 而在启动排序时空指针。两侧 Swagger 配置内置兼容处理器，将 PathPattern 风格映射移出 springfox 处理器列表，保证开发模式可正常启动；文档内容不受影响。
+springdoc 原生兼容 Boot 2.7 的 PathPatternParser 路径匹配与 actuator 端点映射，无需任何兼容补丁；聚合部署（litemall-all）时两侧分组共存，文档元信息经分组级定制器附加，各分组标题独立、互不覆盖。
 
 ### 8.2 Actuator 最小暴露
 
@@ -288,7 +288,7 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 | 可信代理 | `litemall.security.trusted-proxies` |
 | 会话 Cookie Secure | `litemall.admin.cookie-secure` |
 
-仓库内默认值仅用于本地开发。生产部署模板（`deploy/`、`docker/`）已按生产口径配置：Cookie Secure、Swagger 关闭、actuator 最小暴露、JWT 密钥环境变量占位（`LITEMALL_WX_JWT_SECRET`）、CORS 白名单与可信代理配置示例、SQL 防火墙与开发环境同一加固口径。
+仓库内默认值仅用于本地开发。生产部署模板（`deploy/`、`docker/`）已按生产口径配置：Cookie Secure、接口文档关闭（springdoc 两项开关置 false）、actuator 最小暴露、JWT 密钥环境变量占位（`LITEMALL_WX_JWT_SECRET`）、CORS 白名单与可信代理配置示例、SQL 防火墙与开发环境同一加固口径。
 
 ### 8.5 敏感字段序列化防护
 
@@ -324,6 +324,8 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 | ZXing | 3.5.3 | 解析拒绝服务 |
 | MySQL 驱动 | mysql-connector-j 8.0.33 | 新坐标，反序列化 CVE |
 | DOMPurify（前端） | 2.5.8 | mXSS 绕过修复 |
+
+接口文档组件已从 springfox（2020 年起停止维护，与 Boot 2.6+ 存在路径匹配冲突）迁移至 springdoc 1.8.0（Boot 2.x / Java 8 兼容线的最终开源版），消除死依赖与反射兼容补丁，文档规范升级为 OpenAPI 3。
 
 > 升级原则：保持 Boot 2.x 与 Java 8 兼容线，不做跨大版本迁移；版本覆盖集中在根 `pom.xml` 属性，便于审计与后续跟进。
 
@@ -364,7 +366,8 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 | `StorageFileTypesTest` | 任意文件类型兼容、高风险扩展拒绝、MIME 推导与内联/下载判定 |
 | `MapperReturnTest` / `StockTest` | Mapper 影响行数契约、库存条件扣减（不足拒绝、不为负） |
 | `StatMapperTest` | 经营统计按日聚合、仅计已完成订单 |
-| `DbTest` / `DbConfigTest` / `CoreConfigTest` / `AdminConfigTest` / `WxConfigTest` / `AllinoneConfigTest` | 各部署形态完整上下文启动冒烟、配置合并、数据源接管 |
+| `DbTest` / `DbConfigTest` / `CoreConfigTest` / `AdminConfigTest` / `WxConfigTest` / `AllinoneConfigTest` | 各部署形态完整上下文启动冒烟、配置合并、数据源接管、聚合部署 OpenAPI 分组共存与各组元信息独立 |
+| `AdminOpenApiConfigurationTest` / `WxOpenApiConfigurationTest` | OpenAPI 文档分组名与扫描包边界、文档元信息契约 |
 | `PermissionTest` | 控制器权限注解扫描完整性（按钮级权限数据来源） |
 | `CreateShareImageTest` | 分享图合成与存储管线（小程序码 API 以本地替身隔离） |
 | `LocalStorageTest` / `AsyncTest` / `TaskTest` | 本地存储读写删闭环与路径穿越防护、@Async 有界线程池执行、延时任务调度顺序 |
@@ -382,7 +385,7 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 - [ ] `litemall.cors.allowed-origins` 配置为实际前端域名，不开启 `allow-credentials` 除非必要。
 - [ ] `litemall.security.trusted-proxies` 配置为实际反向代理/负载均衡网段（未配置则不信任转发头）。
 - [ ] 接口限流默认开启（普通 20 次/秒、敏感 10 次/分钟），按实际流量评估 `litemall.security.rate-limit.*` 阈值；限流与 IP 封禁均依赖可信代理配置取真实客户端 IP。
-- [ ] `swagger.production=true`，关闭接口文档面。
+- [ ] `springdoc.api-docs.enabled=false` 且 `springdoc.swagger-ui.enabled=false`，关闭接口文档面。
 - [ ] 按需开启 `litemall_mall_ipblacklist` 系统配置，启用请求级注入检测与 IP 封禁。
 - [ ] 确认 actuator 仅暴露 health（默认已配置），管理端口不对外网开放。
 - [ ] 发布重启用 SIGTERM 触发优雅停机（`stop.sh` 默认行为），勿用 `kill -9`；容器部署确认 `stop_grace_period` ≥120s（compose 已配置）；前置负载均衡时先摘流再停机。

@@ -18,12 +18,15 @@
 
 #### 测试
 
-  * `基础系统`新增路径穿越防护、兑换码限流、默认口令检测（真实种子哈希已知向量）、toString 脱敏等 10 项安全契约用例，合计 252 项，mvn package 全绿
+  * `基础系统`新增路径穿越防护、兑换码限流、默认口令检测（真实种子哈希已知向量）、toString 脱敏等 10 项安全契约用例
+  * `基础系统`新增 Caffeine 缓存容量淘汰与时间过期行为验证 9 项（可注入时钟，确定性无 sleep；依赖暂为 test 作用域，服务层缓存暂缓实施）
+  * `基础系统`新增 OpenAPI 文档配置契约与聚合分组共存用例 5 项；合计 266 项，JDK 8 全量 clean verify 全绿
 
 #### 工程
 
   * `基础系统`CI 现代化：GitHub Actions 升级至 checkout/setup-java/setup-node/cache v4；后端收敛为 Java 8 单版本全反应堆构建 + 自动化测试并上传测试报告；前端改为 Node 22 生产构建门禁（替代已失效的 Node 10/12/14 矩阵与不存在的 test 脚本）；新增并发取消与超时控制
   * `基础系统`新增 OWASP dependency-check 定时漏洞扫描工作流：每周一 + 手动触发，聚合扫描全模块依赖，CVSS≥7 失败，支持 NVD API Key 加速
+  * `基础系统`接口文档从 springfox 迁移至 springdoc 1.8.0（OpenAPI 3 规范）：删除 3 处反射/BeanFactory 兼容补丁与 swagger-bootstrap-ui 增强界面，统一官方 swagger-ui；生产开关改用 springdoc 标准属性（api-docs 与 swagger-ui 双开关）；移除 springfox 专用的 ant_path_matcher 覆写，恢复 Boot 默认路径匹配
 
 ## V 2.0.0
 

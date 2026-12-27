@@ -57,21 +57,11 @@
             <artifactId>weixin-java-miniapp</artifactId>
         </dependency>
 
+        <!-- OpenAPI 3 接口文档（springdoc + 官方 swagger-ui） -->
         <dependency>
-		     <groupId>io.springfox</groupId>
-			 <artifactId>springfox-swagger2</artifactId>
-		</dependency>
-		
-		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger-ui</artifactId>
-		</dependency>
-		
-		<!--引入ui包-->
-		<dependency>
-	 		 <groupId>com.github.xiaoymin</groupId>
-	 		 <artifactId>swagger-bootstrap-ui</artifactId>
-		</dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-ui</artifactId>
+        </dependency>
 		<dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>

@@ -13,10 +13,6 @@ spring:
       shutdown:
         await-termination: true
         await-termination-period: 30s
-  # Springfox 2.9.2 需要 AntPathMatcher，Boot 2.6+ 默认 PathPatternParser 会导致启动失败
-  mvc:
-    pathmatch:
-      matching-strategy: ant_path_matcher
   messages:
     encoding: UTF-8
   # 上传大小限制：与聚合部署模块（litemall-all）口径一致，防止超大文件耗尽磁盘/带宽
@@ -45,9 +41,12 @@ logging:
       max-history: 30
       total-size-cap: 2GB
 
-# Swagger 文档开关：生产环境务必置 true，禁用全部 API 文档端点与 UI。
-swagger:
-  production: false
+# API 文档开关（springdoc）：生产环境务必将两项置 false，禁用文档数据端点与 UI。
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 
 # 健康探针：仅暴露 health 端点，不泄露组件细节；供负载均衡与容器探活（GET /actuator/health）
 management:

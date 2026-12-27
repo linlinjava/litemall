@@ -22,6 +22,9 @@
         <tomcat.version>9.0.125</tomcat.version>
         <snakeyaml.version>1.33</snakeyaml.version>
         <logback.version>1.2.13</logback.version>
+        <!-- springdoc 1.x 是支持 Boot 2.7 / Java 8 / javax 的最终开源线（1.8.0 基于 Boot 2.7.18 构建）；
+             2.x 面向 Boot 3 / Java 17，不适用本项目基线 -->
+        <springdoc.version>1.8.0</springdoc.version>
     </properties>
 
     <modules>
@@ -137,17 +140,13 @@
                 <version>[7.2.0, 7.2.99]</version>
             </dependency>
 
+            <!-- OpenAPI 3 接口文档：springdoc 原生兼容 Boot 2.7 的 PathPatternParser 与 actuator，
+                 无需任何兼容补丁；含官方 swagger-ui 界面 -->
             <dependency>
-		       <groupId>io.springfox</groupId>
-			   <artifactId>springfox-swagger2</artifactId>
-			   <version>2.9.2</version>
-		   </dependency>
-		
-		<dependency>
-			  <groupId>io.springfox</groupId>
-			  <artifactId>springfox-swagger-ui</artifactId>
-			  <version>2.10.0</version>
-		</dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
 
         <dependency>
             <groupId>com.github.penggle</groupId>
@@ -155,12 +154,6 @@
             <version>2.3.2</version>
         </dependency>
 
-		<!--引入ui包-->
-		<dependency>
-	 		 <groupId>com.github.xiaoymin</groupId>
-	 		 <artifactId>swagger-bootstrap-ui</artifactId>
-	 		<version>1.9.6</version>
-		</dependency>
 		<dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
