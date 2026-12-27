@@ -138,8 +138,11 @@
 
 ### 4.3 文件上传
 
-- 管理端与小程序端上传接口均按**扩展名 → MIME 白名单**映射，**不信任客户端 Content-Type**；
-- 图片白名单**不含 SVG**（SVG 可携带脚本），杜绝上传型存储 XSS。
+- 管理端与小程序端上传接口均按**扩展名策略**映射 MIME（`StorageFileTypes`），**不信任客户端 Content-Type**；
+- 支持图片（jpg/jpeg/png/gif/webp/bmp）、视频（mp4/mov/m4v/webm）、音频、办公文档、压缩包等常见文件，其余普通文件统一按 `application/octet-stream` 存储，兼容任意文件类型；
+- **拒绝高风险主动内容与可执行类型**（SVG、HTML、XML、JS、JSP/PHP/ASP 等服务端脚本、exe/bat/jar 等可执行/安装包），杜绝上传型存储 XSS 与恶意文件托管；
+- 图片白名单**不含 SVG**（SVG 可携带脚本）；
+- 读取接口 `/wx/storage/fetch` 不信任数据库中的 type 字段，按存储 key 扩展名重新推导 MIME；仅图片/视频/音频内联展示，其余文件一律以 `Content-Disposition: attachment` 下载，配合全局 `X-Content-Type-Options: nosniff` 防止上传内容被当作页面或脚本执行。
 
 ---
 
@@ -311,6 +314,7 @@
 | `WxCouponServiceClaimFlowTest` | 总量/限领锁内复核、过期下架拒绝 |
 | `AdminAftersaleServiceRefundFlowTest` | 按真实类型回库、并发双退款串行、已退款幂等 |
 | `HtmlSanitizerTest` | 服务端富文本白名单净化 |
+| `StorageFileTypesTest` | 任意文件类型兼容、高风险扩展拒绝、MIME 推导与内联/下载判定 |
 
 遗留的手工集成测试（依赖 MySQL/Redis/短信/邮件等外部环境）保留为 IDE 调试入口，不纳入自动化构建。
 

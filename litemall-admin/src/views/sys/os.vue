@@ -23,7 +23,8 @@
 
       <el-table-column align="center" property="url" :label="$t('sys_os.table.url')">
         <template slot-scope="scope">
-          <img :src="scope.row.url" width="40">
+          <img v-if="isImage(scope.row)" :src="scope.row.url" width="40">
+          <a v-else :href="scope.row.url" target="_blank" rel="noopener noreferrer">查看</a>
         </template>
       </el-table-column>
 
@@ -41,7 +42,7 @@
 
     <!-- 添加对话框 -->
     <el-dialog :visible.sync="createDialogVisible" :title="$t('sys_os.dialog.create')">
-      <el-upload ref="upload" :show-file-list="false" :limit="1" :http-request="handleUpload" action="#" list-type="picture">
+      <el-upload ref="upload" :show-file-list="false" :limit="1" :http-request="handleUpload" action="#">
         <el-button type="primary">{{ $t('sys_os.button.upload') }}</el-button>
       </el-upload>
     </el-dialog>
@@ -98,6 +99,9 @@ export default {
     this.getList()
   },
   methods: {
+    isImage(row) {
+      return typeof row.type === 'string' && row.type.indexOf('image/') === 0
+    },
     getList() {
       this.listLoading = true
       listStorage(this.listQuery).then(response => {

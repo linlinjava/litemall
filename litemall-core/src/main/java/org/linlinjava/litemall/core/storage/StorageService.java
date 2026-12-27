@@ -60,12 +60,16 @@ public class StorageService {
     }
 
     private String generateKey(String originalFilename) {
-        int index = originalFilename.lastIndexOf('.');
-        String suffix;
-        if (index == -1) {
-            suffix = originalFilename;
-        } else {
-            suffix = originalFilename.substring(index);
+        // 仅保留形如 ".ext" 的简单扩展名，避免文件名中的路径分隔符等字符污染存储 key
+        String suffix = "";
+        if (originalFilename != null) {
+            int index = originalFilename.lastIndexOf('.');
+            if (index > -1 && index < originalFilename.length() - 1) {
+                String candidate = originalFilename.substring(index);
+                if (candidate.matches("\\.[A-Za-z0-9]{1,16}")) {
+                    suffix = candidate;
+                }
+            }
         }
 
         String key = null;
