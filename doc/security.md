@@ -230,6 +230,7 @@
 
 ## 7. 可用性与资源保护
 
+- **优雅停机**：`server.shutdown=graceful` + `spring.lifecycle.timeout-per-shutdown-phase=30s`。收到 SIGTERM 后先停收新请求，等待在途 HTTP 请求（下单/支付回调等）处理完成再关闭上下文；定时任务等待正在执行的一轮跑完（`spring.task.scheduling.shutdown.await-termination`，30s）；异步线程池排空在途任务（最长 60s）。延时队列为内存态，启动时由 `AdminTaskStartupRunner` 从数据库重建，停机不丢任务。容器编排配套 `stop_grace_period: 120s`（覆盖各阶段最长耗时之和），避免 `docker stop` 默认 10 秒后强杀；进程部署经 `stop.sh` 发送 SIGTERM 触发。
 - **有界异步线程池**（`AsyncConfig`）：核心 4 / 最大 8 / 队列 200，拒绝策略 `CallerRunsPolicy`（背压到调用方而非丢弃），优雅停机等待任务完成（最长 60s），线程命名 `litemall-async-`。替代默认无上限执行器，短信/邮件风暴不会耗尽线程资源。
 - **事务边界纪律**：外部 HTTP 调用（微信支付下单、退款等）一律移出事务，事务内只做数据库操作。
 - **对象存储客户端**：OSS 客户端使用后即 `shutdown()`，杜绝连接池泄漏。
@@ -341,6 +342,7 @@
 - [ ] `swagger.production=true`，关闭接口文档面。
 - [ ] 按需开启 `litemall_mall_ipblacklist` 系统配置，启用请求级注入检测与 IP 封禁。
 - [ ] 确认 actuator 仅暴露 health（默认已配置），管理端口不对外网开放。
+- [ ] 发布重启用 SIGTERM 触发优雅停机（`stop.sh` 默认行为），勿用 `kill -9`；容器部署确认 `stop_grace_period` ≥120s（compose 已配置）；前置负载均衡时先摘流再停机。
 - [ ] 会话超时 `litemall.admin.session-timeout-minutes` 按运营要求收紧。
 - [ ] 定期执行 `GET /admin/order/reconciliation` 对账，异常单人工核实后走退款流程。
 - [ ] 关注根 `pom.xml` 依赖覆盖版本的安全公告，及时跟进补丁。
