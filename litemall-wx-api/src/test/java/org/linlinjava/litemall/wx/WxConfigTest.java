@@ -1,32 +1,30 @@
 package org.linlinjava.litemall.wx;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.linlinjava.litemall.db.testsupport.H2SpringBootTest;
+import org.linlinjava.litemall.db.testsupport.H2TestDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.context.web.WebAppConfiguration;
 
-@WebAppConfiguration
-@RunWith(SpringJUnit4ClassRunner.class)
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+/**
+ * 小程序端装配冒烟：完整 Spring 上下文启动成功，wx 配置正确加载。
+ */
+@H2SpringBootTest
 public class WxConfigTest {
+
     @Autowired
     private Environment environment;
 
     @Test
-    public void test() {
-        // 测试获取application-core.yml配置信息
-        System.out.println(environment.getProperty("litemall.express.appId"));
-        // 测试获取application-db.yml配置信息
-        System.out.println(environment.getProperty("spring.datasource.druid.url"));
-        // 测试获取application-wx.yml配置信息
-        System.out.println(environment.getProperty("litemall.wx.app-id"));
-        // 测试获取application-wx.yml配置信息
-        System.out.println(environment.getProperty("litemall.wx.notify-url"));
-        // 测试获取application.yml配置信息
-        System.out.println(environment.getProperty("logging.level.org.linlinjava.litemall.wx"));
+    public void contextLoadsAndWxConfigPresent() {
+        assertNotNull(environment.getProperty("litemall.wx.app-id"),
+                "application-wx.yml 的小程序配置应被加载");
+        assertNotNull(environment.getProperty("litemall.wx.notify-url"),
+                "支付回调地址配置应被加载");
+        assertEquals(H2TestDatabase.JDBC_URL, environment.getProperty("spring.datasource.druid.url"),
+                "数据源应被测试属性接管");
     }
-
 }

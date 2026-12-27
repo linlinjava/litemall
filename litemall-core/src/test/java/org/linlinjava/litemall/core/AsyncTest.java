@@ -1,27 +1,36 @@
 package org.linlinjava.litemall.core;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.linlinjava.litemall.db.testsupport.H2SpringBootTest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.context.junit4.SpringRunner;
-import org.springframework.test.context.web.WebAppConfiguration;
+
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 异步测试
+ * 异步执行契约：@Async 方法必须运行在有界线程池线程上，
+ * 同步方法保持在调用线程执行。
  */
-@WebAppConfiguration
-@RunWith(SpringRunner.class)
-@SpringBootTest
+@H2SpringBootTest
 public class AsyncTest {
 
     @Autowired
-    AsyncTask task;
+    private AsyncTask task;
 
     @Test
-    public void test() {
-        task.asyncMethod();
+    public void asyncMethodRunsOnExecutorThread() throws InterruptedException {
+        String callerThread = Thread.currentThread().getName();
+
         task.nonasyncMethod();
+        assertEquals(callerThread, task.getCallerThreadName(), "同步方法应在调用线程执行");
+
+        task.asyncMethod();
+        assertTrue(task.awaitAsync(5, TimeUnit.SECONDS), "异步任务应在超时前完成");
+        assertNotEquals(callerThread, task.getAsyncThreadName(), "异步方法不应占用调用线程");
+        assertTrue(task.getAsyncThreadName().startsWith("litemall-async-"),
+                "异步任务应运行在配置的有界线程池上");
     }
 }

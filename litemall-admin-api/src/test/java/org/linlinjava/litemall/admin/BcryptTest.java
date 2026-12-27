@@ -1,25 +1,34 @@
 package org.linlinjava.litemall.admin;
 
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.linlinjava.litemall.core.util.bcrypt.BCryptPasswordEncoder;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
-@RunWith(SpringJUnit4ClassRunner.class)
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 管理端密码编码器：BCrypt 加盐哈希与校验。
+ */
 public class BcryptTest {
 
     @Test
-    public void test() {
+    public void encodeAndMatchesRoundTrip() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
         String rawPassword = "aaaaaa";
-        String encodedPassword = "";
-        BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder();
-        encodedPassword = bCryptPasswordEncoder.encode(rawPassword);
+        String encoded = encoder.encode(rawPassword);
 
-        System.out.println("rawPassword=" + rawPassword + " encodedPassword=" + encodedPassword);
+        assertTrue(encoder.matches(rawPassword, encoded));
+        assertFalse(encoder.matches("aaaaab", encoded));
+    }
 
-        Assert.assertTrue(bCryptPasswordEncoder.matches(rawPassword, encodedPassword));
+    @Test
+    public void eachEncodeUsesFreshSalt() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String first = encoder.encode("aaaaaa");
+        String second = encoder.encode("aaaaaa");
+        assertNotEquals(first, second, "同一口令两次编码应使用不同盐");
+        assertTrue(encoder.matches("aaaaaa", first));
+        assertTrue(encoder.matches("aaaaaa", second));
     }
 }
