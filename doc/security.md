@@ -244,6 +244,8 @@
 
 管理端与小程序端的 Swagger 配置均受 `swagger.production` 控制：置 `true` 时整个文档配置（含 `@EnableSwagger2` 与 UI）不装配，生产环境不暴露接口文档面。默认 `false` 便于开发。
 
+开发模式（Swagger 开启）下同时启用 actuator 时，springfox 2.9.2 会因 actuator 端点映射采用 PathPattern 而在启动排序时空指针。两侧 Swagger 配置内置兼容处理器，将 PathPattern 风格映射移出 springfox 处理器列表，保证开发模式可正常启动；文档内容不受影响。
+
 ### 8.2 Actuator 最小暴露
 
 仅暴露 `health` 端点，`show-details: never`——健康检查只返回 UP/DOWN，不泄露数据源、磁盘、依赖版本等内部信息。
@@ -295,7 +297,10 @@
 
 ## 10. 安全测试
 
-自动化单元测试覆盖关键安全组件与资金状态机（JUnit 5，不依赖数据库/网络，`mvn test` 可重复绿色运行）：
+自动化测试分两层，均不依赖外部环境，`mvn test` / `mvn package` 可重复绿色运行：
+
+- **单元测试**（JUnit 5）：覆盖安全组件与资金状态机的纯逻辑；
+- **H2 集成测试**：以 H2 内存库（MySQL 兼容模式）加载**与生产同一份**建表脚本与种子数据（`litemall-db/sql/`，经 test-jar 共享），在真实 Spring 上下文中验证 DB 契约与应用装配。方言差异由测试初始化器做确定性转换（索引改名、转义还原等），不改生产代码与 SQL 脚本。
 
 | 测试类 | 覆盖点 |
 |---|---|
@@ -305,7 +310,7 @@
 | `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
 | `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type |
 | `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |
-| `CharUtilTest` / `BCryptHashTest` | SecureRandom 字符集与随机性、BCrypt 加盐校验 |
+| `CharUtilTest` / `BCryptHashTest` / `BCryptTest` / `BcryptTest` | SecureRandom 字符集与随机性、BCrypt 盐格式 fail-fast、已知向量、加盐校验 |
 | `JwtHelperTest` | 弱密钥 fail-fast、令牌篡改拒绝、有效期不放宽 |
 | `CaptchaCodeManagerTest` | 一次性消费、失败作废、冷却、IP/日频控 |
 | `WxOrderServicePayFlowTest` | 支付幂等、取消单拒付、金额复核、乐观锁、零元通道、团购成团 |
@@ -315,8 +320,14 @@
 | `AdminAftersaleServiceRefundFlowTest` | 按真实类型回库、并发双退款串行、已退款幂等 |
 | `HtmlSanitizerTest` | 服务端富文本白名单净化 |
 | `StorageFileTypesTest` | 任意文件类型兼容、高风险扩展拒绝、MIME 推导与内联/下载判定 |
+| `MapperReturnTest` / `StockTest` | Mapper 影响行数契约、库存条件扣减（不足拒绝、不为负） |
+| `StatMapperTest` | 经营统计按日聚合、仅计已完成订单 |
+| `DbTest` / `DbConfigTest` / `CoreConfigTest` / `AdminConfigTest` / `WxConfigTest` / `AllinoneConfigTest` | 各部署形态完整上下文启动冒烟、配置合并、数据源接管 |
+| `PermissionTest` | 控制器权限注解扫描完整性（按钮级权限数据来源） |
+| `CreateShareImageTest` | 分享图合成与存储管线（小程序码 API 以本地替身隔离） |
+| `LocalStorageTest` / `AsyncTest` / `TaskTest` | 本地存储读写删闭环、@Async 有界线程池执行、延时任务调度顺序 |
 
-遗留的手工集成测试（依赖 MySQL/Redis/短信/邮件等外部环境）保留为 IDE 调试入口，不纳入自动化构建。
+仅 7 个依赖真实外部凭据/网络的测试（短信、邮件、阿里云/腾讯云/七牛存储、物流查询、mysqldump 备份）保留为 IDE 手工集成测试入口，不纳入自动化构建。
 
 ---
 
