@@ -196,4 +196,20 @@ public class RateLimitFilterTest {
         assertTrue(passed(filter, request("POST", "/wx/auth/login", "203.0.113.11")),
                 "一分钟窗口过后敏感预算应恢复");
     }
+
+    @Test
+    public void couponExchangeSharesSensitiveBudget() throws Exception {
+        RateLimitFilter filter = newFilter(true);
+        for (int i = 0; i < 5; i++) {
+            assertTrue(passed(filter, request("POST", "/wx/auth/login", "203.0.113.12")));
+        }
+        for (int i = 0; i < 5; i++) {
+            assertTrue(passed(filter, request("POST", "/wx/coupon/exchange", "203.0.113.12")),
+                    "敏感预算内兑换请求应放行");
+        }
+        assertEquals(429, doFilter(filter, request("POST", "/wx/coupon/exchange", "203.0.113.12")).getStatus(),
+                "兑换码接口与登录共享敏感预算，累计超限应被限流，防暴力猜码");
+        // 敏感桶耗尽不影响普通接口
+        assertTrue(passed(filter, request("GET", "/wx/coupon/list", "203.0.113.12")));
+    }
 }

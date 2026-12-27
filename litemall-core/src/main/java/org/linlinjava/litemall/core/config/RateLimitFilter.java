@@ -26,7 +26,7 @@ import java.util.Set;
  * 在请求进入业务逻辑前拦截高频刷接口行为（撞库、短信轰炸、爬虫与恶意刷单）。
  *
  * 双层限速：
- * - 敏感接口（登录/注册/验证码/改密/绑定手机）：同一 IP 跨这些入口共享一个
+ * - 敏感接口（登录/注册/验证码/改密/绑定手机/优惠券兑换码）：同一 IP 跨这些入口共享一个
  *   独立桶，默认每分钟 10 次，比全局限速更严格；
  * - 其余接口：同一 IP 默认每秒 20 次、突发上限 40 次。
  *
@@ -50,7 +50,7 @@ public class RateLimitFilter implements Filter {
     /** HTTP 429 Too Many Requests（servlet API 未提供该常量） */
     private static final int SC_TOO_MANY_REQUESTS = 429;
 
-    /** 敏感接口：认证凭据与验证码相关入口，适用更严格的独立限速 */
+    /** 敏感接口：认证凭据、验证码与优惠券兑换码相关入口，适用更严格的独立限速 */
     private static final Set<String> SENSITIVE_PATHS = new HashSet<>(Arrays.asList(
             "/admin/auth/login",
             "/wx/auth/login",
@@ -60,7 +60,9 @@ public class RateLimitFilter implements Filter {
             "/wx/auth/captcha",
             "/wx/auth/reset",
             "/wx/auth/resetPhone",
-            "/wx/auth/bindPhone"
+            "/wx/auth/bindPhone",
+            // 兑换码为可枚举字符串，独立严限防止暴力猜码套取优惠券
+            "/wx/coupon/exchange"
     ));
 
     /** 豁免前缀：静态资源交付与运维探针不参与业务限流 */
