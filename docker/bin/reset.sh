@@ -23,8 +23,8 @@ cd /home/ubuntu/docker/litemall/storage || exit 2
 sudo rm -f ./**
 
 cd /home/ubuntu/docker || exit 3
-sudo docker-compose down
-sudo docker-compose build
+sudo docker compose down
+sudo docker compose build
 sudo docker image prune -f
 
 # 删除db/data文件夹内文件重置数据
@@ -33,4 +33,4 @@ cd /home/ubuntu/docker/db/data || exit 1
 sudo rm -rf ./**
 
 cd /home/ubuntu/docker || exit 3
-sudo docker-compose up -d
+sudo docker compose up -d

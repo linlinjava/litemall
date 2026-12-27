@@ -10,7 +10,7 @@
     cat ./litemall-db/sql/litemall_data.sql >> ./deploy/db/litemall.sql
     
     cd ./litemall-admin
-    npm install --registry=https://registry.npm.taobao.org
+    npm install --registry=https://registry.npmmirror.com
     npm run build:dep
     
     cd ..

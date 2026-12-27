@@ -1,20 +1,32 @@
-version: '3'
+# Compose v2 规范：version 键已废弃，不再声明
 services:
-  mysql57:
-    image: mysql:5.7
+  mysql80:
+    # MySQL 5.7 已于 2023-10 停止维护；选用 8.0 稳定线：
+    # mysql-connector-j 8.0.33 与建库脚本（CREATE USER/GRANT 分离语法）均兼容。
+    # 不选 8.4+：其移除了 mysql_native_password 默认支持，需另行适配认证方式
+    image: "mysql:8.0"
     container_name: mysql
     ports:
       - "3306:3306"
     command:
-      --character-set-server=utf8
-      --collation-server=utf8_general_ci
-      --default-authentication-plugin=mysql_native_password
+      # 与 db/conf.d/my.cnf 及建库脚本口径一致：utf8mb4 支持 emoji
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # 兼容旧客户端认证方式；connector-j 8.x 亦支持默认的 caching_sha2_password
+      - --default-authentication-plugin=mysql_native_password
     volumes:
       - ./db/conf.d:/etc/mysql/conf.d
       - ./db/data:/var/lib/mysql
       - ./db/init-sql:/docker-entrypoint-initdb.d
     environment:
       MYSQL_ROOT_PASSWORD: litemall123456
+    # 就绪探针：供 litemall 服务依赖等待，避免应用先于数据库启动而连接失败
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     restart: always
   litemall:
     build:
@@ -35,5 +47,6 @@ services:
     # 此处放宽到 120 秒，确保 SIGTERM 触发的优雅停机完整执行
     stop_grace_period: 120s
     depends_on:
-      - mysql57
+      mysql80:
+        condition: service_healthy
     restart: always

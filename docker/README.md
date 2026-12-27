@@ -10,7 +10,7 @@
     cat ./litemall-db/sql/litemall_data.sql >> ./docker/db/init-sql/litemall.sql
     
     cd ./litemall-admin
-    npm install --registry=https://registry.npm.taobao.org
+    npm install --registry=https://registry.npmmirror.com
     npm run build:dep
     
     cd ..
@@ -48,17 +48,19 @@
 
 * docker-compose.yml
 
-docker-compose配置脚本，运行docker-compose命令会
+Compose 编排文件：MySQL 8.0 + 应用两个服务。应用镜像基于 eclipse-temurin:8-jre，
+内置 curl 健康探针；MySQL 配就绪探针，应用经 `depends_on: service_healthy` 待库就绪后启动。
+运行 `docker compose` 命令编排（Compose v2，`version` 键已废弃不再声明）。
 
 ### 项目部署
 
-1. 云服务器环境安装docker和docker-compose（MySQL和JDK1.8无需安装，因为使用docker自动安装）。
+1. 云服务器环境安装 Docker（含 Compose v2 插件，即 `docker compose` 命令；MySQL 与 JRE 无需安装，由镜像自带）。
    此外请确保云服务器的安全组已经允许相应的端口。
 
-2. 运行docker-compose
+2. 运行 docker compose
     ```bash
     cd /home/ubuntu/docker
-   sudo docker-compose
+   sudo docker compose up -d
     ```
 
 3. 测试是否部署成功(xxx.xxx.xxx.xxx是云服务器IP）：
@@ -73,7 +75,7 @@ docker-compose配置脚本，运行docker-compose命令会
 在前面的项目打包和项目部署中都是采用手动命令来部署。
 这里可以写一些脚本简化：
 
-* util/packet.sh
+* util/package.sh
 
 在开发服务器运行可以自动项目打包
 
@@ -88,7 +90,7 @@ docker-compose配置脚本，运行docker-compose命令会
 * bin/deploy.sh
 
 在远程服务器运行可以自动部署服务。应用已启用优雅停机，`docker-compose.yml` 为 litemall
-服务设置 `stop_grace_period: 120s`：`docker-compose down/stop` 发出 SIGTERM 后等待在途请求
+服务设置 `stop_grace_period: 120s`：`docker compose down/stop` 发出 SIGTERM 后等待在途请求
 与异步任务收尾再退出，避免默认 10 秒强杀切断下单/支付回调。请勿对该容器使用 `docker kill`。
 
 * bin/reset.sh
