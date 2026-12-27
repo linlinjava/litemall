@@ -621,7 +621,8 @@ public class LitemallUser {
         sb.append(", NOT_DELETED=").append(NOT_DELETED);
         sb.append(", id=").append(id);
         sb.append(", username=").append(username);
-        sb.append(", password=").append(password);
+        // 密码哈希脱敏，防止实体被意外打印进日志造成离线爆破风险
+        sb.append(", password=").append(password == null ? "null" : "[PROTECTED]");
         sb.append(", gender=").append(gender);
         sb.append(", birthday=").append(birthday);
         sb.append(", lastLoginTime=").append(lastLoginTime);
@@ -630,8 +631,9 @@ public class LitemallUser {
         sb.append(", nickname=").append(nickname);
         sb.append(", mobile=").append(mobile);
         sb.append(", avatar=").append(avatar);
-        sb.append(", weixinOpenid=").append(weixinOpenid);
-        sb.append(", sessionKey=").append(sessionKey);
+        // 微信会话密钥与 openid 脱敏，避免日志泄露用户敏感标识
+        sb.append(", weixinOpenid=").append(weixinOpenid == null ? "null" : "[PROTECTED]");
+        sb.append(", sessionKey=").append(sessionKey == null ? "null" : "[PROTECTED]");
         sb.append(", status=").append(status);
         sb.append(", addTime=").append(addTime);
         sb.append(", updateTime=").append(updateTime);

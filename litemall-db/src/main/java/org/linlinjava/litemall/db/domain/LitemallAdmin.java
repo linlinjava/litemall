@@ -382,7 +382,8 @@ public class LitemallAdmin {
         sb.append(", NOT_DELETED=").append(NOT_DELETED);
         sb.append(", id=").append(id);
         sb.append(", username=").append(username);
-        sb.append(", password=").append(password);
+        // 密码哈希脱敏，防止实体被意外打印进日志造成离线爆破风险
+        sb.append(", password=").append(password == null ? "null" : "[PROTECTED]");
         sb.append(", lastLoginIp=").append(lastLoginIp);
         sb.append(", lastLoginTime=").append(lastLoginTime);
         sb.append(", avatar=").append(avatar);
