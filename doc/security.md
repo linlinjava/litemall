@@ -37,9 +37,9 @@
   - `Secure` 按部署形态配置：`litemall.admin.cookie-secure`，默认 `false`（本地 HTTP 开发），**生产 HTTPS 部署必须置 `true`**（生产配置模板已默认开启）。
 - 会话超时配置化：`litemall.admin.session-timeout-minutes`，默认 360 分钟，可按运营要求收紧。
 
-### 1.3 登录防爆破（LoginGuard）
+### 1.3 登录防爆破（LoginGuard / 管理端等效防护）
 
-管理端与小程序端登录共用 `litemall-core` 的 `LoginGuard`，纯内存实现、无外部依赖：
+小程序端登录使用 `litemall-core` 的 `LoginGuard`；管理端在 `AdminAuthController` 内实现同等防护并叠加图形验证码。均为纯内存实现、无外部依赖：
 
 | 机制 | 参数 | 说明 |
 |---|---|---|
@@ -50,6 +50,8 @@
 | 抗时序攻击 | 账号不存在时仍执行一次哑 BCrypt 校验 | 抹平响应时间差异 |
 
 客户端 IP 一律取自可信代理回溯结果（见 [5.2](#52-可信代理与真实-ip)），防止伪造 `X-Forwarded-For` 绕过限速或嫁祸他人。
+
+**管理端图形验证码**（`KaptchaCodeManager`）：账号或 IP 任一维度失败达到 3 次后，登录必须携带验证码；验证码 60 秒有效、校验即消费（无论成败立即移除）、忽略大小写且常量时间比较；以 `captchaKey` 存于服务端本地缓存而非 HttpSession，前后端跨域名部署也可正常校验；缓存带容量上限与过期清理。验证码缺失/错误与密码错误返回完全一致的响应，不构成状态预言机。
 
 ### 1.4 小程序端 JWT
 
@@ -295,6 +297,7 @@
 | 测试类 | 覆盖点 |
 |---|---|
 | `LoginGuardTest` | IP 限速、账号锁定/到期解锁、渐进延迟封顶 |
+| `KaptchaCodeManagerTest` / `AdminAuthControllerKaptchaTest` | 图形验证码一次性消费、过期拒绝、常量时间比较、失败阈值触发 |
 | `IpUtilTest` | 可信代理 XFF 最右回溯、CIDR 边界、伪造头忽略 |
 | `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
 | `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type |
