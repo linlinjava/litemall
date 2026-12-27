@@ -499,6 +499,14 @@ litemall_coupon_user表的status字段，包含以后三种状态：
 当用户或者管理员上传图像时，图像文件会保存到本地或者第三方云存储服务器中，
 同时在存储对象表中记录一下。
 
+`type` 字段保存文件 MIME 类型，长度需容纳办公文档等长 MIME（如
+`application/vnd.openxmlformats-officedocument.wordprocessingml.document`），
+因此设计为 `varchar(127)`。已有旧库（字段原为 `varchar(20)`）升级时需执行：
+
+```sql
+ALTER TABLE `litemall_storage` MODIFY COLUMN `type` varchar(127) NOT NULL COMMENT '文件类型';
+```
+
 ### 2.10 操作日志设计
 
 业务日志表litemall_log记录管理员的关键性操作。

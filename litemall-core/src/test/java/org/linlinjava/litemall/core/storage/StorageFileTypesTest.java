@@ -76,6 +76,17 @@ public class StorageFileTypesTest {
     }
 
     @Test
+    public void mappedMimeTypesFitStorageTypeColumn() {
+        // litemall_storage.type 为 varchar(127)，所有映射出的 MIME 长度必须可存入
+        String[] samples = {"a.pdf", "a.docx", "a.xlsx", "a.pptx", "a.mp4", "a.mp3", "a.zip", "a.xyz"};
+        for (String sample : samples) {
+            StorageFileTypes.FileType fileType = StorageFileTypes.detect(sample);
+            assertNotNull(fileType);
+            assertTrue(fileType.getContentType().length() <= 127, sample + " MIME too long");
+        }
+    }
+
+    @Test
     public void onlyMediaTypesAreInlineSafe() {
         assertTrue(StorageFileTypes.isInlineSafe("image/png"));
         assertTrue(StorageFileTypes.isInlineSafe("video/mp4"));
