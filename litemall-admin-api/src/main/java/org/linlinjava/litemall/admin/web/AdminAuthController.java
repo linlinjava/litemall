@@ -8,6 +8,7 @@ import org.apache.shiro.authc.AuthenticationException;
 import org.apache.shiro.authc.UsernamePasswordToken;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
 import org.apache.shiro.subject.Subject;
+import org.linlinjava.litemall.admin.service.KaptchaCodeManager;
 import org.linlinjava.litemall.admin.service.LogHelper;
 import org.linlinjava.litemall.admin.util.Permission;
 import org.linlinjava.litemall.admin.util.PermissionUtil;
@@ -27,7 +28,6 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.imageio.ImageIO;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -42,8 +42,6 @@ import static org.linlinjava.litemall.admin.util.AdminResponseCode.*;
 public class AdminAuthController {
     private final Log logger = LogFactory.getLog(AdminAuthController.class);
 
-    /** 验证码有效期（秒） */
-    private static final int KAPTCHA_EXPIRE_SECONDS = 60;
     /** 触发验证码校验的登录失败次数阈值（账号/IP 任一维度达到即要求验证码） */
     private static final int KAPTCHA_FAIL_THRESHOLD = 3;
     /** 同账号连续登录失败锁定阈值（次） */
@@ -75,21 +73,6 @@ public class AdminAuthController {
     private LitemallWeakPasswordService weakPasswordService;
 
     /**
-     * 验证码缓存对象（封装验证码文本及其过期时间）
-     */
-    private static class KaptchaItem {
-        String text;
-        long expireAt; // 过期时间戳（毫秒）
-        boolean used;  // 是否已被消费
-
-        KaptchaItem(String text, long expireAt) {
-            this.text = text;
-            this.expireAt = expireAt;
-            this.used = false;
-        }
-    }
-
-    /**
      * 失败/尝试计数记录（次数 + 最后更新时间，用于过期清理）
      */
     private static class FailRecord {
@@ -119,8 +102,8 @@ public class AdminAuthController {
     private static final Map<String, FailRecord> ipFailMap = new HashMap<>();
 
     @GetMapping("/kaptcha")
-    public Object kaptcha(HttpServletRequest request) {
-        Map<String, Object> result = doKaptcha(request);
+    public Object kaptcha() {
+        Map<String, Object> result = doKaptcha();
         if (result != null) {
             return ResponseUtil.ok(result);
         }
@@ -130,28 +113,15 @@ public class AdminAuthController {
     /**
      * 生成图形验证码。
      * 返回 { captchaKey, captchaImg }，前端需在登录时回传 captchaKey。
+     * 验证码保存在服务端本地缓存中，不依赖 HttpSession，跨域名部署时也可正常校验。
      */
-    private Map<String, Object> doKaptcha(HttpServletRequest request) {
+    private Map<String, Object> doKaptcha() {
         // 生成验证码文本（转小写便于后续忽略大小写比对）
         String text = kaptchaProducer.createText();
         BufferedImage image = kaptchaProducer.createImage(text);
 
-        // 生成唯一 key，绑定到 session
-        String captchaKey = UUID.randomUUID().toString();
-        long expireAt = System.currentTimeMillis() + KAPTCHA_EXPIRE_SECONDS * 1000L;
-        KaptchaItem item = new KaptchaItem(text, expireAt);
-
-        HttpSession session = request.getSession();
-        session.setAttribute("kaptcha_" + captchaKey, item);
-
-        // 也保留一份旧的 key 列表以便清理（可选）
-        @SuppressWarnings("unchecked")
-        Set<String> keys = (Set<String>) session.getAttribute("kaptcha_keys");
-        if (keys == null) {
-            keys = new HashSet<>();
-            session.setAttribute("kaptcha_keys", keys);
-        }
-        keys.add(captchaKey);
+        // 生成唯一 key 并写入服务端本地缓存
+        String captchaKey = KaptchaCodeManager.put(text);
 
         try {
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -183,7 +153,6 @@ public class AdminAuthController {
             return ResponseUtil.badArgument();
         }
 
-        HttpSession session = request.getSession();
         // 安全计数场景使用可信客户端 IP：仅可信代理（内网/回环直连）设置的
         // X-Forwarded-For 才被采信，防止伪造代理头轮换 IP 绕过 IP 限流
         String clientIp = IpUtil.getTrustedClientIp(request);
@@ -207,8 +176,8 @@ public class AdminAuthController {
         //    验证码缺失、key 无效、过期、已使用、不匹配均与普通登录失败返回
         //    完全一致的错误码与文案（仅附带新验证码供前端展示输入框），
         //    避免构成可区分服务端状态的响应预言机
-        if (needKaptcha(username, clientIp) && !verifyKaptcha(session, captchaKey, code)) {
-            return ResponseUtil.fail(ADMIN_INVALID_ACCOUNT, "用户帐号或密码不正确", doKaptcha(request));
+        if (needKaptcha(username, clientIp) && !KaptchaCodeManager.verify(captchaKey, code)) {
+            return ResponseUtil.fail(ADMIN_INVALID_ACCOUNT, "用户帐号或密码不正确", doKaptcha());
         }
 
         // 4. 凭据校验：所有认证失败（账号不存在/锁定/密码错误）统一返回一致的
@@ -223,7 +192,7 @@ public class AdminAuthController {
             applyFailDelay(failCount);
             // 下次登录将要求验证码时，随响应下发新验证码，前端据此展示验证码输入框
             if (needKaptcha(username, clientIp)) {
-                return ResponseUtil.fail(ADMIN_INVALID_ACCOUNT, "用户帐号或密码不正确", doKaptcha(request));
+                return ResponseUtil.fail(ADMIN_INVALID_ACCOUNT, "用户帐号或密码不正确", doKaptcha());
             }
             return ResponseUtil.fail(ADMIN_INVALID_ACCOUNT, "用户帐号或密码不正确");
         }
@@ -231,8 +200,6 @@ public class AdminAuthController {
         // 登录成功：清空该账号与该 IP 的失败计数
         clearAccountFailCount(username);
         clearIpFailCount(clientIp);
-        // 清理 session 中的过期验证码 key
-        cleanExpiredKaptchaKeys(session);
 
         currentUser = SecurityUtils.getSubject();
         LitemallAdmin admin = (LitemallAdmin) currentUser.getPrincipal();
@@ -255,28 +222,6 @@ public class AdminAuthController {
         result.put("adminInfo", adminInfo);
         result.put("weakPassword", weakPassword);
         return ResponseUtil.ok(result);
-    }
-
-    /**
-     * 校验验证码（通过 captchaKey 定位 session 中存储的一次性验证码）。
-     * 严格一次性消费：无论校验结果如何，验证码在校验后立即从 session 移除，
-     * 校验失败同样作废，防止同一验证码被反复尝试。
-     * @return true 表示验证通过
-     */
-    private boolean verifyKaptcha(HttpSession session, String captchaKey, String code) {
-        if (captchaKey == null || captchaKey.isEmpty() || code == null || code.isEmpty()) {
-            return false;
-        }
-        KaptchaItem item = (KaptchaItem) session.getAttribute("kaptcha_" + captchaKey);
-        // 校验即消费：立即从 session 中移除
-        session.removeAttribute("kaptcha_" + captchaKey);
-        if (item == null || item.used) {
-            return false;
-        }
-        if (System.currentTimeMillis() > item.expireAt) {
-            return false;
-        }
-        return code.compareToIgnoreCase(item.text) == 0;
     }
 
     /**
@@ -420,25 +365,6 @@ public class AdminAuthController {
     public static synchronized void clearAccountLock(String username) {
         if (username != null && !username.isEmpty()) {
             accountFailMap.remove(username);
-        }
-    }
-
-    /**
-     * 清理 session 中已过期的验证码 key
-     */
-    @SuppressWarnings("unchecked")
-    private void cleanExpiredKaptchaKeys(HttpSession session) {
-        Set<String> keys = (Set<String>) session.getAttribute("kaptcha_keys");
-        if (keys == null) return;
-        long now = System.currentTimeMillis();
-        Iterator<String> it = keys.iterator();
-        while (it.hasNext()) {
-            String key = it.next();
-            KaptchaItem item = (KaptchaItem) session.getAttribute("kaptcha_" + key);
-            if (item == null || item.used || item.expireAt < now) {
-                session.removeAttribute("kaptcha_" + key);
-                it.remove();
-            }
         }
     }
 
