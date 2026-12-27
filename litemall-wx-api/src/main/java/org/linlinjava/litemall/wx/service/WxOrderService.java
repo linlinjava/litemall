@@ -138,7 +138,13 @@ public class WxOrderService {
         }
 
         List<Short> orderStatus = OrderUtil.orderStatus(showType);
-        List<LitemallOrder> orderList = orderService.queryByOrderStatus(userId, orderStatus, page, limit, sort, order);
+        List<LitemallOrder> orderList;
+        if (Integer.valueOf(4).equals(showType)) {
+            // 待评价：仅包含仍有待评价商品的确认收货订单，全部评价完成后不再列出
+            orderList = orderService.queryUncommentByOrderStatus(userId, orderStatus, page, limit, sort, order);
+        } else {
+            orderList = orderService.queryByOrderStatus(userId, orderStatus, page, limit, sort, order);
+        }
 
         List<Map<String, Object>> orderVoList = new ArrayList<>(orderList.size());
         for (LitemallOrder o : orderList) {
@@ -1132,11 +1138,13 @@ public class WxOrderService {
      * 评价订单商品
      * <p>
      * 确认商品收货或者系统自动确认商品收货后7天内可以评价，过期不能评价。
+     * 评价成功后按订单商品重新统计待评价数量，全部商品评价完成后订单不再计入待评价。
      *
      * @param userId 用户ID
      * @param body   订单信息，{ orderId：xxx }
      * @return 订单操作结果
      */
+    @Transactional
     public Object comment(Integer userId, String body) {
         if (userId == null) {
             return ResponseUtil.unlogin();
@@ -1195,13 +1203,13 @@ public class WxOrderService {
         orderGoods.setComment(comment.getId());
         orderGoodsService.updateById(orderGoods);
 
-        // 3. 更新订单中未评价的订单商品可评价数量
-        Short commentCount = order.getComments();
-        if (commentCount > 0) {
-            commentCount--;
-        }
+        // 3. 按订单商品重新统计待评价数量，全部评价完成后为 0
+        Short commentCount = orderGoodsService.getComments(orderId);
         order.setComments(commentCount);
-        orderService.updateWithOptimisticLocker(order);
+        if (orderService.updateWithOptimisticLocker(order) == 0) {
+            // 抛出业务异常触发事务回滚，避免评价记录与订单待评价数量不一致
+            throw new LitemallException("评价失败，请重试");
+        }
 
         return ResponseUtil.ok();
     }

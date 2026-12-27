@@ -133,10 +133,9 @@ public class OrderUtil {
             // 待收货订单
             status.add((short) 301);
         } else if (showType.equals(4)) {
-            // 待评价订单
-            status.add((short) 401);
-//            系统超时自动取消，此时应该不支持评价
-//            status.add((short)402);
+            // 待评价订单：用户确认收货和系统自动确认收货后均允许评价
+            status.add(OrderUtil.STATUS_CONFIRM);
+            status.add(OrderUtil.STATUS_AUTO_CONFIRM);
         } else {
             return null;
         }

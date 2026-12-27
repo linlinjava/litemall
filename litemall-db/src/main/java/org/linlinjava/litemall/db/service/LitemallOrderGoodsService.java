@@ -35,9 +35,15 @@ public class LitemallOrderGoodsService {
         orderGoodsMapper.updateByPrimaryKeySelective(orderGoods);
     }
 
+    /**
+     * 统计订单中尚未评价的订单商品数量。
+     * <p>
+     * comment 为 0 表示待评价，-1 表示评价超期，其他值表示已评价的评论ID。
+     * 以订单商品表的评价状态为准，避免订单上的待评价数量与实际不一致。
+     */
     public Short getComments(Integer orderId) {
         LitemallOrderGoodsExample example = new LitemallOrderGoodsExample();
-        example.or().andOrderIdEqualTo(orderId).andDeletedEqualTo(false);
+        example.or().andOrderIdEqualTo(orderId).andCommentEqualTo(0).andDeletedEqualTo(false);
         long count = orderGoodsMapper.countByExample(example);
         return (short) count;
     }

@@ -51,6 +51,8 @@ public class OrderJob {
             // 设置订单已取消状态
             order.setOrderStatus(OrderUtil.STATUS_AUTO_CONFIRM);
             order.setConfirmTime(LocalDateTime.now());
+            // 自动确认收货后同样进入待评价，初始化待评价订单商品数量
+            order.setComments(orderGoodsService.getComments(order.getId()));
             if (orderService.updateWithOptimisticLocker(order) == 0) {
                 logger.info("订单 ID=" + order.getId() + " 数据已经更新，放弃自动确认收货");
             } else {

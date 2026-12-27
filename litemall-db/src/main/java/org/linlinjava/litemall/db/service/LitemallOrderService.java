@@ -101,6 +101,28 @@ public class LitemallOrderService {
         return litemallOrderMapper.selectByExample(example);
     }
 
+    /**
+     * 查询用户待评价订单：指定订单状态且仍有待评价订单商品（comments > 0）。
+     * 全部商品评价完成或评价超期后 comments 为 0，不再属于待评价订单。
+     */
+    public List<LitemallOrder> queryUncommentByOrderStatus(Integer userId, List<Short> orderStatus, Integer page, Integer limit, String sort, String order) {
+        LitemallOrderExample example = new LitemallOrderExample();
+        example.setOrderByClause(LitemallOrder.Column.addTime.desc());
+        LitemallOrderExample.Criteria criteria = example.or();
+        criteria.andUserIdEqualTo(userId);
+        if (orderStatus != null) {
+            criteria.andOrderStatusIn(orderStatus);
+        }
+        criteria.andCommentsGreaterThan((short) 0);
+        criteria.andDeletedEqualTo(false);
+        if (!StringUtils.isEmpty(sort) && !StringUtils.isEmpty(order)) {
+            example.setOrderByClause(sort + " " + order);
+        }
+
+        PageHelper.startPage(page, limit);
+        return litemallOrderMapper.selectByExample(example);
+    }
+
     public List<LitemallOrder> querySelective(Integer userId, String orderSn, LocalDateTime start, LocalDateTime end, List<Short> orderStatusArray, Integer page, Integer limit, String sort, String order) {
         LitemallOrderExample example = new LitemallOrderExample();
         LitemallOrderExample.Criteria criteria = example.createCriteria();
@@ -201,7 +223,11 @@ public class LitemallOrderService {
             } else if (OrderUtil.isShipStatus(order)) {
                 unrecv++;
             } else if (OrderUtil.isConfirmStatus(order) || OrderUtil.isAutoConfirmStatus(order)) {
-                uncomment += order.getComments();
+                // 待评价数量以未评价订单商品数为准，全部评价完成后为 0
+                Short comments = order.getComments();
+                if (comments != null && comments > 0) {
+                    uncomment += comments;
+                }
             } else {
                 // do nothing
             }
