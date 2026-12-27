@@ -2,7 +2,7 @@
   <view class="post-comment">
     <view class="goods">
       <view class="img">
-        <image src="{{topic.picUrl}}"></image>
+        <image src="{{topic.picUrl}}" lazy-load></image>
       </view>
       <view class="info">
         <view class="t">
@@ -33,7 +33,7 @@
         <view class="weui-uploader__files" id="uploaderFiles">
           <block wx:for="{{files}}" wx:key="*this">
             <view class="weui-uploader__file" bindtap="previewImage" id="{{item}}">
-              <image class="weui-uploader__img" src="{{item}}" mode="aspectFill" />
+              <image class="weui-uploader__img" src="{{item}}" mode="aspectFill"  lazy-load />
             </view>
           </block>
           <view class="weui-uploader__input-box">

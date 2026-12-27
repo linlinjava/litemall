@@ -18,7 +18,7 @@
       </view>
       <view class="condition">
         <text class="txt">{{item.desc}}</text>
-        <image src="{{item.pic}}" class="icon"></image>
+        <image src="{{item.pic}}" class="icon" lazy-load></image>
       </view>
     </view>
 

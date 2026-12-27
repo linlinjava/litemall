@@ -3,7 +3,7 @@
 
     <view class="item" wx:for="{{grouponList}}" wx:for-index="index" wx:for-item="item" wx:key="id">
       <navigator url="/pages/goods/goods?id={{item.id}}">
-        <image class="img" src="{{item.picUrl}}" background-size="cover"></image>
+        <image class="img" src="{{item.picUrl}}" mode="aspectFill" lazy-load></image>
         <view class="right">
           <view class="text">
             <view class="header">

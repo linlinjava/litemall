@@ -22,7 +22,7 @@
       <view class="status">查看全部</view>
     </view>
     <view class="menu-list-item" wx:for-items="{{joiners}}" wx:key="id" data-id="{{item.id}}">
-      <image class="icon" src="{{item.avatar}}"></image>
+      <image class="icon" src="{{item.avatar}}" lazy-load></image>
       <text class="txt">{{item.nickname}}</text>
     </view>
   </view>
@@ -34,7 +34,7 @@
     <view class="goods">
       <view class="item" wx:for="{{orderGoods}}" wx:key="id">
         <view class="img">
-          <image src="{{item.picUrl}}"></image>
+          <image src="{{item.picUrl}}" lazy-load></image>
         </view>
         <view class="info">
           <view class="t">

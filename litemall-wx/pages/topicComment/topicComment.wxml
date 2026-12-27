@@ -11,14 +11,14 @@
     <view class="item" wx:for="{{comments}}" wx:key="id">
       <view class="info">
         <view class="user">
-          <image src="{{item.userInfo.avatarUrl}}"></image>
+          <image src="{{item.userInfo.avatarUrl}}" lazy-load></image>
           <text>{{item.userInfo.nickName}}</text>
         </view>
         <view class="time">{{item.addTime}}</view>
       </view>
       <view class="comment">{{item.content}}</view>
       <view class="imgs" wx:if="{{item.picList.length > 0}}">
-        <image class="img" wx:for="{{item.picList}}" wx:key="*this" wx:for-item="pitem" src="{{pitem}}"></image>
+        <image class="img" wx:for="{{item.picList}}" wx:key="*this" wx:for-item="pitem" src="{{pitem}}" lazy-load></image>
       </view>
     </view>
 

@@ -1,7 +1,7 @@
 <view class="container">
   <view class="brand-info">
     <view class="name">
-      <image class="img" src="{{bannerInfo.imgUrl}}" background-size="cover"></image>
+      <image class="img" src="{{bannerInfo.imgUrl}}" mode="aspectFill" lazy-load></image>
       <view class="info-box">
         <view class="info">
           <text class="txt">{{bannerInfo.name}}</text>
@@ -32,7 +32,7 @@
     <view class="b">
       <block wx:for="{{goodsList}}" wx:for-index="iindex" wx:for-item="iitem" wx:key="id">
         <navigator class="item {{iindex % 2 == 0 ? 'item-b' : '' }}" url="../goods/goods?id={{iitem.id}}">
-          <image class="img" src="{{iitem.picUrl}}" background-size="cover"></image>
+          <image class="img" src="{{iitem.picUrl}}" mode="aspectFill" lazy-load></image>
           <text class="name">{{iitem.name}}</text>
           <text class="price">￥{{iitem.retailPrice}}</text>
         </navigator>

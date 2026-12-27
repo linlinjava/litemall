@@ -1,6 +1,6 @@
 <view class="container">
   <view class="profile-info" bindtap="goLogin">
-    <image class="avatar" src="{{userInfo.avatarUrl}}"></image>
+    <image class="avatar" src="{{userInfo.avatarUrl}}" lazy-load></image>
     <view class="info">
       <text class="name">{{userInfo.nickName}}</text>
     </view>

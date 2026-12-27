@@ -1,7 +1,7 @@
 <view class="container">
   <swiper class="goodsimgs" indicator-dots="true" autoplay="true" interval="3000" duration="1000">
     <swiper-item wx:for="{{goods.gallery}}" wx:key="*this">
-      <image src="{{item}}" background-size="cover"></image>
+      <image src="{{item}}" mode="aspectFill" lazy-load></image>
     </swiper-item>
   </swiper>
   <!-- 分享 -->
@@ -64,7 +64,7 @@
       <view class="item" wx:for="{{comment.data}}" wx:key="id">
         <view class="info">
           <view class="user">
-            <image src="{{item.avatar}}"></image>
+            <image src="{{item.avatar}}" lazy-load></image>
             <text>{{item.nickname}}</text>
           </view>
           <view class="time">{{item.addTime}}</view>
@@ -73,7 +73,7 @@
           {{item.content}}
         </view>
         <view class="imgs" wx:if="{{item.picList.length > 0}}">
-          <image class="img" wx:for="{{item.picList}}" wx:key="*this" wx:for-item="iitem" src="{{iitem}} "></image>
+          <image class="img" wx:for="{{item.picList}}" wx:key="*this" wx:for-item="iitem" src="{{iitem}} " lazy-load></image>
         </view>
         <view class="customer-service" wx:if="{{item.adminContent}}">
           <text class="u">商家回复：</text>
@@ -124,7 +124,7 @@
     <view class="b">
       <view class="item" wx:for="{{relatedGoods}}" wx:key="id">
         <navigator url="/pages/goods/goods?id={{item.id}}">
-          <image class="img" src="{{item.picUrl}}" background-size="cover"></image>
+          <image class="img" src="{{item.picUrl}}" mode="aspectFill" lazy-load></image>
           <text class="name">{{item.name}}</text>
           <text class="price">￥{{item.retailPrice}}</text>
         </navigator>
@@ -139,7 +139,7 @@
       <van-icon  class="icon" name="cross" />      
     </view>
     <view class="img-info">
-      <image class="img" src="{{tmpPicUrl}}"></image>
+      <image class="img" src="{{tmpPicUrl}}" lazy-load></image>
       <view class="info">
         <view class="c">
           <view class="p">价格：￥{{checkedSpecPrice}}</view>

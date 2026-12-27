@@ -24,7 +24,7 @@
             <view class="item {{isEditCart ? 'edit' : ''}}" wx:for="{{cartGoods}}" wx:key="id">
               <van-checkbox value="{{ item.checked }}" bind:change="checkedItem" data-item-index="{{index}}"></van-checkbox>
               <view class="cart-goods">
-                <image class="img" src="{{item.picUrl}}"></image>
+                <image class="img" src="{{item.picUrl}}" lazy-load></image>
                 <view class="info">
                   <view class="t">
                     <text class="name">{{item.goodsName}}</text>

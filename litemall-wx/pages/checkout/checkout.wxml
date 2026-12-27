@@ -77,7 +77,7 @@
   <view class="goods-items">
     <view class="item" wx:for="{{checkedGoodsList}}" wx:key="id">
       <view class="img">
-        <image src="{{item.picUrl}}"></image>
+        <image src="{{item.picUrl}}" lazy-load></image>
       </view>
       <view class="info">
         <view class="t">

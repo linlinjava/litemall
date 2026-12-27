@@ -1,7 +1,7 @@
 <view class="container">
   <scroll-view class="topic-list" scroll-y="true" scroll-top="{{scrollTop}}">
     <navigator class="item" wx:for="{{topicList}}" wx:key="id" url="../topicDetail/topicDetail?id={{item.id}}">
-      <image class="img" src="{{item.picUrl}}"></image>
+      <image class="img" src="{{item.picUrl}}" lazy-load></image>
       <view class="info">
         <text class="title">{{item.title}}</text>
         <text class="desc">{{item.subtitle}}</text>
