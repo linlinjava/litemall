@@ -1,5 +1,7 @@
 package org.linlinjava.litemall.db.domain;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,6 +48,9 @@ public class LitemallAdmin {
      *
      * @mbg.generated
      */
+    // 密码哈希只写不读：允许创建/重置管理员时从请求体反序列化写入，
+    // 但禁止随任何接口响应序列化输出，防止哈希泄露后被离线爆破。
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     /**

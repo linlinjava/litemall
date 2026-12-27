@@ -1,5 +1,8 @@
 package org.linlinjava.litemall.db.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -47,6 +50,9 @@ public class LitemallUser {
      *
      * @mbg.generated
      */
+    // 密码哈希只写不读：允许从请求体反序列化写入，但禁止随任何接口响应
+    // 序列化输出，防止哈希泄露后被离线爆破。
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     /**
@@ -128,6 +134,9 @@ public class LitemallUser {
      *
      * @mbg.generated
      */
+    // 微信 openid 属用户敏感标识，仅服务端内部使用（支付/退款定位用户），
+    // 不随会员查询/详情等接口响应输出。
+    @JsonIgnore
     private String weixinOpenid;
 
     /**
@@ -137,6 +146,9 @@ public class LitemallUser {
      *
      * @mbg.generated
      */
+    // 微信会话密钥仅服务端内部使用（解密手机号等加密数据），一旦泄露可被
+    // 用于解密该用户的微信加密数据，禁止序列化输出，也不接受客户端写入。
+    @JsonIgnore
     private String sessionKey;
 
     /**

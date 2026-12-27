@@ -87,6 +87,8 @@
 
 管理员创建/更新接口（`AdminAdminController`）不再把请求体整体绑定到实体，而是**显式白名单映射**可写字段（用户名、密码、头像等），`roleIds` 等敏感字段仅由具备相应权限的独立流程处理，防止普通管理员通过构造请求体自我提权。
 
+会员编辑接口（`AdminUserController.userUpdate`）同样采用白名单映射，仅允许修改昵称、手机号、性别、会员等级、状态等业务字段；密码、微信会话密钥、openid、用户名、删除标记等敏感字段一律不接受客户端写入，杜绝通过编辑接口篡改他人密码实现账号接管。该接口使用独立权限 `admin:user:update`（与查询权限 `admin:user:list` 分离），遵循最小权限原则。
+
 ### 2.3 排序字段白名单
 
 列表接口的 `sort`/`order` 参数经 `@Sort`/`@Order` 校验器白名单校验后才进入 SQL，杜绝 ORDER BY 注入。
@@ -270,6 +272,18 @@
 
 仓库内默认值仅用于本地开发。生产部署模板（`deploy/`、`docker/`）已按生产口径配置：Cookie Secure、Swagger 关闭、actuator 最小暴露、JWT 密钥环境变量占位（`LITEMALL_WX_JWT_SECRET`）、CORS 白名单与可信代理配置示例、SQL 防火墙与开发环境同一加固口径。
 
+### 8.5 敏感字段序列化防护
+
+域对象在 Jackson 层面对敏感字段做**输出屏蔽**，无论哪个接口直接返回实体都不会泄露：
+
+| 字段 | 策略 | 原因 |
+|---|---|---|
+| `LitemallAdmin.password` / `LitemallUser.password` | `@JsonProperty(access = WRITE_ONLY)` | 密码哈希只写不读：创建/重置时可从请求体写入，但绝不随响应输出，防离线爆破 |
+| `LitemallUser.sessionKey` | `@JsonIgnore` | 微信会话密钥仅服务端内部使用，泄露后可解密该用户微信加密数据 |
+| `LitemallUser.weixinOpenid` | `@JsonIgnore` | 微信 openid 属用户敏感标识，仅服务端内部定位用户用 |
+
+该防护作用于实体本身，覆盖会员查询/详情、管理员查询/详情/创建等所有直接返回实体的接口；内部程序化读写（getter/setter、MyBatis 映射、Shiro 会话）不受影响。
+
 ---
 
 ## 9. 依赖安全
@@ -322,6 +336,8 @@
 | `WxCouponServiceClaimFlowTest` | 总量/限领锁内复核、过期下架拒绝 |
 | `AdminAftersaleServiceRefundFlowTest` | 按真实类型回库、并发双退款串行、已退款幂等 |
 | `HtmlSanitizerTest` | 服务端富文本白名单净化 |
+| `SensitiveFieldSerializationTest` | 密码哈希只写不读、会话密钥/openid 序列化与反序列化双向屏蔽 |
+| `AdminUserControllerTest` | 会员编辑白名单（敏感字段拒写）、缺 id 拒绝、更新失败码 |
 | `StorageFileTypesTest` | 任意文件类型兼容、高风险扩展拒绝、MIME 推导与内联/下载判定 |
 | `MapperReturnTest` / `StockTest` | Mapper 影响行数契约、库存条件扣减（不足拒绝、不为负） |
 | `StatMapperTest` | 经营统计按日聚合、仅计已完成订单 |

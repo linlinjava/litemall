@@ -49,10 +49,28 @@ public class AdminUserController {
     	LitemallUser user=userService.findById(id);
         return ResponseUtil.ok(user);
     }
-    @RequiresPermissions("admin:user:list")
+    @RequiresPermissions("admin:user:update")
     @RequiresPermissionsDesc(menu = {"用户管理", "会员管理"}, button = "编辑")
     @PostMapping("/update")
     public Object userUpdate(@RequestBody LitemallUser user) {
-        return ResponseUtil.ok(userService.updateById(user));
+        Integer id = user.getId();
+        if (id == null) {
+            return ResponseUtil.badArgument();
+        }
+
+        // 白名单映射：仅允许修改以下业务字段，防止 Mass Assignment 越权——
+        // 密码、微信会话密钥、openid、用户名等敏感字段一律不接受客户端写入。
+        LitemallUser updated = new LitemallUser();
+        updated.setId(id);
+        updated.setNickname(user.getNickname());
+        updated.setMobile(user.getMobile());
+        updated.setGender(user.getGender());
+        updated.setUserLevel(user.getUserLevel());
+        updated.setStatus(user.getStatus());
+
+        if (userService.updateById(updated) == 0) {
+            return ResponseUtil.updatedDataFailed();
+        }
+        return ResponseUtil.ok(updated);
     }
 }
