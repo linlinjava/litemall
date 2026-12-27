@@ -172,10 +172,9 @@ Spring Boot技术栈参考以下文档或者项目：
 
    了解创建数据库和表、添加、查询、更新和删除即可。
     
-2. Spring Boot 2.x
+2. Spring Boot 2.x（项目当前采用 2.7.18，基于 Java 8 / javax）
 
-    * https://docs.spring.io/spring-boot/docs/2.1.5.RELEASE/reference/htmlsingle/#getting-started-introducing-spring-boot
-    * https://docs.spring.io/spring-boot/docs/2.1.5.RELEASE/reference/htmlsingle/#using-boot-maven
+    * https://docs.spring.io/spring-boot/docs/2.7.18/reference/htmlsingle/
 
     这里需要了解RestController, Service等注解，以及如何使用自动化配置。 
     Spring Boot支持很多功能，开发者使用时查阅。
@@ -394,13 +393,18 @@ flush privilege
 
 ### 1.4.4 Vue开发环境
 
-1. 安装[nodejs](https://nodejs.org/en/)
+1. 安装[nodejs](https://nodejs.org/en/)（建议 Node 22 LTS）
    2. 安装依赖库
     
        ```
        cd litemall/litemall-admin
-       npm install --registry=https://registry.npm.taobao.org
+       npm install --registry=https://registry.npmmirror.com
        ```
+
+   > 前端基于 webpack 4，在 Node 17+ 环境运行 dev/build 命令前需设置
+   > `NODE_OPTIONS=--openssl-legacy-provider`（否则报 md4 哈希错误）。
+   > Linux/macOS：`export NODE_OPTIONS=--openssl-legacy-provider`；
+   > Windows PowerShell：`$env:NODE_OPTIONS="--openssl-legacy-provider"`。
     
 3. 编译并运行
     
@@ -898,7 +902,8 @@ sudo mysql_secure_installation
     cat ./litemall-db/sql/litemall_data.sql >> ./deploy/db/litemall.sql
     
     cd ./litemall-admin
-    npm install --registry=https://registry.npm.taobao.org
+    npm install --registry=https://registry.npmmirror.com
+    export NODE_OPTIONS=--openssl-legacy-provider
     npm run build:dep
     
     cd ..
@@ -912,6 +917,9 @@ sudo mysql_secure_installation
     2. 编译litemall-admin项目；
     3. 编译litemall-all模块，同时把litemall-admin编译得到的静态文件拷贝到
        litemall-all模块的static目录。
+
+    > `mvn clean package` 会运行全部自动化测试（单元测试 + H2 内存库集成测试，
+    > 不依赖外部 MySQL 与网络），全部通过才产出部署包；测试体系见 security.md 第 10 章。
        
 2. 修改litemall文件夹下面的*.yml外部配置文件，当litemall-all模块启动时会
     加载外部配置文件，而覆盖默认jar包内部的配置文件。
@@ -977,7 +985,8 @@ sudo mysql_secure_installation
     
 * bin/deploy.sh
 
-在远程服务器运行可以自动部署服务
+在远程服务器运行可以自动部署服务。应用已启用优雅停机：脚本发送 SIGTERM 后
+轮询等待旧进程退出（最长 120 秒）再启动新进程，避免在途请求被切断与新进程端口竞态。
 
 * bin/reset.sh
 
@@ -1095,17 +1104,19 @@ http://www.example.com
    把两个密钥文件保存的`/etc/nginx`文件夹，然后修改`/etc/nginx/nginx.conf`文件：
    ```
 	  server {
-		listen 443;
+		listen 443 ssl;
 		server_name www.example.com;
-		ssl on;
 		ssl_certificate /etc/nginx/1_www.example.com_bundle.crt;
 		ssl_certificate_key /etc/nginx/2_www.example.com.key;
 		ssl_session_timeout 5m;
-		ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
+		ssl_protocols TLSv1.2 TLSv1.3;
 		ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:HIGH:!aNULL:!MD5:!RC4:!DHE;
 		ssl_prefer_server_ciphers on;
       }
    ```
+
+   > 完整示例见 `doc/conf/nginx.conf`：仅启用 TLSv1.2/1.3（TLSv1/1.1 已弃用），
+   > `client_max_body_size 20m` 与应用上传限制对齐（nginx 默认 1MB 会先行拒绝大文件）。
    
 4. 重启nginx
 
@@ -1129,6 +1140,9 @@ server {
     }
 }
 ```
+
+> 应用侧需将 nginx 所在地址配入 `litemall.security.trusted-proxies`（同机部署默认已信任回环），
+> 才会信任 X-Forwarded-For 解析真实客户端 IP，接口限流与 IP 封禁据此生效。
 
 打开浏览器，输入以下地址：
 ```

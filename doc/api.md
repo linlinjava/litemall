@@ -150,7 +150,12 @@ list是对象数组，total是总的数量。
   * 502，系统内部错误，即没有合适命名的后端内部错误；
   * 503，业务不支持，即后端虽然定义了接口，但是还没有实现功能；
   * 504，更新数据失效，即后端采用了乐观锁更新，而并发更新时存在数据更新失效；
-  * 505，更新数据失败，即后端数据库更新失败（正常情况应该更新成功）。
+  * 505，更新数据失败，即后端数据库更新失败（正常情况应该更新成功）；
+  * 506，无操作权限，即当前账号没有该操作的权限。
+
+* 安全过滤器在 HTTP 层直接返回的错误码（响应体结构相同，HTTP 状态码与 errno 一致）：
+  * 403，访问被拒绝，即 IP 处于黑名单或请求命中高置信 SQL 注入特征；
+  * 429，请求过于频繁，即触发接口限流，响应附 `Retry-After` 头（秒）提示重试等待时间。
 
 #### 1.3.2 商场业务错误码
 
@@ -177,9 +182,16 @@ list是对象数组，total是总的数量。
 * ORDER_COMMENTED = 726
 * ORDER_COMMENT_EXPIRED = 727
 * GROUPON_EXPIRED = 730
+* GROUPON_OFFLINE = 731
+* GROUPON_FULL = 732
+* GROUPON_JOIN = 733
 * COUPON_EXCEED_LIMIT = 740
 * COUPON_RECEIVE_FAIL= 741
 * COUPON_CODE_INVALID= 742
+* AFTERSALE_UNALLOWED = 750
+* AFTERSALE_INVALID_AMOUNT = 751
+* AFTERSALE_INVALID_STATUS = 752
+* AUTH_PASSWORD_IS_WEAK = 790
     
 #### 1.3.3 管理后台业务错误码
 
@@ -189,11 +201,17 @@ list是对象数组，total是总的数量。
 * ADMIN_ALTER_NOT_ALLOWED = 603
 * ADMIN_DELETE_NOT_ALLOWED = 604
 * ADMIN_INVALID_ACCOUNT = 605
+* ADMIN_INVALID_KAPTCHA = 606
+* ADMIN_INVALID_KAPTCHA_REQUIRED = 607
+* ADMIN_INVALID_KAPTCHA_EXPIRED = 608
+* ADMIN_LOGIN_TOO_MANY = 609
 * GOODS_UPDATE_NOT_ALLOWED = 610
 * GOODS_NAME_EXIST = 611
 * ORDER_CONFIRM_NOT_ALLOWED = 620
 * ORDER_REFUND_FAILED = 621
 * ORDER_REPLY_EXIST = 622
+* ORDER_DELETE_FAILED = 623
+* ORDER_PAY_FAILED = 624
 * USER_INVALID_NAME = 630
 * USER_INVALID_PASSWORD = 631
 * USER_INVALID_MOBILE = 632
@@ -202,6 +220,15 @@ list是对象数组，total是总的数量。
 * ROLE_NAME_EXIST = 640
 * ROLE_SUPER_SUPERMISSION = 641
 * ROLE_USER_EXIST = 642
+* GROUPON_GOODS_UNKNOWN = 650
+* GROUPON_GOODS_EXISTED = 651
+* GROUPON_GOODS_OFFLINE = 652
+* NOTICE_UPDATE_NOT_ALLOWED = 660
+* AFTERSALE_NOT_ALLOWED = 670
+* WEAK_PASSWORD_EXISTS = 695
+* PASSWORD_IS_WEAK = 696
+* ADMIN_RESET_PASSWORD_NOT_ALLOWED = 697
+* ADMIN_INVALID_PASSWORD_STRENGTH = 698
 
 ### 1.4 Token
 
@@ -403,9 +430,18 @@ API应该存在版本控制，以保证兼容性。
 
 ### 1.9 API保护
 
-为了保护API不被滥用，通常API需要引入保护机制，例如OAuth2。
+本项目已提供多层 API 保护机制（完整说明见 [security.md](./security.md)）：
 
-本项目暂时无保护机制，因此实际上一旦开发者知道服务器，就很容易访问API。
+* 认证：管理端 Shiro 会话，小商城/轻商城端 JWT 令牌（见 1.4 节）；
+* 授权：管理端接口按钮级权限校验，用户端接口强制校验当前登录用户的数据归属；
+* CORS 白名单：默认拒绝跨域请求，仅允许显式配置的前端来源；
+* 接口限流：按可信客户端 IP 令牌桶限速，普通接口默认 20 次/秒（突发 40），
+  登录/注册/验证码/改密等敏感接口共享 10 次/分钟，超限返回 429 与 Retry-After；
+* 登录防爆破：IP 窗口限速、账号连续失败锁定、渐进延迟；
+* 短信验证码频控：IP/手机号冷却与每日上限；
+* SQL 注入防御：参数化查询 + 请求特征检测 + Druid WallFilter，高置信攻击自动封禁 IP。
+
+生产部署前请对照 security.md 第 11 节安全检查清单逐项确认。
 
 ### 1.10 API局限性
 
@@ -450,13 +486,13 @@ API应该存在版本控制，以保证兼容性。
 这也导致了Swagger接口文档的不具可读性。如果开发者需要，可以自行在后端补充Swagger注解。
 
 需要注意的是：
-> 这里接口默认是公开的，因此项目一旦需要上线，请及时删除swagger和swagger-bootstrap-ui依赖和配置，
-> 或者采取其他手段，防止接口对外暴露造成**安全隐患**。
+> 接口文档面默认仅在开发环境开放。项目上线时设置 `swagger.production=true`，
+> Swagger 相关装配整体关闭（无需移除依赖），防止接口结构对外暴露造成**安全隐患**。
 
 例如
 ```
 swagger:
-  production: false
+  production: true
 ```
 
 ## 2 商城API服务
@@ -3391,10 +3427,223 @@ swagger:
       "errmsg": "成功"
     }
     
-### 2.19 对象存储服务
+### 2.19 售后服务
 
-### 2.20 其他服务
+目前只支持订单整体售后，不支持订单商品单个售后；一个订单同一时间只能有一个有效售后记录。
 
+售后状态（status）：0 未申请、1 待审核、2 审核通过待退款、3 已退款、4 审核拒绝、5 用户取消。
+售后类型（type）：0 缺货、1 不想要了、2 商品问题。
+
+#### 2.19.1 售后列表
+
+应用场景
+
+    用户查询自己的售后记录
+
+接口链接
+
+    GET /wx/aftersale/list
+
+请求参数
+
+    status: 售后状态，必传
+    page: 请求页码，默认1
+    limit: 每一页数量，默认10
+    sort: 排序字段，默认add_time
+    order: 升序降序，默认desc
+
+响应内容
+
+    {
+      "errno": 0,
+      "data": {
+        "total": 1,
+        "pages": 1,
+        "limit": 10,
+        "page": 1,
+        "list": [
+          {
+            "aftersale": {
+              "id": 1,
+              "aftersaleSn": "20260101000001",
+              "orderId": 1,
+              "type": 1,
+              "amount": 39.9,
+              "reason": "不想要了",
+              "status": 1
+            },
+            "goodsList": [ ... ]
+          }
+        ]
+      },
+      "errmsg": "成功"
+    }
+
+错误码
+
+    501 未登录
+
+#### 2.19.2 售后详情
+
+应用场景
+
+    按订单查询售后详情（含订单与订单商品）
+
+接口链接
+
+    GET /wx/aftersale/detail
+
+请求参数
+
+    orderId: 订单ID
+
+响应内容
+
+    {
+      "errno": 0,
+      "data": {
+        "aftersale": { ... },
+        "order": { ... },
+        "orderGoods": [ ... ]
+      },
+      "errmsg": "成功"
+    }
+
+错误码
+
+    501 未登录；402 订单不存在或非本人订单
+
+#### 2.19.3 申请售后
+
+应用场景
+
+    订单确认收货后申请退款；已取消或被拒绝的旧申请可重新提交
+
+接口链接
+
+    POST /wx/aftersale/submit
+
+请求参数（JSON Body）
+
+    orderId: 订单ID，必传
+    type: 售后类型，必传
+    amount: 退款金额，必传，不得超过订单实付金额减运费
+    reason: 申请原因，必传
+    pictures: 凭证图片URL数组，可选
+
+响应内容
+
+    {
+      "errno": 0,
+      "errmsg": "成功"
+    }
+
+错误码
+
+    501 未登录；401/402 参数错误；
+    750 订单未完成不能申请售后；751 退款金额不正确或已申请售后
+
+#### 2.19.4 取消售后
+
+应用场景
+
+    管理员审核前，用户取消自己的售后申请
+
+接口链接
+
+    POST /wx/aftersale/cancel
+
+请求参数（JSON Body）
+
+    id: 售后记录ID
+
+响应内容
+
+    {
+      "errno": 0,
+      "errmsg": "成功"
+    }
+
+错误码
+
+    501 未登录；401/402 参数错误；750 订单状态不支持；752 当前售后状态不能取消
+
+### 2.20 对象存储服务
+
+对象存储支持本地、阿里云、腾讯云、七牛四种模式（`litemall.storage.active` 配置）。
+上传文件类型与大小按扩展名策略校验，不信任客户端 Content-Type；
+非媒体文件一律作为附件下载，禁止浏览器内联渲染。
+
+#### 2.20.1 文件上传
+
+应用场景
+
+    用户上传图片等文件（如售后凭证、评论图片）
+
+接口链接
+
+    POST /wx/storage/upload
+
+请求参数
+
+    file: multipart/form-data 文件字段，单文件不超过 20MB
+
+响应内容
+
+    {
+      "errno": 0,
+      "data": {
+        "id": 1,
+        "key": "xxxx.png",
+        "name": "原始文件名.png",
+        "type": "image/png",
+        "size": 10240,
+        "url": "http://localhost:8080/wx/storage/fetch/xxxx.png"
+      },
+      "errmsg": "成功"
+    }
+
+错误码
+
+    402 文件为空、类型不支持或大小超限
+
+#### 2.20.2 文件访问
+
+应用场景
+
+    按存储 key 访问文件；图片等媒体类型内联展示，其余类型强制附件下载
+
+接口链接
+
+    GET /wx/storage/fetch/{key}
+
+响应内容
+
+    文件二进制流（Content-Type 按扩展名策略推导）
+
+错误码
+
+    400 key 含路径穿越；404 文件不存在
+
+#### 2.20.3 文件下载
+
+应用场景
+
+    按存储 key 强制附件下载（不区分文件类型）
+
+接口链接
+
+    GET /wx/storage/download/{key}
+
+响应内容
+
+    文件二进制流（Content-Disposition: attachment）
+
+错误码
+
+    400 key 含路径穿越；404 文件不存在
+
+### 2.21 其他服务
 
 ## 3 管理后台API服务
 

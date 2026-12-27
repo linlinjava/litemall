@@ -378,14 +378,31 @@ litemall-core模块是本项目通用的代码：
 * validator
 
   提供两个校验注解，帮助后端验证请求参数。
+
+* security
+
+  安全组件：登录防爆破（LoginGuard）、接口限流令牌桶（RateLimiter）。
+
+* cache
+
+  内存态缓存，例如 IP 黑名单缓存（IpBlacklistManager）。
+
+* task
+
+  内存延时任务调度（TaskService），应用启动时从数据库重建未到期任务。
   
 ### 2.3.1 config
 
 #### 2.3.1.1 CorsConfig
 
-目前开发过程中，CORS配置是允许所有请求。
+CORS 采用白名单机制，默认拒绝所有跨域请求：
 
-真正部署时，开发者需要做一些调整，来保证当前的服务只接受来自所设置域名的请求。
+* `litemall.cors.allowed-origins`：生产环境配置实际前端域名（精确匹配，不反射 Origin）；
+* `litemall.cors.allowed-origin-patterns`：仅供开发环境本地调试（如 `http://localhost:*`），生产禁用通配；
+* `litemall.cors.allow-credentials`：默认关闭，仅在确有必要时开启。
+
+开发配置见 application-core.yml，生产模板见 deploy/litemall/application.yml，
+机制说明见 security.md 第 5.1 节。
 
 #### 2.3.1.2 GlobalExceptionHandler
 
