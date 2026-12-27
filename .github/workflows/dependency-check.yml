@@ -1,0 +1,53 @@
+name: Dependency Security Scan
+
+on:
+  schedule:
+    # 每周一 03:00 UTC（北京时间 11:00）
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-check:
+    name: OWASP dependency-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 扫描工具自身要求 Java 11+，与项目的 Java 8 构建基线相互独立
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      # NVD API Key 可免费申请（https://nvd.nist.gov/developers/request-an-api-key），
+      # 配置到仓库 Secrets 后漏洞数据同步显著提速；未配置时受匿名严格限速，
+      # 首次全量同步可能非常缓慢甚至超时
+      - name: Run dependency vulnerability scan
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          ARGS="-DfailBuildOnCVSS=7 -Dformats=HTML,JSON -Daggregate=true"
+          if [ -n "$NVD_API_KEY" ]; then
+            ARGS="$ARGS -DnvdApiKey=$NVD_API_KEY"
+          else
+            ARGS="$ARGS -DnvdApiDelay=6000"
+            echo "::warning::未配置 NVD_API_KEY，匿名限速同步缓慢，建议申请免费 Key 并配置到仓库 Secrets。"
+          fi
+          mvn --batch-mode --no-transfer-progress \
+            org.owasp:dependency-check-maven:13.0.0:check $ARGS
+
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: "**/target/dependency-check-report.*"
+          if-no-files-found: ignore
+          retention-days: 14

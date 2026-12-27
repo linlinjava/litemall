@@ -1,69 +1,85 @@
-name: Actions
+name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# 同一分支/PR 的旧运行自动取消，避免冗余构建堆积
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  # Building and testing Java with Maven
-  # https://docs.github.com/en/actions/guides/building-and-testing-java-with-maven
-  Litemall-all:
+  # 后端：与生产基线一致的 Java 8 单版本构建，
+  # 全反应堆编译并执行自动化测试（单元测试 + H2 集成测试）
+  backend:
+    name: Backend (Java 8)
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java-version:
-        - 8
-        - 8.0.192
-        - 11
-        - 11.0.3
+    timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up JDK ${{ matrix.java-version }}
-      uses: actions/setup-java@v2
-      with:
-        java-version: ${{ matrix.java-version }}
-        distribution: zulu
-    - name: Cache Maven packages
-      uses: actions/cache@v2
-      with:
-        path: ~/.m2
-        key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ runner.os }}-m2
-    - name: Build with Maven
-      run: mvn --batch-mode --update-snapshots verify
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  # Building and testing Node.js
-  # https://docs.github.com/en/actions/guides/building-and-testing-nodejs
-  Litemall-admin:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version:
-        - 10.x
-        - 12.x
-        - 14.x
-        # - 15.x
-    steps:
-    - uses: actions/checkout@v2
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v1
-      with:
-        node-version: ${{ matrix.node-version }}
-    - run: npm --prefix litemall-admin install
-    - run: npm --prefix litemall-admin run test
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 8
+          cache: maven
 
-  Litemall-vue:
+      # 依赖真实外部服务的 7 个遗留测试已由 surefire 排除，CI 无需任何外部凭据
+      - name: Build and test
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: "**/target/surefire-reports/*.xml"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # 前端：管理后台与轻商城 H5 的生产构建验证
+  # （仓库暂无单元测试脚本，以构建成功作为质量门禁）
+  frontend:
+    name: Frontend (${{ matrix.project }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
+      fail-fast: false
       matrix:
-        node-version:
-        - 10.x
-        - 12.x
-        - 14.x
-        # - 15.x
+        project: [litemall-admin, litemall-vue]
+    env:
+      # webpack 4 的哈希算法依赖 OpenSSL 旧版提供器，Node 17+ 必须开启
+      NODE_OPTIONS: --openssl-legacy-provider
     steps:
-    - uses: actions/checkout@v2
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v1
-      with:
-        node-version: ${{ matrix.node-version }}
-    - run: npm --prefix litemall-vue install
-    - run: npm --prefix litemall-vue run test
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 仓库未提交 package-lock.json，按 package.json 指纹缓存 npm 下载缓存
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ matrix.project }}-${{ hashFiles(format('{0}/package.json', matrix.project)) }}
+          restore-keys: |
+            ${{ runner.os }}-npm-${{ matrix.project }}-
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: ${{ matrix.project }}
+
+      - name: Production build
+        run: npm run build:prod
+        working-directory: ${{ matrix.project }}

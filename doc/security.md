@@ -327,6 +327,8 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 
 > 升级原则：保持 Boot 2.x 与 Java 8 兼容线，不做跨大版本迁移；版本覆盖集中在根 `pom.xml` 属性，便于审计与后续跟进。
 
+**持续跟踪**：CI 内置 OWASP dependency-check 定时漏洞扫描（`.github/workflows/dependency-check.yml`，每周一 + 手动触发），聚合扫描全部 Maven 依赖，CVSS≥7 即失败并产出 HTML/JSON 报告；建议配置 `NVD_API_KEY` Secret 加速漏洞数据同步。
+
 ---
 
 ## 10. 安全测试

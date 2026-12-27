@@ -1354,9 +1354,16 @@ litemall-admin编译得到的前端文件在第一次加载时相当耗时，这
 
 当前项目存在docker部署文件夹，这个是上述1.5.1节部署腾讯云服务器所采取的一些脚本。
 
-#### 1.7.2.3 .gitlab-ci.yml部署
+#### 1.7.2.3 GitHub Actions 持续集成
 
-目前不支持
+仓库 `.github/workflows/` 下提供两个工作流：
+
+* **main.yml（CI）**：push 到 master、Pull Request 与手动触发。
+  * 后端：Temurin JDK 8（与生产基线一致），`mvn clean verify` 全反应堆构建并执行全部自动化测试（单元测试 + H2 内存库集成测试，无需任何外部环境），测试报告随构建上传为工件；
+  * 前端：Node 22 矩阵（litemall-admin / litemall-vue）执行 `npm run build:prod` 生产构建作为质量门禁，预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4。
+* **dependency-check.yml（依赖安全扫描）**：每周一凌晨定时 + 手动触发，OWASP dependency-check 聚合扫描全部模块的 Maven 依赖，CVSS≥7 的漏洞使构建失败，上传 HTML/JSON 报告；建议配置仓库 Secret `NVD_API_KEY`（可免费申请）加速漏洞数据同步。
+
+注意：GitHub Actions 仅在 GitHub 仓库上运行；若代码仅托管于 Gitee，需建立 GitHub 镜像或改用 Gitee 自有 CI 服务。
 
 ### 1.7.3 项目代码风格
 
