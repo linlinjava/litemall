@@ -87,7 +87,9 @@ docker-compose配置脚本，运行docker-compose命令会
     
 * bin/deploy.sh
 
-在远程服务器运行可以自动部署服务
+在远程服务器运行可以自动部署服务。应用已启用优雅停机，`docker-compose.yml` 为 litemall
+服务设置 `stop_grace_period: 120s`：`docker-compose down/stop` 发出 SIGTERM 后等待在途请求
+与异步任务收尾再退出，避免默认 10 秒强杀切断下单/支付回调。请勿对该容器使用 `docker kill`。
 
 * bin/reset.sh
 

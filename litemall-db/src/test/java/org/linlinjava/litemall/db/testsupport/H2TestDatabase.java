@@ -47,10 +47,18 @@ public final class H2TestDatabase {
     }
 
     /**
-     * 加载（或重置）测试数据库。可重复调用，每次调用后数据恢复为种子状态。
+     * 加载（或重置）共享内存测试数据库。可重复调用，每次调用后数据恢复为种子状态。
      */
     public static synchronized void initialize() {
-        try (Connection conn = DriverManager.getConnection(JDBC_URL, "sa", "")) {
+        initialize(JDBC_URL);
+    }
+
+    /**
+     * 在指定 JDBC URL 的 H2 库上加载真实 schema 与种子数据。
+     * 供需要独立库实例的场景使用（如文件库冒烟验证），转换规则与共享内存库完全一致。
+     */
+    public static synchronized void initialize(String jdbcUrl) {
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, "sa", "")) {
             for (String script : new String[]{"/sql/litemall_table.sql", "/sql/litemall_data.sql"}) {
                 String sql = readScript(script);
                 try (Reader reader = new StringReader(convert(sql))) {
