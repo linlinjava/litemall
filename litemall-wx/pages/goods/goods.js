@@ -194,6 +194,7 @@ Page({
           });
         }
 
+        that.disableInvalidSpec();
         WxParse.wxParse('goodsDetail', 'html', res.data.info.detail, that);
         //获取推荐商品
         that.getGoodsRelated();
@@ -247,26 +248,23 @@ Page({
 
   // 规格选择
   clickSkuValue: function(event) {
-    let that = this;
     let specName = event.currentTarget.dataset.name;
     let specValueId = event.currentTarget.dataset.valueId;
-
-    //判断是否可以点击
 
     //TODO 性能优化，可在wx:for中添加index，可以直接获取点击的属性名和属性值，不用循环
     let _specificationList = this.data.specificationList;
     for (let i = 0; i < _specificationList.length; i++) {
       if (_specificationList[i].name === specName) {
         for (let j = 0; j < _specificationList[i].valueList.length; j++) {
-          if (_specificationList[i].valueList[j].id == specValueId) {
-            //如果已经选中，则反选
-            if (_specificationList[i].valueList[j].checked) {
-              _specificationList[i].valueList[j].checked = false;
-            } else {
-              _specificationList[i].valueList[j].checked = true;
+          let value = _specificationList[i].valueList[j];
+          if (value.id == specValueId) {
+            if (value.disable) {
+              return;
             }
+            //如果已经选中，则反选
+            value.checked = !value.checked;
           } else {
-            _specificationList[i].valueList[j].checked = false;
+            value.checked = false;
           }
         }
       }
@@ -276,8 +274,41 @@ Page({
     });
     //重新计算spec改变后的信息
     this.changeSpecInfo();
-
     //重新计算哪些值不可以点击
+    this.disableInvalidSpec();
+  },
+
+  // 根据已选规格与货品库存，标记不可选的规格值
+  disableInvalidSpec: function() {
+    let specificationList = this.data.specificationList;
+    let productList = this.data.productList;
+    if (!specificationList.length || !productList.length) {
+      return;
+    }
+    let selected = this.getCheckedSpecValue().map(function(v) {
+      return v.valueText;
+    });
+    specificationList.forEach(function(spec, i) {
+      spec.valueList.forEach(function(item) {
+        let candidate = selected.slice();
+        candidate[i] = item.value;
+        let available = productList.some(function(product) {
+          let specs = product.specifications || [];
+          if (specs.length !== candidate.length) {
+            return false;
+          }
+          for (let k = 0; k < candidate.length; k++) {
+            // 未选维度视为通配，已选维度必须完全一致
+            if (candidate[k] && specs[k] !== candidate[k]) {
+              return false;
+            }
+          }
+          return product.number === undefined || product.number > 0;
+        });
+        item.disable = !available;
+      });
+    });
+    this.setData({ specificationList: specificationList });
   },
 
   //获取选中的团购信息
@@ -622,6 +653,13 @@ Page({
     });
   },
   addNumber: function() {
+    if (this.isCheckedAllSpec()) {
+      let checkedProduct = (this.getCheckedProductItem(this.getCheckedSpecKey()) || [])[0];
+      if (checkedProduct && this.data.number >= checkedProduct.number) {
+        util.showErrorToast('库存不足');
+        return;
+      }
+    }
     this.setData({
       number: this.data.number + 1
     });

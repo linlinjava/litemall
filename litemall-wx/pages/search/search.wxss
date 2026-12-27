@@ -316,3 +316,10 @@ page {
   text-align: center;
   color: #999;
 }
+
+.load-more-tips {
+  padding: 20rpx 0 40rpx;
+  font-size: 26rpx;
+  text-align: center;
+  color: #999;
+}

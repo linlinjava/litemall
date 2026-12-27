@@ -1,5 +1,6 @@
 var util = require('../../../utils/util.js');
 var api = require('../../../config/api.js');
+var upload = require('../../../utils/upload.js');
 
 Page({
   data: {
@@ -56,47 +57,15 @@ Page({
   afterRead(event) {
     const { file } = event.detail
     let that = this
-    wx.uploadFile({
-      url: api.StorageUpload,
-      filePath: file.path,
-      name: 'file',
-      success: function (res) {
-        var _res;
-        try {
-          _res = JSON.parse(res.data);
-        } catch (e) {
-          wx.showModal({
-            title: '错误',
-            content: '上传失败',
-            showCancel: false
-          });
-          return;
-        }
-        if (_res.errno === 0) {
-          var url = _res.data.url;
-          const pictures = that.data.aftersale.pictures.concat(url);
-          const { fileList = [] } = that.data;
-          fileList.push({ ...file, url: url });
-          that.setData({
-            fileList: fileList,
-            'aftersale.pictures': pictures
-          });
-        } else {
-          wx.showModal({
-            title: '错误',
-            content: _res.errmsg || '上传失败',
-            showCancel: false
-          });
-        }
-      },
-      fail: function (e) {
-        wx.showModal({
-          title: '错误',
-          content: '上传失败',
-          showCancel: false
-        })
-      },
-    })
+    upload.uploadImage(file.path, function(url) {
+      const pictures = that.data.aftersale.pictures.concat(url);
+      const { fileList = [] } = that.data;
+      fileList.push({ ...file, url: url });
+      that.setData({
+        fileList: fileList,
+        'aftersale.pictures': pictures
+      });
+    });
   },
   previewImage: function (e) {
     wx.previewImage({

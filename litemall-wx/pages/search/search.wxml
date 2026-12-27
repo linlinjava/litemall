@@ -58,6 +58,8 @@
         </navigator>
       </view>
     </view>
+    <view class="load-more-tips" wx:if="{{loadingMore}}">正在加载...</view>
+    <view class="load-more-tips" wx:elif="{{!hasMore}}">没有更多了</view>
   </view>
 
   <view class="search-result-empty" wx:if="{{!goodsList.length && searchStatus}}">

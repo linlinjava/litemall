@@ -90,9 +90,7 @@ Page({
 
   postComment() {
     if (!app.globalData.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
+      util.navigateToLogin();
     } else {
       wx.navigateTo({
         url: '/pages/topicCommentPost/topicCommentPost?valueId=' + this.data.id + '&type=1',

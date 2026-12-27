@@ -1,5 +1,6 @@
 var util = require('../../utils/util.js');
 var api = require('../../config/api.js');
+var pay = require('../../utils/pay.js');
 
 var app = getApp();
 
@@ -156,42 +157,31 @@ Page({
           });
           return;
         }
-        util.request(api.OrderPrepay, {
-          orderId: orderId
-        }, 'POST').then(function(res) {
-          if (res.errno === 0) {
-            const payParam = res.data;
-            wx.requestPayment({
-              'timeStamp': payParam.timeStamp,
-              'nonceStr': payParam.nonceStr,
-              'package': payParam.packageValue,
-              'signType': payParam.signType,
-              'paySign': payParam.paySign,
-              'success': function(res) {
-                if (grouponLinkId) {
-                  setTimeout(() => {
-                    wx.redirectTo({
-                      url: '/pages/groupon/grouponDetail/grouponDetail?id=' + grouponLinkId
-                    })
-                  }, 1000);
-                } else {
-                  wx.redirectTo({
-                    url: '/pages/payResult/payResult?status=1&orderId=' + orderId
-                  });
-                }
-              },
-              'fail': function(res) {
-                if (res.errMsg && res.errMsg.indexOf('cancel') !== -1) {
-                  util.showErrorToast('已取消支付');
-                  that.setData({ submitting: false });
-                  return;
-                }
+        pay.payOrder(orderId, {
+          onSuccess: function() {
+            if (grouponLinkId) {
+              setTimeout(() => {
                 wx.redirectTo({
-                  url: '/pages/payResult/payResult?status=0&orderId=' + orderId
-                });
-              }
+                  url: '/pages/groupon/grouponDetail/grouponDetail?id=' + grouponLinkId
+                })
+              }, 1000);
+            } else {
+              wx.redirectTo({
+                url: '/pages/payResult/payResult?status=1&orderId=' + orderId
+              });
+            }
+          },
+          onFail: function(res) {
+            if (pay.isCancel(res)) {
+              util.showErrorToast('已取消支付');
+              that.setData({ submitting: false });
+              return;
+            }
+            wx.redirectTo({
+              url: '/pages/payResult/payResult?status=0&orderId=' + orderId
             });
-          } else {
+          },
+          onPrepayFail: function() {
             wx.redirectTo({
               url: '/pages/payResult/payResult?status=0&orderId=' + orderId
             });

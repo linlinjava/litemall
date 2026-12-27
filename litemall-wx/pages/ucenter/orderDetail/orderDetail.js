@@ -1,5 +1,6 @@
 var util = require('../../../utils/util.js');
 var api = require('../../../config/api.js');
+var pay = require('../../../utils/pay.js');
 
 Page({
   data: {
@@ -50,30 +51,14 @@ Page({
   },
   // “去付款”按钮点击效果
   payOrder: function() {
-    let that = this;
-    util.request(api.OrderPrepay, {
-      orderId: that.data.orderId
-    }, 'POST').then(function(res) {
-      if (res.errno === 0) {
-        const payParam = res.data;
-        wx.requestPayment({
-          'timeStamp': payParam.timeStamp,
-          'nonceStr': payParam.nonceStr,
-          'package': payParam.packageValue,
-          'signType': payParam.signType,
-          'paySign': payParam.paySign,
-          'success': function(res) {
-            util.redirect('/pages/ucenter/order/order');
-          },
-          'fail': function(res) {
-            util.showErrorToast('支付失败');
-          },
-          'complete': function(res) {
-          }
-        });
+    pay.payOrder(this.data.orderId, {
+      onSuccess: function() {
+        util.redirect('/pages/ucenter/order/order');
+      },
+      onFail: function(res) {
+        util.showErrorToast(pay.isCancel(res) ? '已取消支付' : '支付失败');
       }
     });
-
   },
   // “取消订单”点击效果
   cancelOrder: function() {

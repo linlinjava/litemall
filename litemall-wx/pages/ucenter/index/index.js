@@ -54,114 +54,39 @@ Page({
     // 页面关闭
   },
   goLogin() {
-    if (!this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    }
+    util.navigateToLogin();
   },
   goOrder() {
-    if (this.data.hasLogin) {
-      try {
-        wx.setStorageSync('tab', 0);
-      } catch (e) {
-
-      }
-      wx.navigateTo({
-        url: "/pages/ucenter/order/order"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    }
+    try {
+      wx.setStorageSync('tab', 0);
+    } catch (e) {}
+    util.navigateWithAuth('/pages/ucenter/order/order');
   },
   goOrderIndex(e) {
-    if (this.data.hasLogin) {
-      let tab = e.currentTarget.dataset.index
-      let route = e.currentTarget.dataset.route
-      try {
-        wx.setStorageSync('tab', tab);
-      } catch (e) {
-
-      }
-      wx.navigateTo({
-        url: route,
-        success: function(res) {},
-        fail: function(res) {},
-        complete: function(res) {},
-      })
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    let tab = e.currentTarget.dataset.index
+    let route = e.currentTarget.dataset.route
+    try {
+      wx.setStorageSync('tab', tab);
+    } catch (e) {}
+    util.navigateWithAuth(route);
   },
   goCoupon() {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/ucenter/couponList/couponList"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/ucenter/couponList/couponList');
   },
   goGroupon() {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/groupon/myGroupon/myGroupon"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/groupon/myGroupon/myGroupon');
   },
   goCollect() {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/ucenter/collect/collect"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/ucenter/collect/collect');
   },
   goFeedback(e) {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/ucenter/feedback/feedback"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/ucenter/feedback/feedback');
   },
   goFootprint() {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/ucenter/footprint/footprint"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/ucenter/footprint/footprint');
   },
   goAddress() {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/ucenter/address/address"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/ucenter/address/address');
   },
   bindPhoneNumber: function(e) {
     if (e.detail.errMsg !== "getPhoneNumber:ok") {
@@ -192,15 +117,7 @@ Page({
     });
   },
   goAfterSale: function() {
-    if (this.data.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/ucenter/aftersaleList/aftersaleList"
-      });
-    } else {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
-    };
+    util.navigateWithAuth('/pages/ucenter/aftersaleList/aftersaleList');
   },
   aboutUs: function() {
     wx.navigateTo({

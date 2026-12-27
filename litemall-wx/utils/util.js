@@ -123,6 +123,15 @@ function finishPullDownRefresh(promises) {
   });
 }
 
+function navigateWithAuth(url) {
+  var app = getApp();
+  if (app && app.globalData && app.globalData.hasLogin) {
+    wx.navigateTo({ url: url });
+  } else {
+    navigateToLogin();
+  }
+}
+
 function showErrorToast(msg) {
   wx.showToast({
     title: msg,
@@ -137,5 +146,6 @@ module.exports = {
   showErrorToast,
   clearLoginState,
   navigateToLogin,
-  finishPullDownRefresh
+  finishPullDownRefresh,
+  navigateWithAuth
 }

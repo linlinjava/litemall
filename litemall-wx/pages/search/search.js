@@ -4,7 +4,7 @@ var api = require('../../config/api.js');
 var app = getApp()
 Page({
   data: {
-    keywrod: '',
+    keyword: '',
     searchStatus: false,
     goodsList: [],
     helpKeyword: [],
@@ -18,7 +18,9 @@ Page({
     hotKeyword: [],
     page: 1,
     limit: 20,
-    categoryId: 0
+    categoryId: 0,
+    hasMore: true,
+    loadingMore: false
   },
   //事件处理函数
   closeSearch: function() {
@@ -54,15 +56,27 @@ Page({
       searchStatus: false
     });
 
+    if (this.helpTimer) {
+      clearTimeout(this.helpTimer);
+    }
     if (e.detail.value) {
-      this.getHelpKeyword();
+      this.helpTimer = setTimeout(() => {
+        this.getHelpKeyword();
+      }, 300);
+    } else {
+      this.setData({ helpKeyword: [] });
     }
   },
   getHelpKeyword: function() {
     let that = this;
+    let seq = (this.helpSeq || 0) + 1;
+    this.helpSeq = seq;
     util.request(api.SearchHelper, {
       keyword: that.data.keyword
     }).then(function(res) {
+      if (seq !== that.helpSeq) {
+        return;
+      }
       if (res.errno === 0) {
         that.setData({
           helpKeyword: res.data
@@ -89,8 +103,13 @@ Page({
       .then(function(res) {
       });
   },
-  getGoodsList: function() {
+  getGoodsList: function(append) {
     let that = this;
+    let seq = (this.goodsSeq || 0) + 1;
+    this.goodsSeq = seq;
+    if (append) {
+      this.setData({ loadingMore: true });
+    }
     util.request(api.GoodsList, {
       keyword: that.data.keyword,
       page: that.data.page,
@@ -99,13 +118,21 @@ Page({
       order: that.data.currentSortOrder,
       categoryId: that.data.categoryId
     }).then(function(res) {
+      if (seq !== that.goodsSeq) {
+        return;
+      }
       if (res.errno === 0) {
+        let list = res.data.list || [];
         that.setData({
           searchStatus: true,
           categoryFilter: false,
-          goodsList: res.data.list,
-          filterCategory: res.data.filterCategoryList
+          goodsList: append ? that.data.goodsList.concat(list) : list,
+          filterCategory: res.data.filterCategoryList,
+          hasMore: list.length >= that.data.limit,
+          loadingMore: false
         });
+      } else {
+        that.setData({ loadingMore: false });
       }
 
       //重新获取关键词
@@ -125,6 +152,7 @@ Page({
       keyword: keyword,
       page: 1,
       categoryId: 0,
+      hasMore: true,
       goodsList: []
     });
 
@@ -150,7 +178,10 @@ Page({
           currentSortType: 'price',
           currentSort: 'retail_price',
           currentSortOrder: tmpSortOrder,
-          categoryFilter: false
+          categoryFilter: false,
+          page: 1,
+          hasMore: true,
+          goodsList: []
         });
 
         this.getGoodsList();
@@ -163,6 +194,9 @@ Page({
           currentSortOrder: 'desc',
           categoryFilter: false,
           categoryId: 0,
+          page: 1,
+          hasMore: true,
+          goodsList: []
         });
         this.getGoodsList();
     }
@@ -179,16 +213,32 @@ Page({
         filterCategory[key].selected = false;
       }
     }
+    if (!currentCategory) {
+      return;
+    }
     this.setData({
       filterCategory: filterCategory,
       categoryFilter: false,
       categoryId: currentCategory.id,
       page: 1,
+      hasMore: true,
       goodsList: []
     });
     this.getGoodsList();
   },
   onKeywordConfirm(event) {
     this.getSearchResult(event.detail.value);
+  },
+  onReachBottom: function() {
+    if (!this.data.searchStatus || !this.data.hasMore || this.data.loadingMore) {
+      return;
+    }
+    this.setData({ page: this.data.page + 1 });
+    this.getGoodsList(true);
+  },
+  onUnload: function() {
+    if (this.helpTimer) {
+      clearTimeout(this.helpTimer);
+    }
   }
 })

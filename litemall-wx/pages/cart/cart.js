@@ -44,12 +44,13 @@ Page({
     // 页面隐藏
   },
   onUnload: function() {
-    // 页面关闭
+    if (this.numberTimers) {
+      Object.keys(this.numberTimers).forEach(key => clearTimeout(this.numberTimers[key]));
+      this.numberTimers = {};
+    }
   },
   goLogin() {
-    wx.navigateTo({
-      url: "/pages/auth/login/login"
-    });
+    util.navigateToLogin();
   },
   getCartList: function() {
     let that = this;
@@ -74,12 +75,6 @@ Page({
       } else {
         return false;
       }
-    });
-  },
-  doCheckedAll: function() {
-    let checkedAll = this.isCheckedAll()
-    this.setData({
-      checkedAllStatus: this.isCheckedAll()
     });
   },
   checkedItem: function(event) {
@@ -191,42 +186,66 @@ Page({
     }
 
   },
-  updateCart: function(productId, goodsId, number, id) {
+  updateCart: function(itemIndex, productId, goodsId, number, id, prevNumber) {
     let that = this;
-
     util.request(api.CartUpdate, {
       productId: productId,
       goodsId: goodsId,
       number: number,
       id: id
     }, 'POST').then(function(res) {
-      that.setData({
-        checkedAllStatus: that.isCheckedAll()
-      });
+      if (res.errno === 0) {
+        // 服务端只返回 ok，重新拉取以同步总价与件数
+        that.getCartList();
+      } else {
+        // 库存不足等校验失败时回滚本地数量
+        if (that.data.cartGoods[itemIndex]) {
+          that.setData({
+            ['cartGoods[' + itemIndex + '].number']: prevNumber
+          });
+        }
+        util.showErrorToast(res.errmsg);
+        that.getCartList();
+      }
     });
-
+  },
+  changeNumber: function(event, delta) {
+    let itemIndex = Number(event.target.dataset.itemIndex);
+    let cartItem = this.data.cartGoods[itemIndex];
+    if (!cartItem) {
+      return;
+    }
+    let number = cartItem.number + delta;
+    if (number < 1) {
+      number = 1;
+    } else if (number > 999) {
+      util.showErrorToast('单次最多购买999件');
+      return;
+    }
+    if (number === cartItem.number) {
+      return;
+    }
+    let prevNumber = cartItem.number;
+    this.setData({
+      ['cartGoods[' + itemIndex + '].number']: number
+    });
+    // 同一商品 300ms 防抖，避免连点产生并发请求
+    if (!this.numberTimers) {
+      this.numberTimers = {};
+    }
+    if (this.numberTimers[itemIndex]) {
+      clearTimeout(this.numberTimers[itemIndex]);
+    }
+    this.numberTimers[itemIndex] = setTimeout(() => {
+      delete this.numberTimers[itemIndex];
+      this.updateCart(itemIndex, cartItem.productId, cartItem.goodsId, number, cartItem.id, prevNumber);
+    }, 300);
   },
   cutNumber: function(event) {
-
-    let itemIndex = event.target.dataset.itemIndex;
-    let cartItem = this.data.cartGoods[itemIndex];
-    let number = (cartItem.number - 1 > 1) ? cartItem.number - 1 : 1;
-    cartItem.number = number;
-    this.setData({
-      cartGoods: this.data.cartGoods
-    });
-    this.updateCart(cartItem.productId, cartItem.goodsId, number, cartItem.id);
+    this.changeNumber(event, -1);
   },
   addNumber: function(event) {
-    let itemIndex = event.target.dataset.itemIndex;
-    let cartItem = this.data.cartGoods[itemIndex];
-    let number = cartItem.number + 1;
-    cartItem.number = number;
-    this.setData({
-      cartGoods: this.data.cartGoods
-    });
-    this.updateCart(cartItem.productId, cartItem.goodsId, number, cartItem.id);
-
+    this.changeNumber(event, 1);
   },
   checkoutOrder: function() {
     //获取已选择的商品

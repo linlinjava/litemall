@@ -103,9 +103,7 @@ Page({
   },
   getCoupon(e) {
     if (!app.globalData.hasLogin) {
-      wx.navigateTo({
-        url: "/pages/auth/login/login"
-      });
+      util.navigateToLogin();
       return;
     }
 
