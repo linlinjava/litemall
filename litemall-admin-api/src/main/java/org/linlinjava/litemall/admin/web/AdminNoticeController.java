@@ -6,6 +6,7 @@ import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.apache.shiro.subject.Subject;
 import org.linlinjava.litemall.admin.annotation.RequiresPermissionsDesc;
+import org.linlinjava.litemall.core.util.HtmlSanitizer;
 import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
@@ -74,6 +75,8 @@ public class AdminNoticeController {
             return error;
         }
         // 1. 添加通知记录
+        // 通知正文将在管理端以富文本渲染，持久化前统一按白名单净化，防止存储型 XSS
+        notice.setContent(HtmlSanitizer.sanitizeNoticeContent(notice.getContent()));
         notice.setAdminId(getAdminId());
         noticeService.add(notice);
         // 2. 添加管理员通知记录
@@ -117,6 +120,8 @@ public class AdminNoticeController {
             return ResponseUtil.fail(NOTICE_UPDATE_NOT_ALLOWED, "通知已被阅读，不能重新编辑");
         }
         // 1. 更新通知记录
+        // 通知正文将在管理端以富文本渲染，持久化前统一按白名单净化，防止存储型 XSS
+        notice.setContent(HtmlSanitizer.sanitizeNoticeContent(notice.getContent()));
         notice.setAdminId(getAdminId());
         noticeService.updateById(notice);
         // 2. 更新管理员通知记录

@@ -52,6 +52,13 @@ public final class HtmlSanitizer {
         return sanitizeRichText(dirty);
     }
 
+    /**
+     * 净化系统通知正文富文本，返回仅包含安全标签与属性的 HTML。
+     */
+    public static String sanitizeNoticeContent(String dirty) {
+        return sanitizeRichText(dirty);
+    }
+
     private static String sanitizeRichText(String dirty) {
         if (dirty == null) {
             return null;
