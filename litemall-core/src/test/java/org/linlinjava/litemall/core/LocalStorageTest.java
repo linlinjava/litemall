@@ -11,10 +11,16 @@ import org.springframework.util.StreamUtils;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 本地对象存储：写入、读取、URL 生成与删除的完整闭环。
@@ -48,5 +54,38 @@ public class LocalStorageTest {
 
         localStorage.delete("litemall-test.png");
         assertNull(localStorage.loadAsResource("litemall-test.png"), "删除后不应再读取到");
+    }
+
+    /**
+     * 路径穿越防护：构造 ../ 穿越键与根目录外绝对路径，
+     * 均不得读取、写入或删除存储根目录之外的文件。
+     */
+    @Test
+    public void pathTraversalKeysAreRejected() throws IOException {
+        // 在存储根目录（target/test-storage）之外放置哨兵文件
+        Path victim = Paths.get("target", "test-storage-victim.txt").toAbsolutePath().normalize();
+        Files.createDirectories(victim.getParent());
+        Files.write(victim, "sentinel".getBytes(StandardCharsets.UTF_8));
+        try {
+            String traversalKey = "../" + victim.getFileName();
+
+            assertNull(localStorage.loadAsResource(traversalKey), "穿越键不应读取到根目录外文件");
+            assertNull(localStorage.loadAsResource("a/../../" + victim.getFileName()),
+                    "多级穿越键同样应被拒绝");
+            assertThrows(IllegalArgumentException.class, () -> localStorage.load(traversalKey),
+                    "load 对穿越键应显式拒绝");
+
+            localStorage.delete(traversalKey);
+            assertTrue(Files.exists(victim), "穿越键不得删除根目录外文件");
+
+            assertThrows(IllegalArgumentException.class, () -> localStorage.store(
+                            new ByteArrayInputStream(new byte[]{1}), 1, "image/png", traversalKey),
+                    "穿越键不得向根目录外写入");
+
+            assertNull(localStorage.loadAsResource(victim.toString()),
+                    "根目录外绝对路径应被拒绝");
+        } finally {
+            Files.deleteIfExists(victim);
+        }
     }
 }
