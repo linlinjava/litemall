@@ -36,6 +36,7 @@
   - `SameSite=Lax`：阻止跨站请求携带会话凭据（CSRF 纵深防御）；
   - `Secure` 按部署形态配置：`litemall.admin.cookie-secure`，默认 `false`（本地 HTTP 开发），**生产 HTTPS 部署必须置 `true`**（生产配置模板已默认开启）。
 - 会话超时配置化：`litemall.admin.session-timeout-minutes`，默认 360 分钟，可按运营要求收紧。
+- **登录会话轮换（防会话固定）**：Shiro 默认沿用登录前已存在的会话ID，若该ID经 Cookie 通道被攻击者预设，登录成功后攻击者即持有已认证会话。登录成功时检测到会话ID被沿用，即把认证状态与全部会话属性迁移到全新会话、停用旧会话，并同步更新会话 Cookie；登录令牌（`X-Litemall-Admin-Token`）返回新会话ID。
 
 ### 1.3 登录防爆破（LoginGuard / 管理端等效防护）
 
@@ -96,6 +97,18 @@
 ### 2.4 售后退款以服务端数据为准
 
 售后退款请求体**仅接受售后单 ID**；退款类型（是否退货回库）与退款金额一律从数据库中的售后单读取，客户端无法通过篡改请求体控制回库行为或退款金额（详见 [6.6](#66-售后退款)）。
+
+### 2.5 安全审计日志
+
+高危操作经 `LogHelper` 写入 `litemall_log`（操作人、可信 IP、动作、成败、结果），供事后追溯：
+
+| 类别 | 覆盖操作 |
+|---|---|
+| 认证（安全日志） | 登录成功/失败（含限流与锁定拒绝）、退出 |
+| 授权体系（安全日志） | 管理员增删改与密码重置、**角色增删改、授权分配**；对超级权限角色的变更尝试被拒绝时同样记失败审计 |
+| 交易（订单日志） | 订单发货、退款、删除、售后退款 |
+
+角色与授权变更是提权风险最高的操作，审计记录角色标识与授权规模；日志表 `result` 列长 127 字符，审计内容保持精简。
 
 ---
 
@@ -184,6 +197,9 @@
 | `X-Content-Type-Options` | `nosniff` | 禁止 MIME 嗅探，防上传内容被当作脚本执行 |
 | `X-Frame-Options` | `DENY` | 禁止 iframe 嵌套，防点击劫持 |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | 跨站跳转不泄露完整 URL（可能含令牌/单号） |
+| `Strict-Transport-Security` | `max-age=31536000` | HSTS：浏览器一年内强制 HTTPS 访问，防 SSL 剥离/降级攻击 |
+
+HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`），或 TCP 直连地址在可信代理列表内时采信 `X-Forwarded-Proto: https`（取最左一跳）。HTTP 响应不附加（规范禁止）；不可信来源伪造的协议头不会触发 HSTS。不加 `includeSubDomains`，避免影响同域其他子站点。
 
 ---
 
@@ -324,7 +340,9 @@
 | `KaptchaCodeManagerTest` / `AdminAuthControllerKaptchaTest` | 图形验证码一次性消费、过期拒绝、常量时间比较、失败阈值触发 |
 | `IpUtilTest` | 可信代理 XFF 最右回溯、CIDR 边界、伪造头忽略 |
 | `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
-| `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type |
+| `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type、HSTS 仅 HTTPS 语境（直连 TLS/可信代理）、伪造协议头忽略 |
+| `AdminAuthControllerSessionTest` | 登录会话轮换：新ID签发、旧会话停用、认证状态与属性迁移、旧ID不再认证、Cookie 同步 |
+| `AdminRoleControllerTest` | 角色增删改与授权分配审计留痕、超级权限变更拒绝并记失败审计 |
 | `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |
 | `RateLimiterTest` / `RateLimitFilterTest` | 令牌桶突发/补充/并发原子扣减、双层限速阈值、429 与 Retry-After、预检与豁免路径、伪造 XFF 不绕过 |
 | `CharUtilTest` / `BCryptHashTest` / `BCryptTest` / `BcryptTest` | SecureRandom 字符集与随机性、BCrypt 盐格式 fail-fast、已知向量、加盐校验 |

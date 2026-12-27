@@ -367,7 +367,6 @@ flush privilege
    打开浏览器，输入
     ```
     http://localhost:8080/wx/index/index
-    http://localhost:8080/admin/index/index
     ```
     如果出现JSON数据，则litemall-all模块运行正常。
     
@@ -957,7 +956,7 @@ sudo mysql_secure_installation
 4. 测试是否部署成功(xxx.xxx.xxx.xxx是云服务器IP）：
     ```
     http://xxx.xxx.xxx.xxx:8080/wx/index/index
-    http://xxx.xxx.xxx.xxx:8080/admin/index/index
+    http://xxx.xxx.xxx.xxx:8080/admin/auth/kaptcha
     http://xxx.xxx.xxx.xxx:8080/#/login
     ```
 
@@ -1147,8 +1146,7 @@ server {
 打开浏览器，输入以下地址：
 ```
 https://www.example.com/wx/index/index
-https://www.example.com/admin/index/index
-https://www.example.com/admin/index/index
+https://www.example.com/admin/auth/kaptcha
 ```
 
 此时，看到后端数据说明反向代理配置成功。

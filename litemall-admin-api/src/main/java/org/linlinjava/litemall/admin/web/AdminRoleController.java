@@ -7,6 +7,7 @@ import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.apache.shiro.subject.Subject;
 import org.linlinjava.litemall.admin.annotation.RequiresPermissionsDesc;
+import org.linlinjava.litemall.admin.service.LogHelper;
 import org.linlinjava.litemall.admin.util.AdminResponseCode;
 import org.linlinjava.litemall.admin.util.Permission;
 import org.linlinjava.litemall.admin.util.PermissionUtil;
@@ -45,6 +46,8 @@ public class AdminRoleController {
     private LitemallPermissionService permissionService;
     @Autowired
     private LitemallAdminService adminService;
+    @Autowired
+    private LogHelper logHelper;
 
     @RequiresPermissions("admin:role:list")
     @RequiresPermissionsDesc(menu = {"系统管理", "角色管理"}, button = "角色查询")
@@ -106,6 +109,8 @@ public class AdminRoleController {
 
         roleService.add(role);
 
+        // 角色属授权体系，增删改与授权分配均记安全审计日志
+        logHelper.logAuthSucceed("添加角色", role.getName());
         return ResponseUtil.ok(role);
     }
 
@@ -119,6 +124,7 @@ public class AdminRoleController {
         }
 
         roleService.updateById(role);
+        logHelper.logAuthSucceed("编辑角色", role.getName());
         return ResponseUtil.ok();
     }
 
@@ -142,7 +148,9 @@ public class AdminRoleController {
             }
         }
 
+        LitemallRole existing = roleService.findById(id);
         roleService.deleteById(id);
+        logHelper.logAuthSucceed("删除角色", existing != null ? existing.getName() : "角色ID " + id);
         return ResponseUtil.ok();
     }
 
@@ -233,6 +241,7 @@ public class AdminRoleController {
 
         // 如果修改的角色是超级权限，则拒绝修改。
         if (permissionService.checkSuperPermission(roleId)) {
+            logHelper.logAuthFail("变更角色权限", "尝试变更超级权限角色，角色ID " + roleId);
             return ResponseUtil.fail(AdminResponseCode.ROLE_SUPER_SUPERMISSION, "当前角色的超级权限不能变更");
         }
 
@@ -244,6 +253,8 @@ public class AdminRoleController {
             litemallPermission.setPermission(permission);
             permissionService.add(litemallPermission);
         }
+        // 授权分配是提权风险最高的操作，记录角色与授权规模供事后追溯
+        logHelper.logAuthSucceed("变更角色权限", "角色ID " + roleId + " 授权 " + permissions.size() + " 项");
         return ResponseUtil.ok();
     }
 

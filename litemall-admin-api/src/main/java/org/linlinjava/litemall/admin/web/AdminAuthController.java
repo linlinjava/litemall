@@ -7,7 +7,9 @@ import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authc.AuthenticationException;
 import org.apache.shiro.authc.UsernamePasswordToken;
 import org.apache.shiro.authz.annotation.RequiresAuthentication;
+import org.apache.shiro.session.Session;
 import org.apache.shiro.subject.Subject;
+import org.apache.shiro.web.session.mgt.DefaultWebSessionContext;
 import org.linlinjava.litemall.admin.service.KaptchaCodeManager;
 import org.linlinjava.litemall.admin.service.LogHelper;
 import org.linlinjava.litemall.admin.util.Permission;
@@ -28,9 +30,11 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.imageio.ImageIO;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -143,7 +147,7 @@ public class AdminAuthController {
      *  { username : value, password : value, code : value, captchaKey : value }
      */
     @PostMapping("/login")
-    public Object login(@RequestBody String body, HttpServletRequest request) {
+    public Object login(@RequestBody String body, HttpServletRequest request, HttpServletResponse response) {
         String username = JacksonUtil.parseString(body, "username");
         String password = JacksonUtil.parseString(body, "password");
         String code = JacksonUtil.parseString(body, "code");
@@ -183,6 +187,10 @@ public class AdminAuthController {
         // 4. 凭据校验：所有认证失败（账号不存在/锁定/密码错误）统一返回一致的
         //    错误码与文案，避免账号枚举
         Subject currentUser = SecurityUtils.getSubject();
+        // 记录登录前已存在的会话ID：若登录沿用该ID（如 Cookie 通道携带的旧会话），
+        // 登录成功后需轮换会话，防会话固定攻击
+        Session preLoginSession = currentUser.getSession(false);
+        Serializable preLoginSessionId = preLoginSession == null ? null : preLoginSession.getId();
         try {
             currentUser.login(new UsernamePasswordToken(username, password));
         } catch (AuthenticationException ae) {
@@ -209,6 +217,13 @@ public class AdminAuthController {
 
         logHelper.logAuthSucceed("登录");
 
+        // 会话令牌：登录前已存在会话且登录沿用了其ID时，将认证状态迁移到
+        // 全新会话并停用旧会话，使可能被攻击者预设的会话ID立即失效
+        Serializable sessionToken = currentUser.getSession().getId();
+        if (preLoginSessionId != null && preLoginSessionId.equals(sessionToken)) {
+            sessionToken = migrateSession(currentUser, request, response);
+        }
+
         // 检查密码是否为弱口令
         boolean weakPassword = weakPasswordService.isWeakPassword(password);
 
@@ -218,10 +233,33 @@ public class AdminAuthController {
         adminInfo.put("avatar", admin.getAvatar());
 
         Map<Object, Object> result = new HashMap<Object, Object>();
-        result.put("token", currentUser.getSession().getId());
+        result.put("token", sessionToken);
         result.put("adminInfo", adminInfo);
         result.put("weakPassword", weakPassword);
         return ResponseUtil.ok(result);
+    }
+
+    /**
+     * 会话轮换（防会话固定）：把旧会话的全部属性（含认证主体）迁移到
+     * 全新会话，随后停用旧会话。新会话经由 Web 会话上下文创建，
+     * 会话 Cookie 同步更新为新ID；返回新会话ID作为登录令牌。
+     */
+    static Serializable migrateSession(Subject subject, HttpServletRequest request, HttpServletResponse response) {
+        Session oldSession = subject.getSession();
+        Map<Object, Object> attributes = new HashMap<>();
+        for (Object key : oldSession.getAttributeKeys()) {
+            attributes.put(key, oldSession.getAttribute(key));
+        }
+        oldSession.stop();
+
+        DefaultWebSessionContext sessionContext = new DefaultWebSessionContext();
+        sessionContext.setServletRequest(request);
+        sessionContext.setServletResponse(response);
+        Session newSession = SecurityUtils.getSecurityManager().start(sessionContext);
+        for (Map.Entry<Object, Object> entry : attributes.entrySet()) {
+            newSession.setAttribute(entry.getKey(), entry.getValue());
+        }
+        return newSession.getId();
     }
 
     /**

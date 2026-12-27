@@ -66,7 +66,7 @@ Compose 编排文件：MySQL 8.0 + 应用两个服务。应用镜像基于 eclip
 3. 测试是否部署成功(xxx.xxx.xxx.xxx是云服务器IP）：
     ```
     http://xxx.xxx.xxx.xxx:8080/wx/index/index
-    http://xxx.xxx.xxx.xxx:8080/admin/index/index
+    http://xxx.xxx.xxx.xxx:8080/admin/auth/kaptcha
     http://xxx.xxx.xxx.xxx:8080/#/login
     ```
 

@@ -1,5 +1,6 @@
 package org.linlinjava.litemall.core.config;
 
+import org.linlinjava.litemall.core.util.IpUtil;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -8,6 +9,7 @@ import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
@@ -17,13 +19,19 @@ import java.io.IOException;
  * 为所有响应统一附加基础安全头：
  * - X-Content-Type-Options: nosniff —— 禁止浏览器 MIME 嗅探，防止上传内容被当作脚本执行；
  * - X-Frame-Options: DENY —— 禁止页面被 iframe 嵌套，防点击劫持（管理端登录态操作尤其敏感）；
- * - Referrer-Policy: strict-origin-when-cross-origin —— 跨站跳转仅携带来源站点，不泄露完整 URL（可能含令牌/单号）。
+ * - Referrer-Policy: strict-origin-when-cross-origin —— 跨站跳转仅携带来源站点，不泄露完整 URL（可能含令牌/单号）；
+ * - Strict-Transport-Security: max-age=31536000 —— 仅在 HTTPS 语境下附加（HSTS），
+ *   告知浏览器一年内强制以 HTTPS 访问本站，防 SSL 剥离/降级攻击。
+ *   HTTP 响应不附加该头（规范禁止，且明文传输下该头本身可被篡改）。
  *
  * 不设置 Cache-Control：存储接口输出的图片等静态资源仍需浏览器缓存。
  */
 @Component
 @Order(0)
 public class SecurityHeadersFilter implements Filter {
+
+    /** HSTS 有效期：一年（秒）。不加 includeSubDomains，避免影响同域其他子站点的 HTTP 服务 */
+    private static final String HSTS_VALUE = "max-age=31536000";
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -33,7 +41,32 @@ public class SecurityHeadersFilter implements Filter {
             httpResponse.setHeader("X-Content-Type-Options", "nosniff");
             httpResponse.setHeader("X-Frame-Options", "DENY");
             httpResponse.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+            if (request instanceof HttpServletRequest && isHttps((HttpServletRequest) request)) {
+                httpResponse.setHeader("Strict-Transport-Security", HSTS_VALUE);
+            }
         }
         chain.doFilter(request, response);
+    }
+
+    /**
+     * 判断请求是否处于 HTTPS 语境：
+     * - 容器直连 TLS（request.isSecure()）；
+     * - 或反向代理终结 TLS：仅当 TCP 直连地址在可信代理列表内时，
+     *   才采信 X-Forwarded-Proto（取最左一跳即原始客户端协议），
+     *   防止客户端伪造该头诱导下发 HSTS。
+     */
+    private static boolean isHttps(HttpServletRequest request) {
+        if (request.isSecure()) {
+            return true;
+        }
+        String proto = request.getHeader("X-Forwarded-Proto");
+        if (proto == null || proto.isEmpty()) {
+            return false;
+        }
+        if (!IpUtil.isTrustedProxy(request.getRemoteAddr())) {
+            return false;
+        }
+        String firstHop = proto.split(",")[0].trim();
+        return "https".equalsIgnoreCase(firstHop);
     }
 }
