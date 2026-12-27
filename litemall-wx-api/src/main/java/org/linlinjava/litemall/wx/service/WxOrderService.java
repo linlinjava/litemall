@@ -361,7 +361,7 @@ public class WxOrderService {
             if (coupon == null) {
                 return ResponseUtil.badArgumentValue();
             }
-            couponPrice = coupon.getDiscount();
+            couponPrice = couponVerifyService.calcCouponDiscount(coupon, checkedGoodsPrice, checkedGoodsList);
         }
 
 
