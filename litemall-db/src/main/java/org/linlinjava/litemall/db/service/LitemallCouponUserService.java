@@ -86,6 +86,26 @@ public class LitemallCouponUserService {
         return couponUserMapper.updateByPrimaryKeySelective(couponUser);
     }
 
+    /**
+     * 原子抢占优惠券（下单占用）。
+     * 条件更新保证同一张券并发下单时只能被一个订单占用。
+     *
+     * @return 影响行数，0 表示券已被使用或不属于该用户
+     */
+    public int claim(Integer userId, Integer userCouponId, Integer orderId) {
+        return couponUserMapper.claimCoupon(userCouponId, userId, orderId, LocalDateTime.now());
+    }
+
+    /**
+     * 原子返还优惠券（取消/退款释放）。
+     * 仅返还绑定该订单且已使用的券，重复调用幂等。
+     *
+     * @return 影响行数，0 表示无需返还
+     */
+    public int release(Integer userCouponId, Integer orderId) {
+        return couponUserMapper.releaseCoupon(userCouponId, orderId, LocalDateTime.now());
+    }
+
     public List<LitemallCouponUser> queryExpired() {
         LitemallCouponUserExample example = new LitemallCouponUserExample();
         example.or().andStatusEqualTo(CouponUserConstant.STATUS_USABLE).andEndTimeLessThan(LocalDateTime.now()).andDeletedEqualTo(false);

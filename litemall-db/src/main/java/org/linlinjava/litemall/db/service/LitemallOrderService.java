@@ -171,6 +171,19 @@ public class LitemallOrderService {
         return litemallOrderMapper.selectOneByExample(example);
     }
 
+    /**
+     * 对账查询：已取消但存在支付交易号的订单（"已支付被取消"异常单）。
+     * 此类订单支付事实以支付平台为准，需人工对账后退款，不做自动处理。
+     */
+    public List<LitemallOrder> queryPaidButCancelled() {
+        LitemallOrderExample example = new LitemallOrderExample();
+        example.or().andPayIdIsNotNull().andPayIdNotEqualTo("")
+                .andOrderStatusIn(Arrays.asList(OrderUtil.STATUS_CANCEL, OrderUtil.STATUS_AUTO_CANCEL, OrderUtil.STATUS_ADMIN_CANCEL))
+                .andDeletedEqualTo(false);
+        example.setOrderByClause("update_time desc");
+        return litemallOrderMapper.selectByExample(example);
+    }
+
     public Map<Object, Object> orderInfo(Integer userId) {
         LitemallOrderExample example = new LitemallOrderExample();
         example.or().andUserIdEqualTo(userId).andDeletedEqualTo(false);

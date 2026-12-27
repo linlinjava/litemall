@@ -81,6 +81,14 @@ public class LitemallGrouponService {
     }
 
     /**
+     * 悲观锁读取团购记录（SELECT ... FOR UPDATE）。
+     * 必须在 @Transactional 方法内调用，行锁随事务结束释放。
+     */
+    public LitemallGroupon queryByIdForUpdate(Integer id) {
+        return mapper.selectByIdForUpdate(id);
+    }
+
+    /**
      * 根据ID查询记录
      *
      * @param userId

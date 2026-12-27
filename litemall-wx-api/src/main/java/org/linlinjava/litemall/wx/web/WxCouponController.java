@@ -13,6 +13,7 @@ import org.linlinjava.litemall.db.domain.LitemallGrouponRules;
 import org.linlinjava.litemall.db.service.*;
 import org.linlinjava.litemall.db.util.CouponConstant;
 import org.linlinjava.litemall.wx.annotation.LoginUser;
+import org.linlinjava.litemall.wx.service.WxCouponService;
 import org.linlinjava.litemall.wx.vo.CouponVo;
 import org.linlinjava.litemall.wx.util.WxResponseCode;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +21,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +43,8 @@ public class WxCouponController {
     private LitemallCartService cartService;
     @Autowired
     private CouponVerifyService couponVerifyService;
+    @Autowired
+    private WxCouponService wxCouponService;
 
     /**
      * 优惠券列表
@@ -225,21 +227,14 @@ public class WxCouponController {
             return ResponseUtil.fail(WxResponseCode.COUPON_RECEIVE_FAIL, "优惠券已经过期");
         }
 
-        // 用户领券记录
-        LitemallCouponUser couponUser = new LitemallCouponUser();
-        couponUser.setCouponId(couponId);
-        couponUser.setUserId(userId);
-        Short timeType = coupon.getTimeType();
-        if (timeType.equals(CouponConstant.TIME_TYPE_TIME)) {
-            couponUser.setStartTime(coupon.getStartTime());
-            couponUser.setEndTime(coupon.getEndTime());
+        // 事务核心：券主记录行锁内复核数量后落库，防止并发超发
+        int rc = wxCouponService.claimFlow(userId, couponId);
+        if (rc == WxResponseCode.COUPON_EXCEED_LIMIT) {
+            return ResponseUtil.fail(WxResponseCode.COUPON_EXCEED_LIMIT, "优惠券领取已达上限");
         }
-        else{
-            LocalDateTime now = LocalDateTime.now();
-            couponUser.setStartTime(now);
-            couponUser.setEndTime(now.plusDays(coupon.getDays()));
+        if (rc != 0) {
+            return ResponseUtil.fail(rc, "优惠券领取失败");
         }
-        couponUserService.add(couponUser);
 
         return ResponseUtil.ok();
     }
@@ -304,21 +299,14 @@ public class WxCouponController {
             return ResponseUtil.fail(WxResponseCode.COUPON_RECEIVE_FAIL, "优惠券已经过期");
         }
 
-        // 用户领券记录
-        LitemallCouponUser couponUser = new LitemallCouponUser();
-        couponUser.setCouponId(couponId);
-        couponUser.setUserId(userId);
-        Short timeType = coupon.getTimeType();
-        if (timeType.equals(CouponConstant.TIME_TYPE_TIME)) {
-            couponUser.setStartTime(coupon.getStartTime());
-            couponUser.setEndTime(coupon.getEndTime());
+        // 事务核心：券主记录行锁内复核数量后落库，防止并发超发
+        int rc = wxCouponService.claimFlow(userId, couponId);
+        if (rc == WxResponseCode.COUPON_EXCEED_LIMIT) {
+            return ResponseUtil.fail(WxResponseCode.COUPON_EXCEED_LIMIT, "优惠券已兑换");
         }
-        else{
-            LocalDateTime now = LocalDateTime.now();
-            couponUser.setStartTime(now);
-            couponUser.setEndTime(now.plusDays(coupon.getDays()));
+        if (rc != 0) {
+            return ResponseUtil.fail(rc, "优惠券兑换失败");
         }
-        couponUserService.add(couponUser);
 
         return ResponseUtil.ok();
     }

@@ -16,7 +16,6 @@ import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.db.domain.*;
 import org.linlinjava.litemall.db.service.*;
-import org.linlinjava.litemall.db.util.CouponUserConstant;
 import org.linlinjava.litemall.db.util.GrouponConstant;
 import org.linlinjava.litemall.db.util.OrderUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -219,13 +218,10 @@ public class AdminOrderService {
             }
         }
 
-        // 返还优惠券
+        // 返还优惠券（条件返还，重复调用幂等）
         List<LitemallCouponUser> couponUsers = couponUserService.findByOid(orderId);
         for (LitemallCouponUser couponUser : couponUsers) {
-            // 优惠券状态设置为可使用
-            couponUser.setStatus(CouponUserConstant.STATUS_USABLE);
-            couponUser.setUpdateTime(LocalDateTime.now());
-            couponUserService.update(couponUser);
+            couponUserService.release(couponUser.getId(), orderId);
         }
     }
 

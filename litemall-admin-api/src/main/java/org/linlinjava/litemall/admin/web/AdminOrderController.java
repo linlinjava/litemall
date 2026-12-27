@@ -10,6 +10,8 @@ import org.linlinjava.litemall.core.notify.NotifyService;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
 import org.linlinjava.litemall.core.validator.Sort;
+import org.linlinjava.litemall.db.domain.LitemallOrder;
+import org.linlinjava.litemall.db.service.LitemallOrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +31,8 @@ public class AdminOrderController {
     private AdminOrderService adminOrderService;
     @Autowired
     private ExpressService expressService;
+    @Autowired
+    private LitemallOrderService orderService;
 
     /**
      * 查询订单
@@ -53,6 +57,18 @@ public class AdminOrderController {
                        @Sort @RequestParam(defaultValue = "add_time") String sort,
                        @Order @RequestParam(defaultValue = "desc") String order) {
          return adminOrderService.list(nickname, consignee, orderSn, start, end, orderStatusArray, page, limit, sort, order);
+    }
+
+    /**
+     * 对账查询：已取消但存在支付交易号的异常订单（"已支付被取消"）。
+     * 支付事实以支付平台为准，需人工对账后走退款流程，系统不做自动退款。
+     */
+    @RequiresPermissions("admin:order:list")
+    @RequiresPermissionsDesc(menu = {"商场管理", "订单管理"}, button = "对账查询")
+    @GetMapping("/reconciliation")
+    public Object reconciliation() {
+        List<LitemallOrder> orderList = orderService.queryPaidButCancelled();
+        return ResponseUtil.okList(orderList);
     }
 
     /**

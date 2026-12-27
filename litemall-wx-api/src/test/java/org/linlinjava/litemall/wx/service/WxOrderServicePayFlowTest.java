@@ -266,4 +266,30 @@ public class WxOrderServicePayFlowTest {
         assertEquals(GrouponConstant.STATUS_ON, join.getStatus());
         assertTrue(grouponService.updated.stream().noneMatch(g -> Integer.valueOf(100).equals(g.getId())));
     }
+
+    @Test
+    public void zeroAmountOrderIsPaidThroughSameStateMachine() {
+        // 零元单（优惠券全额抵扣）：走同一支付状态机，支付信息完整落库
+        LitemallOrder zero = order(OrderUtil.STATUS_CREATE);
+        zero.setActualPrice(new BigDecimal("0.00"));
+        orderService.locked = zero;
+
+        wxOrderService.payFlow(1, "ZERO_PAY_SN-UNIT-TEST", "0.00", null, null, null);
+
+        assertEquals(OrderUtil.STATUS_PAY, orderService.updated.getOrderStatus());
+        assertEquals("ZERO_PAY_SN-UNIT-TEST", orderService.updated.getPayId());
+        assertNotNull(orderService.updated.getPayTime());
+    }
+
+    @Test
+    public void amountCheckIsScaleInsensitive() {
+        // 数值相等但小数位数不同的金额应通过复核（避免字符串比较的标度陷阱）
+        LitemallOrder order = order(OrderUtil.STATUS_CREATE);
+        order.setActualPrice(new BigDecimal("99.0"));
+        orderService.locked = order;
+
+        wxOrderService.payFlow(1, "PAY-ID-1", "99.00", null, null, null);
+
+        assertEquals(1, orderService.updateCalls);
+    }
 }

@@ -149,4 +149,10 @@ public interface LitemallCouponMapper {
      * @mbg.generated
      */
     int logicalDeleteByPrimaryKey(Integer id);
+
+    /**
+     * 悲观锁读取优惠券主记录（SELECT ... FOR UPDATE）。
+     * 必须在 @Transactional 方法内调用，行锁随事务结束释放。
+     */
+    LitemallCoupon selectByIdForUpdate(Integer id);
 }

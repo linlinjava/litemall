@@ -26,7 +26,6 @@ import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.db.domain.*;
 import org.linlinjava.litemall.db.service.*;
-import org.linlinjava.litemall.db.util.CouponUserConstant;
 import org.linlinjava.litemall.db.util.GrouponConstant;
 import org.linlinjava.litemall.db.util.OrderHandleOption;
 import org.linlinjava.litemall.db.util.OrderUtil;
@@ -112,7 +111,7 @@ public class WxOrderService {
     private LitemallAftersaleService aftersaleService;
 
     /**
-     * 自身代理引用：payNotify 同类调用 payFlow 必须经过 Spring 代理，@Transactional 才能生效。
+     * 自身代理引用：同类调用 submitFlow/payFlow/cancelUnpaidFlow 必须经过 Spring 代理，@Transactional 才能生效。
      * {@code @Lazy} 避免自注入的循环依赖问题。
      */
     @Autowired
@@ -255,7 +254,6 @@ public class WxOrderService {
      * @param body   订单信息，{ cartId：xxx, addressId: xxx, couponId: xxx, message: xxx, grouponRulesId: xxx,  grouponLinkId: xxx}
      * @return 提交订单操作结果
      */
-    @Transactional
     public Object submit(Integer userId, String body) {
         if (userId == null) {
             return ResponseUtil.unlogin();
@@ -407,128 +405,62 @@ public class WxOrderService {
             order.setGrouponPrice(new BigDecimal(0));    //  团购价格
         }
 
-        // 添加订单表项
-        orderService.add(order);
-        orderId = order.getId();
-
-        // 添加订单商品表项
-        for (LitemallCart cartGoods : checkedGoodsList) {
-            // 订单商品
-            LitemallOrderGoods orderGoods = new LitemallOrderGoods();
-            orderGoods.setOrderId(order.getId());
-            orderGoods.setGoodsId(cartGoods.getGoodsId());
-            orderGoods.setGoodsSn(cartGoods.getGoodsSn());
-            orderGoods.setProductId(cartGoods.getProductId());
-            orderGoods.setGoodsName(cartGoods.getGoodsName());
-            orderGoods.setPicUrl(cartGoods.getPicUrl());
-            orderGoods.setPrice(cartGoods.getPrice());
-            orderGoods.setNumber(cartGoods.getNumber());
-            orderGoods.setSpecifications(cartGoods.getSpecifications());
-            orderGoods.setAddTime(LocalDateTime.now());
-
-            orderGoodsService.add(orderGoods);
+        // 事务核心：订单、订单商品、购物车清理、扣库存、占券、参团全部成功或全部回滚。
+        // 券占用为原子抢占，参团在团主记录行锁内复核人数与资格，防止并发双花/超员。
+        // 必须经 Spring 代理（self）调用，否则 @Transactional 不生效。
+        try {
+            orderId = self.submitFlow(userId, order, checkedGoodsList, cartId, couponId, userCouponId, grouponRulesId, grouponLinkId);
+        } catch (LitemallException e) {
+            return ResponseUtil.fail(ORDER_INVALID_OPERATION, e.getMessage());
         }
 
-        // 删除购物车里面的商品信息
-        if(cartId.equals(0)){
-            cartService.clearGoods(userId);
-        }else{
-            cartService.deleteById(cartId);
-        }
-
-        // 商品货品数量减少
-        for (LitemallCart checkGoods : checkedGoodsList) {
-            Integer productId = checkGoods.getProductId();
-            LitemallGoodsProduct product = productService.findById(productId);
-
-            int remainNumber = product.getNumber() - checkGoods.getNumber();
-            if (remainNumber < 0) {
-                throw new RuntimeException("下单的商品货品数量大于库存量");
-            }
-            if (productService.reduceStock(productId, checkGoods.getNumber()) == 0) {
-                throw new RuntimeException("商品货品库存减少失败");
+        // 新开团时取回生成的团购记录ID，用于响应
+        if (grouponRulesId != null && grouponRulesId > 0 && (grouponLinkId == null || grouponLinkId == 0)) {
+            LitemallGroupon created = grouponService.queryByOrderId(orderId);
+            if (created != null) {
+                grouponLinkId = created.getId();
             }
         }
 
-        // 如果使用了优惠券，设置优惠券使用状态
-        if (couponId != 0 && couponId != -1) {
-            LitemallCouponUser couponUser = couponUserService.findById(userCouponId);
-            couponUser.setStatus(CouponUserConstant.STATUS_USED);
-            couponUser.setUsedTime(LocalDateTime.now());
-            couponUser.setOrderId(orderId);
-            couponUserService.update(couponUser);
-        }
-
-        //如果是团购项目，添加团购信息
-        if (grouponRulesId != null && grouponRulesId > 0) {
-            LitemallGroupon groupon = new LitemallGroupon();
-            groupon.setOrderId(orderId);
-            groupon.setStatus(GrouponConstant.STATUS_NONE);
-            groupon.setUserId(userId);
-            groupon.setRulesId(grouponRulesId);
-
-            //参与者
-            if (grouponLinkId != null && grouponLinkId > 0) {
-                //参与的团购记录
-                LitemallGroupon baseGroupon = grouponService.queryById(grouponLinkId);
-                groupon.setCreatorUserId(baseGroupon.getCreatorUserId());
-                groupon.setGrouponId(grouponLinkId);
-                groupon.setShareUrl(baseGroupon.getShareUrl());
-                grouponService.createGroupon(groupon);
-            } else {
-                groupon.setCreatorUserId(userId);
-                groupon.setCreatorUserTime(LocalDateTime.now());
-                groupon.setGrouponId(0);
-                grouponService.createGroupon(groupon);
-                grouponLinkId = groupon.getId();
-            }
-        }
-
-        // NOTE: 建议开发者从业务场景核实下面代码，防止用户利用业务BUG使订单跳过支付环节。
-        // 如果订单实际支付费用是0，则直接跳过支付变成待发货状态
         boolean payed = false;
-        if (order.getActualPrice().equals(new BigDecimal("0.00"))) {
-            payed = true;
-
-            LitemallOrder o = new LitemallOrder();
-            o.setId(orderId);
-            o.setOrderStatus(OrderUtil.STATUS_PAY);
-            orderService.updateSelective(o);
-
-            //  支付成功，有团购信息，更新团购信息
-            LitemallGroupon groupon = grouponService.queryByOrderId(order.getId());
+        if (order.getActualPrice().compareTo(BigDecimal.ZERO) == 0) {
+            // 零元单（优惠券全额抵扣）：走与正常支付相同的状态机，
+            // 支付信息、团购激活与成团判断统一在锁内完成，不经微信支付通道。
+            // 团购分享图片生成属外部 IO，放在事务前完成。
+            LitemallGroupon groupon = grouponService.queryByOrderId(orderId);
+            LitemallGrouponRules payGrouponRules = null;
+            String shareUrl = null;
             if (groupon != null) {
-                grouponRules = grouponRulesService.findById(groupon.getRulesId());
-
-                //仅当发起者才创建分享图片
-                if (groupon.getGrouponId() == 0) {
-                    String url = qCodeService.createGrouponShareImage(grouponRules.getGoodsName(), grouponRules.getPicUrl(), groupon);
-                    groupon.setShareUrl(url);
-                }
-                groupon.setStatus(GrouponConstant.STATUS_ON);
-                if (grouponService.updateById(groupon) == 0) {
-                    throw new RuntimeException("更新数据已失效");
-                }
-
-
-                List<LitemallGroupon> grouponList = grouponService.queryJoinRecord(groupon.getGrouponId());
-                if (groupon.getGrouponId() != 0 && (grouponList.size() >= grouponRules.getDiscountMember() - 1)) {
-                    for (LitemallGroupon grouponActivity : grouponList) {
-                        grouponActivity.setStatus(GrouponConstant.STATUS_SUCCEED);
-                        grouponService.updateById(grouponActivity);
+                payGrouponRules = grouponRulesService.findById(groupon.getRulesId());
+                if (groupon.getGrouponId() == 0 && payGrouponRules != null) {
+                    try {
+                        shareUrl = qCodeService.createGrouponShareImage(payGrouponRules.getGoodsName(), payGrouponRules.getPicUrl(), groupon);
+                    } catch (Exception e) {
+                        logger.error("生成团购分享图片失败，不影响零元单支付 orderId=" + orderId, e);
                     }
-
-                    LitemallGroupon grouponSource = grouponService.queryById(groupon.getGrouponId());
-                    grouponSource.setStatus(GrouponConstant.STATUS_SUCCEED);
-                    grouponService.updateById(grouponSource);
                 }
             }
+            try {
+                self.payFlow(orderId, "ZERO_PAY_" + order.getOrderSn(), "0.00",
+                        groupon == null ? null : groupon.getId(), payGrouponRules, shareUrl);
+                payed = true;
+            } catch (AcceptLitemallException e) {
+                // 幂等：已被处理
+                payed = true;
+            } catch (LitemallException e) {
+                logger.error("零元单支付处理失败 orderId=" + orderId + ": " + e.getMessage());
+                // 订单仍处未支付态，挂超时取消任务兜底，避免库存与券被长期占用
+                taskService.addTask(new OrderUnpaidTask(orderId));
+                return ResponseUtil.fail(ORDER_PAY_FAIL, "订单支付失败");
+            }
 
-            //TODO 发送邮件和短信通知，这里采用异步发送
-            // 订单支付成功以后，会发送短信给用户，以及发送邮件给管理员
-            notifyService.notifyMail("新订单通知", order.toString());
-            // 这里微信的短信平台对参数长度有限制，所以将订单号只截取后6位
-            notifyService.notifySmsTemplateSync(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{order.getOrderSn().substring(8, 14)});
+            // 事务提交后通知尽力而为，失败不改变支付结果
+            try {
+                notifyService.notifyMail("新订单通知", order.toString());
+                notifyService.notifySmsTemplate(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{order.getOrderSn().substring(8, 14)});
+            } catch (Exception e) {
+                logger.error("零元单支付通知发送失败 orderId=" + orderId, e);
+            }
         }
         else {
             // 订单支付超期任务
@@ -548,18 +480,111 @@ public class WxOrderService {
     }
 
     /**
-     * 取消订单
+     * 下单事务核心。
+     * <p>
+     * 订单、订单商品、购物车清理、扣库存、占券、参团同事务，任一步失败整体回滚。
+     * 券占用采用条件更新原子抢占；参团对团主记录加悲观锁后在锁内复核人数与参团资格，
+     * 并发下单被串行化，防止优惠券双花、团购超员与重复参团。
+     *
+     * @return 订单ID
+     */
+    @Transactional
+    public Integer submitFlow(Integer userId, LitemallOrder order, List<LitemallCart> checkedGoodsList,
+                              Integer cartId, Integer couponId, Integer userCouponId,
+                              Integer grouponRulesId, Integer grouponLinkId) {
+        // 添加订单表项
+        orderService.add(order);
+        Integer orderId = order.getId();
+
+        // 添加订单商品表项
+        for (LitemallCart cartGoods : checkedGoodsList) {
+            LitemallOrderGoods orderGoods = new LitemallOrderGoods();
+            orderGoods.setOrderId(orderId);
+            orderGoods.setGoodsId(cartGoods.getGoodsId());
+            orderGoods.setGoodsSn(cartGoods.getGoodsSn());
+            orderGoods.setProductId(cartGoods.getProductId());
+            orderGoods.setGoodsName(cartGoods.getGoodsName());
+            orderGoods.setPicUrl(cartGoods.getPicUrl());
+            orderGoods.setPrice(cartGoods.getPrice());
+            orderGoods.setNumber(cartGoods.getNumber());
+            orderGoods.setSpecifications(cartGoods.getSpecifications());
+            orderGoods.setAddTime(LocalDateTime.now());
+            orderGoodsService.add(orderGoods);
+        }
+
+        // 删除购物车里面的商品信息
+        if (cartId.equals(0)) {
+            cartService.clearGoods(userId);
+        } else {
+            cartService.deleteById(cartId);
+        }
+
+        // 商品货品数量减少：条件更新保证库存不为负，影响行数为 0 即库存不足，整体回滚
+        for (LitemallCart checkGoods : checkedGoodsList) {
+            if (productService.reduceStock(checkGoods.getProductId(), checkGoods.getNumber()) == 0) {
+                throw new LitemallException("下单的商品货品库存不足");
+            }
+        }
+
+        // 如果使用了优惠券，原子占用：影响行数为 0 说明券已被其他订单并发使用
+        if (couponId != 0 && couponId != -1) {
+            if (couponUserService.claim(userId, userCouponId, orderId) == 0) {
+                throw new LitemallException("优惠券已被使用，请重新选择");
+            }
+        }
+
+        // 如果是团购项目，添加团购信息
+        if (grouponRulesId != null && grouponRulesId > 0) {
+            LitemallGrouponRules rules = grouponRulesService.findById(grouponRulesId);
+            if (rules == null) {
+                throw new LitemallException("团购规则不存在");
+            }
+            LitemallGroupon groupon = new LitemallGroupon();
+            groupon.setOrderId(orderId);
+            groupon.setStatus(GrouponConstant.STATUS_NONE);
+            groupon.setUserId(userId);
+            groupon.setRulesId(grouponRulesId);
+
+            if (grouponLinkId != null && grouponLinkId > 0) {
+                // 悲观锁读取团主记录：并发参团被行锁串行，锁内权威复核人数与资格
+                LitemallGroupon baseGroupon = grouponService.queryByIdForUpdate(grouponLinkId);
+                if (baseGroupon == null) {
+                    throw new LitemallException("团购活动不存在");
+                }
+                if (grouponService.countGroupon(grouponLinkId) >= rules.getDiscountMember() - 1) {
+                    throw new LitemallException("团购活动人数已满");
+                }
+                if (grouponService.hasJoin(userId, grouponLinkId)) {
+                    throw new LitemallException("团购活动已经参加");
+                }
+                if (baseGroupon.getCreatorUserId().equals(userId)) {
+                    throw new LitemallException("不能参加自己发起的团购");
+                }
+                groupon.setCreatorUserId(baseGroupon.getCreatorUserId());
+                groupon.setGrouponId(grouponLinkId);
+                groupon.setShareUrl(baseGroupon.getShareUrl());
+                grouponService.createGroupon(groupon);
+            } else {
+                groupon.setCreatorUserId(userId);
+                groupon.setCreatorUserTime(LocalDateTime.now());
+                groupon.setGrouponId(0);
+                grouponService.createGroupon(groupon);
+            }
+        }
+        return orderId;
+    }
+
+    /**
+     * 取消订单（编排层，无事务）。
      * <p>
      * 1. 检测当前订单是否能够取消；
-     * 2. 设置订单取消状态；
-     * 3. 商品货品库存恢复；
-     * 4. 返还优惠券；
+     * 2. 事务核心 cancelUnpaidFlow 与支付回调行锁串行，锁内权威复核状态后
+     *    设置取消状态、恢复库存、返还优惠券，全部成功或全部回滚。
      *
      * @param userId 用户ID
      * @param body   订单信息，{ orderId：xxx }
      * @return 取消订单操作结果
      */
-    @Transactional
     public Object cancel(Integer userId, String body) {
         if (userId == null) {
             return ResponseUtil.unlogin();
@@ -577,35 +602,68 @@ public class WxOrderService {
             return ResponseUtil.badArgumentValue();
         }
 
-        LocalDateTime preUpdateTime = order.getUpdateTime();
-
-        // 检测是否能够取消
+        // 检测是否能够取消（快照快速校验，事务内会基于最新数据再次权威复核）
         OrderHandleOption handleOption = OrderUtil.build(order);
         if (!handleOption.isCancel()) {
             return ResponseUtil.fail(ORDER_INVALID_OPERATION, "订单不能取消");
         }
 
-        // 设置订单已取消状态
-        order.setOrderStatus(OrderUtil.STATUS_CANCEL);
-        order.setEndTime(LocalDateTime.now());
-        if (orderService.updateWithOptimisticLocker(order) == 0) {
-            throw new RuntimeException("更新数据已失效");
+        // 事务核心：必须经 Spring 代理（self）调用，否则 @Transactional 不生效
+        boolean cancelled;
+        try {
+            cancelled = self.cancelUnpaidFlow(orderId, OrderUtil.STATUS_CANCEL);
+        } catch (LitemallException e) {
+            logger.error("取消订单失败 orderId=" + orderId + ": " + e.getMessage());
+            return ResponseUtil.fail(ORDER_CANCEL_FAIL, "订单不能取消");
+        }
+        if (!cancelled) {
+            // 锁内复核发现订单已支付或已取消（如与支付回调并发），拒绝取消
+            return ResponseUtil.fail(ORDER_INVALID_OPERATION, "订单不能取消");
+        }
+
+        return ResponseUtil.ok();
+    }
+
+    /**
+     * 未支付订单取消事务核心（悲观锁版），用户取消与超时自动取消共用。
+     * <p>
+     * 1. SELECT ... FOR UPDATE 重读订单行，与支付回调（payFlow）行锁串行，
+     *    消除"已支付订单被取消"的竞态窗口；
+     * 2. 锁内复核仅未支付（101）订单允许取消，已支付/已取消幂等退出；
+     * 3. 取消状态、库存回库、优惠券返还同事务，任一步失败整体回滚。
+     *
+     * @param orderId      订单ID
+     * @param targetStatus 目标取消状态（用户取消/超时自动取消）
+     * @return true 取消成功；false 订单不存在或已不是未支付状态（幂等退出）
+     */
+    @Transactional
+    public boolean cancelUnpaidFlow(Integer orderId, Short targetStatus) {
+        LitemallOrder locked = orderService.selectByIdForUpdate(orderId);
+        if (locked == null) {
+            return false;
+        }
+        if (!OrderUtil.isCreateStatus(locked)) {
+            // 已支付或已取消：不重复处理
+            return false;
+        }
+
+        locked.setOrderStatus(targetStatus);
+        locked.setEndTime(LocalDateTime.now());
+        if (orderService.updateWithOptimisticLocker(locked) == 0) {
+            throw new LitemallException("更新数据已失效");
         }
 
         // 商品货品数量增加
         List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(orderId);
         for (LitemallOrderGoods orderGoods : orderGoodsList) {
-            Integer productId = orderGoods.getProductId();
-            Short number = orderGoods.getNumber();
-            if (productService.addStock(productId, number) == 0) {
-                throw new RuntimeException("商品货品库存增加失败");
+            if (productService.addStock(orderGoods.getProductId(), orderGoods.getNumber()) == 0) {
+                throw new LitemallException("商品货品库存增加失败");
             }
         }
 
         // 返还优惠券
         releaseCoupon(orderId);
-
-        return ResponseUtil.ok();
+        return true;
     }
 
     /**
@@ -619,7 +677,6 @@ public class WxOrderService {
      * @param body   订单信息，{ orderId：xxx }
      * @return 支付订单ID
      */
-    @Transactional
     public Object prepay(Integer userId, String body, HttpServletRequest request) {
         if (userId == null) {
             return ResponseUtil.unlogin();
@@ -667,9 +724,7 @@ public class WxOrderService {
             return ResponseUtil.fail(ORDER_PAY_FAIL, "订单不能支付");
         }
 
-        if (orderService.updateWithOptimisticLocker(order) == 0) {
-            return ResponseUtil.updatedDateExpired();
-        }
+        // 预支付仅创建微信预支付会话，不改变订单状态；支付事实以回调为准
         return ResponseUtil.ok(result);
     }
 
@@ -681,7 +736,6 @@ public class WxOrderService {
      * @param request
      * @return
      */
-    @Transactional
     public Object h5pay(Integer userId, String body, HttpServletRequest request) {
         if (userId == null) {
             return ResponseUtil.unlogin();
@@ -862,12 +916,13 @@ public class WxOrderService {
             throw new AcceptLitemallException("订单已经处理成功!");
         }
         if (!OrderUtil.STATUS_CREATE.equals(locked.getOrderStatus())) {
-            // 已取消（102/103/104）等状态：不能流转为已支付，需人工对账退款
-            throw new LitemallException("订单状态不能支付 sn=" + locked.getOrderSn() + " status=" + locked.getOrderStatus());
+            // 已取消（102/103/104）等状态：不能流转为已支付。
+            // 若支付平台侧已扣款，属于"已支付被取消"异常单，需人工对账退款
+            throw new LitemallException("订单状态不能支付 sn=" + locked.getOrderSn() + " status=" + locked.getOrderStatus() + "，如支付平台已扣款请走对账退款");
         }
 
-        // 2. 金额复核（基于锁内最新数据）
-        if (!totalFee.equals(locked.getActualPrice().toString())) {
+        // 2. 金额复核（基于锁内最新数据，数值比较避免小数位数差异）
+        if (new BigDecimal(totalFee).compareTo(locked.getActualPrice()) != 0) {
             throw new LitemallException(locked.getOrderSn() + " : 支付金额不符合 totalFee=" + totalFee);
         }
 
@@ -1162,10 +1217,8 @@ public class WxOrderService {
     public void releaseCoupon(Integer orderId) {
         List<LitemallCouponUser> couponUsers = couponUserService.findByOid(orderId);
         for (LitemallCouponUser couponUser: couponUsers) {
-            // 优惠券状态设置为可使用
-            couponUser.setStatus(CouponUserConstant.STATUS_USABLE);
-            couponUser.setUpdateTime(LocalDateTime.now());
-            couponUserService.update(couponUser);
+            // 条件返还：仅返还绑定该订单且已使用的券，重复调用幂等
+            couponUserService.release(couponUser.getId(), orderId);
         }
     }
 }

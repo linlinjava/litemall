@@ -487,4 +487,26 @@
     update litemall_coupon_user set deleted = 1
     where id = #{id,jdbcType=INTEGER}
   </update>
+  <!-- 原子抢占优惠券：status 0=可用 1=已用，条件更新保证同一张券只能被一个订单占用 -->
+  <update id="claimCoupon">
+    update litemall_coupon_user
+    set status = 1,
+        order_id = #{orderId,jdbcType=INTEGER},
+        used_time = #{usedTime,jdbcType=TIMESTAMP},
+        update_time = #{usedTime,jdbcType=TIMESTAMP}
+    where id = #{id,jdbcType=INTEGER}
+      and user_id = #{userId,jdbcType=INTEGER}
+      and status = 0
+      and deleted = 0
+  </update>
+  <!-- 原子返还优惠券：仅返还绑定该订单且已使用的券，重复返还影响行数为 0 -->
+  <update id="releaseCoupon">
+    update litemall_coupon_user
+    set status = 0,
+        update_time = #{updateTime,jdbcType=TIMESTAMP}
+    where id = #{id,jdbcType=INTEGER}
+      and order_id = #{orderId,jdbcType=INTEGER}
+      and status = 1
+      and deleted = 0
+  </update>
 </mapper>

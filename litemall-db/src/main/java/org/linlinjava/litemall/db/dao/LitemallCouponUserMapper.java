@@ -1,5 +1,6 @@
 package org.linlinjava.litemall.db.dao;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 import org.linlinjava.litemall.db.domain.LitemallCouponUser;
@@ -149,4 +150,18 @@ public interface LitemallCouponUserMapper {
      * @mbg.generated
      */
     int logicalDeleteByPrimaryKey(Integer id);
+
+    /**
+     * 原子抢占优惠券：仅当券属于该用户且仍为可用状态时置为已用并绑定订单。
+     * 并发下单由条件更新串行化，影响行数为 0 表示抢占失败（券已被使用）。
+     */
+    int claimCoupon(@Param("id") Integer id, @Param("userId") Integer userId,
+                    @Param("orderId") Integer orderId, @Param("usedTime") LocalDateTime usedTime);
+
+    /**
+     * 原子返还优惠券：仅返还绑定该订单且已使用的券。
+     * 重复返还影响行数为 0，天然幂等。
+     */
+    int releaseCoupon(@Param("id") Integer id, @Param("orderId") Integer orderId,
+                      @Param("updateTime") LocalDateTime updateTime);
 }

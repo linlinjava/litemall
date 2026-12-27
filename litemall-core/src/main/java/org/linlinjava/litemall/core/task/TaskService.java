@@ -14,7 +14,12 @@ public class TaskService {
     private void init() {
         taskService = this;
 
-        Executors.newSingleThreadExecutor().execute(new Runnable() {
+        // 命名线程便于日志与线程dump定位；单线程串行执行延时任务
+        Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "litemall-delay-task");
+            thread.setDaemon(true);
+            return thread;
+        }).execute(new Runnable() {
             @Override
             public void run() {
                 while (true) {

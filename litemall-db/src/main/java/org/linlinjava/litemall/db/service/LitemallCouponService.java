@@ -77,6 +77,14 @@ public class LitemallCouponService {
         return couponMapper.selectByPrimaryKey(id);
     }
 
+    /**
+     * 悲观锁读取优惠券主记录（SELECT ... FOR UPDATE）。
+     * 必须在 @Transactional 方法内调用，行锁随事务结束释放。
+     */
+    public LitemallCoupon findByIdForUpdate(Integer id) {
+        return couponMapper.selectByIdForUpdate(id);
+    }
+
 
     public LitemallCoupon findByCode(String code) {
         LitemallCouponExample example = new LitemallCouponExample();

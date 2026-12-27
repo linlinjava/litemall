@@ -667,4 +667,12 @@
     update litemall_coupon set deleted = 1
     where id = #{id,jdbcType=INTEGER}
   </update>
+  <!-- 悲观锁读取：领券/兑换并发时按券主记录行锁串行复核数量，必须在事务内使用 -->
+  <select id="selectByIdForUpdate" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from litemall_coupon
+    where id = #{id,jdbcType=INTEGER} and deleted = 0
+    for update
+  </select>
 </mapper>
