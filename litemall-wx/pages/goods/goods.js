@@ -36,22 +36,23 @@ Page({
   // 页面分享
   onShareAppMessage: function() {
     let that = this;
+    let imageUrl = that.data.tmpPicUrl || that.data.goods.picUrl || '';
+    if (that.data.isGroupon && that.data.grouponLink && that.data.grouponLink.id) {
+      return {
+        title: (that.data.goods.name || '好物') + '，邀您一起团购',
+        imageUrl: imageUrl,
+        path: '/pages/groupon/grouponDetail/grouponDetail?id=' + that.data.grouponLink.id
+      };
+    }
     return {
       title: that.data.goods.name,
-      desc: '唯爱与美食不可辜负',
-      path: '/pages/index/index?goodId=' + this.data.id
-    }
+      imageUrl: imageUrl,
+      path: '/pages/goods/goods?id=' + this.data.id
+    };
   },
 
   shareFriendOrCircle: function() {
-    //var that = this;
-    if (this.data.openShare === false) {
-      this.setData({
-        openShare: !this.data.openShare
-      });
-    } else {
-      return false;
-    }
+    this.setData({ openShare: true });
   },
   // 按需申请相册权限并在授权后下载保存海报
   saveShare: function() {
@@ -93,12 +94,23 @@ Page({
   },
   downloadShareImage: function() {
     let that = this;
+    if (!that.data.shareImage) {
+      util.showErrorToast('海报尚未生成，请稍后再试');
+      return;
+    }
+    wx.showLoading({ title: '生成海报中', mask: true });
     wx.downloadFile({
       url: that.data.shareImage,
       success: function(res) {
+        if (res.statusCode !== 200) {
+          wx.hideLoading();
+          util.showErrorToast('海报下载失败');
+          return;
+        }
         wx.saveImageToPhotosAlbum({
           filePath: res.tempFilePath,
           success: function() {
+            wx.hideLoading();
             wx.showModal({
               title: '生成海报成功',
               content: '海报已成功保存到相册，可以分享到朋友圈了',
@@ -108,11 +120,13 @@ Page({
             });
           },
           fail: function() {
+            wx.hideLoading();
             util.showErrorToast('保存海报失败');
           }
         });
       },
       fail: function() {
+        wx.hideLoading();
         util.showErrorToast('海报下载失败');
       }
     });
@@ -678,6 +692,7 @@ Page({
       openShare: false,
     });
   },
+  noop: function() {},
   openCartPage: function() {
     wx.switchTab({
       url: '/pages/cart/cart'

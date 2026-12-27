@@ -23,12 +23,8 @@ Page({
       });
     }
 
-    wx.getSystemInfo({
-      success: function(res) {
-        that.setData({
-          scrollHeight: res.windowHeight
-        });
-      }
+    that.setData({
+      scrollHeight: util.getWindowInfo().windowHeight
     });
 
 

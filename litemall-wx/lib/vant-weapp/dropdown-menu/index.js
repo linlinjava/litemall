@@ -53,7 +53,7 @@ VantComponent({
         itemListData: []
     },
     beforeCreate() {
-        const { windowHeight } = wx.getSystemInfoSync();
+        const { windowHeight } = wx.canIUse('getWindowInfo') ? wx.getWindowInfo() : wx.getSystemInfoSync();
         this.windowHeight = windowHeight;
         this.children = [];
         ARRAY.push(this);

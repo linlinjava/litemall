@@ -9,13 +9,13 @@
     <view class='goods_name_left'>{{goods.name}}</view>
     <view hidden="{{!canShare}}" class="goods_name_right" bindtap="shareFriendOrCircle">分享</view>
   </view>
-  <view class="share-pop-box" hidden="{{!openShare}}">
-    <view class="share-pop">
+  <view class="share-pop-box" hidden="{{!openShare}}" bindtap="closeShare">
+    <view class="share-pop" catchtap="noop">
       <view class="close" bindtap="closeShare">
         <van-icon class="icon" name="cross" />      
       </view>
       <view class='share-info'>
-        <button class="sharebtn" open-type="share" wx:if="{{!isGroupon}}">
+        <button class="sharebtn" open-type="share">
           <image class='sharebtn_image' src='/static/images/wechat.png'></image>
           <view class='sharebtn_text'>分享给好友</view>
         </button>

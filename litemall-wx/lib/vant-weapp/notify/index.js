@@ -26,7 +26,7 @@ VantComponent({
         }
     },
     created() {
-        const { statusBarHeight } = wx.getSystemInfoSync();
+        const { statusBarHeight } = wx.canIUse('getWindowInfo') ? wx.getWindowInfo() : wx.getSystemInfoSync();
         this.setData({ statusBarHeight });
     },
     methods: {

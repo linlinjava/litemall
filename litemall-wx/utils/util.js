@@ -136,6 +136,15 @@ function isNetworkError(res) {
   return !!(res && res.errno === -1);
 }
 
+// 兼容 wx.getSystemInfo 拆分后的新 API，低版本基础库回退到旧接口
+function getWindowInfo() {
+  return wx.canIUse('getWindowInfo') ? wx.getWindowInfo() : wx.getSystemInfoSync();
+}
+
+function getDeviceInfo() {
+  return wx.canIUse('getDeviceInfo') ? wx.getDeviceInfo() : wx.getSystemInfoSync();
+}
+
 function showErrorToast(msg) {
   wx.showToast({
     title: msg,
@@ -152,5 +161,7 @@ module.exports = {
   navigateToLogin,
   finishPullDownRefresh,
   navigateWithAuth,
-  isNetworkError
+  isNetworkError,
+  getWindowInfo,
+  getDeviceInfo
 }

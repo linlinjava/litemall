@@ -10,8 +10,11 @@ Page({
     nickName: ''
   },
   onLoad: function(options) {
+    let userInfo = wx.getStorageSync('userInfo') || {};
     this.setData({
-      canUseProfileForm: wx.canIUse('button.open-type.chooseAvatar')
+      canUseProfileForm: wx.canIUse('button.open-type.chooseAvatar'),
+      avatarUrl: userInfo.avatarUrl || '',
+      nickName: userInfo.nickName || ''
     });
   },
   onChooseAvatar: function(e) {
@@ -22,38 +25,60 @@ Page({
   },
   wxLogin: function() {
     let that = this;
-    let nickName = (that.data.nickName || '').trim() || '微信用户';
+    let nickName = (that.data.nickName || '').trim();
     let avatarUrl = that.data.avatarUrl;
-    let doLogin = function(url) {
+    let hasAvatar = !!(avatarUrl && avatarUrl !== '/static/images/my.png' && !avatarUrl.startsWith('/wx/'));
+    let hasNickname = !!nickName;
+
+    let submit = function(finalAvatarUrl) {
+      let profile = {};
+      if (hasNickname) profile.nickname = nickName;
+      if (hasAvatar && finalAvatarUrl) profile.avatar = finalAvatarUrl;
       that.doLogin({
-        nickName: nickName,
-        avatarUrl: url || '/static/images/my.png',
+        nickName: nickName || '微信用户',
+        avatarUrl: finalAvatarUrl || '/static/images/my.png',
         gender: 0,
         language: 'zh_CN'
-      });
+      }, profile);
     };
-    // chooseAvatar 返回的是本地临时路径，需上传换取永久地址，失败时回退默认头像
-    if (avatarUrl && (avatarUrl.indexOf('http://tmp/') === 0 || avatarUrl.indexOf('wxfile://') === 0)) {
+
+    // chooseAvatar 返回的是本地临时路径，需上传换取永久地址
+    if (hasAvatar && (avatarUrl.indexOf('http://tmp/') === 0 || avatarUrl.indexOf('wxfile://') === 0)) {
       upload.uploadImage(avatarUrl, {
         silent: true,
-        onSuccess: doLogin,
+        onSuccess: submit,
         onFail: function() {
-          doLogin('');
+          // 上传失败则不覆盖头像，仍可更新昵称
+          submit('');
         }
       });
     } else {
-      doLogin(avatarUrl);
+      submit(avatarUrl);
     }
   },
-  doLogin: function(userInfo) {
-    user.checkLogin().then(() => {
-      // 已登录直接返回，避免停在登录页无响应
-      goBack();
-    }).catch(() => {
-      user.loginByWeixin(userInfo).then(() => {
-        app.globalData.hasLogin = true;
+  doLogin: function(userInfo, profile) {
+    let finish = function() {
+      // 已登录或登录成功后，若填写了昵称/头像，调用 auth/profile 更新后端资料
+      let keys = Object.keys(profile || {});
+      if (!keys.length) {
         goBack();
-      }).catch(() => {
+        return;
+      }
+      user.updateProfile(profile).then(function() {
+        goBack();
+      }).catch(function(res) {
+        util.showErrorToast((res && res.errmsg) || '资料保存失败');
+        goBack();
+      });
+    };
+
+    user.checkLogin().then(function() {
+      finish();
+    }).catch(function() {
+      user.loginByWeixin(userInfo).then(function() {
+        app.globalData.hasLogin = true;
+        finish();
+      }).catch(function() {
         app.globalData.hasLogin = false;
         util.showErrorToast('微信登录失败');
       });

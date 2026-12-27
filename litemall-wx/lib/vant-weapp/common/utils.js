@@ -19,7 +19,17 @@ export function nextTick(fn) {
 let systemInfo = null;
 export function getSystemInfoSync() {
     if (systemInfo == null) {
-        systemInfo = wx.getSystemInfoSync();
+        if (wx.canIUse('getWindowInfo')) {
+            systemInfo = Object.assign(
+                {},
+                wx.getWindowInfo(),
+                wx.getDeviceInfo(),
+                wx.getAppBaseInfo(),
+                wx.getSystemSetting()
+            );
+        } else {
+            systemInfo = wx.getSystemInfoSync();
+        }
     }
     return systemInfo;
 }

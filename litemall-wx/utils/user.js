@@ -88,7 +88,31 @@ function checkLogin() {
   });
 }
 
+/**
+ * 更新用户资料（头像、昵称、性别），并同步本地缓存
+ */
+function updateProfile(profile) {
+  return util.request(api.AuthProfile, profile, 'POST').then(function(res) {
+    if (res.errno === 0) {
+      let userInfo = wx.getStorageSync('userInfo') || {};
+      if (profile.avatar) {
+        userInfo.avatarUrl = profile.avatar;
+      }
+      if (profile.nickname) {
+        userInfo.nickName = profile.nickname;
+      }
+      if (profile.gender !== undefined) {
+        userInfo.gender = profile.gender;
+      }
+      wx.setStorageSync('userInfo', userInfo);
+      return res;
+    }
+    return Promise.reject(res);
+  });
+}
+
 module.exports = {
   loginByWeixin,
   checkLogin,
+  updateProfile,
 };

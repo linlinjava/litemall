@@ -32,6 +32,7 @@ module.exports = {
   AuthRegisterCaptcha: WxApiRoot + 'auth/regCaptcha', //验证码
   AuthBindPhone: WxApiRoot + 'auth/bindPhone', //绑定微信手机号
   AuthInfo: WxApiRoot + 'auth/info', //获取当前用户信息（含手机号）
+  AuthProfile: WxApiRoot + 'auth/profile', //更新用户头像昵称
 
   GoodsCount: WxApiRoot + 'goods/count', //统计商品总数
   GoodsList: WxApiRoot + 'goods/list', //获得商品列表

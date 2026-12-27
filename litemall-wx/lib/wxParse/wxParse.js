@@ -90,26 +90,20 @@ function wxAutoImageCal(originalWidth, originalHeight,that,bindName) {
   var windowWidth = 0, windowHeight = 0;
   var autoWidth = 0, autoHeight = 0;
   var results = {};
-  wx.getSystemInfo({
-    success: function (res) {
-      var padding = that.data[bindName].view.imagePadding;
-      windowWidth = res.windowWidth-2*padding;
-      windowHeight = res.windowHeight;
-      //判断按照那种方式进行缩放
-      // console.log("windowWidth" + windowWidth);
-      if (originalWidth > windowWidth) {//在图片width大于手机屏幕width时候
-        autoWidth = windowWidth;
-        // console.log("autoWidth" + autoWidth);
-        autoHeight = (autoWidth * originalHeight) / originalWidth;
-        // console.log("autoHeight" + autoHeight);
-        results.imageWidth = autoWidth;
-        results.imageheight = autoHeight;
-      } else {//否则展示原来的数据
-        results.imageWidth = originalWidth;
-        results.imageheight = originalHeight;
-      }
-    }
-  })
+  var info = wx.canIUse('getWindowInfo') ? wx.getWindowInfo() : wx.getSystemInfoSync();
+  var padding = that.data[bindName].view.imagePadding;
+  windowWidth = info.windowWidth - 2 * padding;
+  windowHeight = info.windowHeight;
+  //判断按照那种方式进行缩放
+  if (originalWidth > windowWidth) {//在图片width大于手机屏幕width时候
+    autoWidth = windowWidth;
+    autoHeight = (autoWidth * originalHeight) / originalWidth;
+    results.imageWidth = autoWidth;
+    results.imageheight = autoHeight;
+  } else {//否则展示原来的数据
+    results.imageWidth = originalWidth;
+    results.imageheight = originalHeight;
+  }
   return results;
 }
 
