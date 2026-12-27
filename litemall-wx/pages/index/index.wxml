@@ -45,7 +45,7 @@
                 </view>
                 <view class="coupon_msg">
                     <view class="coupon_condition">
-                        <view class="coupon_tag">
+                        <view class="coupon_tag" wx:if="{{item.tag}}">
                             <view class="coupon_tag_text">{{item.tag}}</view>
                         </view>
                         <view class="text">{{item.name}}</view>

@@ -472,94 +472,108 @@
 /* 优惠券 */
 .coupon_item {
     position: relative;
-    /* background: linear-gradient(to right, #cfa568, #e3bf79); */
-    background: linear-gradient(136deg,#fdda96 0,#e3ad61 100%);
-    margin: 0 .5rem;
-    margin-bottom: .75rem;
+    margin: 0 30rpx 22rpx;
     display: flex;
-    border-radius: .3rem;
-}
-.coupon_item view {
-    color: #fff;
+    align-items: stretch;
+    min-height: 172rpx;
+    background: #fff;
+    border-radius: 16rpx;
+    overflow: hidden;
+    box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
 }
 
 .coupon_price {
     display: flex;
     position: relative;
-    width: 6rem;
-    font-size: .7rem;
+    width: 200rpx;
+    flex-shrink: 0;
     text-align: center;
-    -webkit-justify-content: center;
-    -ms-flex-pack: center;
     justify-content: center;
-    -webkit-align-items: center;
-    -ms-flex-align: center;
     align-items: center;
-    border-radius: .2rem;
-    -webkit-box-shadow: 0 0.1rem 0.4rem 0 rgb(0 0 0 / 5%);
-    box-shadow: 0 0.1rem 0.4rem 0 rgb(0 0 0 / 5%);
-    background: linear-gradient(136deg,#ff8787 0,#fb3636 100%);
+    background: linear-gradient(145deg, #ff7d6b 0%, #f5443c 100%);
+    border-right: 2rpx dashed rgba(255, 255, 255, 0.6);
 }
-.coupon_price .price{
-    line-height: 1;
-    font-size: 1.8rem;
-}
-.coupon_price .p{
-    margin-top: .25rem;
-    font-size: .6rem;
-    line-height: 1;
-}
-.coupon_msg{
-    flex: 1;
-    overflow: hidden;
-    padding: .3rem 0 0 .35rem;
-}
-.coupon_condition{
-    min-height: 1.8rem;
-    line-height: .95rem;
-    font-size: .6rem;
-    padding-right: .6rem;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    display: -webkit-box;
-    display: -webkit-inline-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-}
-.coupon_condition .text{
-    font-size: 0.8rem;
-    vertical-align: middle;
-    display: inline;
-    user-select: none;
-    white-space: pre-wrap;
-}
-.coupon_tag{
-    display: inline-block;
-    height: .7rem;
+
+.coupon_price .price {
     color: #fff;
-    line-height: .7rem;
-    text-align: center;
-    padding: 0 .25rem;
-    border-radius: .35rem;
-    margin-right: .25rem;
-    border-color: #fe5b5b;
-    background-color: #fe5b5b;
+    line-height: 1.1;
+    font-size: 56rpx;
+    font-weight: 700;
+    letter-spacing: -1rpx;
 }
-.coupon_tag_text{
-    font-size: .5rem;
+
+.coupon_price .p {
+    color: #fff;
+    margin-top: 12rpx;
+    font-size: 22rpx;
+    line-height: 1;
+    opacity: 0.9;
 }
-.coupon_instruction{
-    min-width: 7.5rem;
-    height: .95rem;
-    line-height: .95rem;
-    padding-right: .6rem;
-    text-overflow: ellipsis;
+
+.coupon_msg {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 22rpx 28rpx;
+    background: linear-gradient(135deg, #fff3ef 0%, #ffdfd6 100%);
+}
+
+.coupon_condition {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
     overflow: hidden;
 }
-.coupon_date{
-    font-size: .65rem;
-    /* line-height: .5rem; */
-    padding: .5rem 0;
-    padding-right: .5rem;
-    width: 100%;
+
+.coupon_condition .text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #5c2c26;
+    line-height: 1.3;
+    margin-left: 12rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.coupon_tag {
+    display: inline-block;
+    height: auto;
+    line-height: 1.4;
+    color: #f5443c;
+    text-align: center;
+    padding: 2rpx 12rpx;
+    border-radius: 20rpx;
+    border: 1rpx solid #ffc9bf;
+    background-color: rgba(255, 255, 255, 0.7);
+    flex-shrink: 0;
+}
+
+.coupon_tag_text {
+    font-size: 20rpx;
+}
+
+.coupon_instruction {
+    margin-top: 14rpx;
+    height: 34rpx;
+    line-height: 34rpx;
+    font-size: 24rpx;
+    color: #9e6b62;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.coupon_date {
+    margin-top: 14rpx;
+    padding-top: 12rpx;
+    border-top: 1rpx dashed rgba(245, 68, 60, 0.15);
+    font-size: 22rpx;
+    color: #b98d84;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
