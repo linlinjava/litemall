@@ -34,10 +34,6 @@ Page({
       title: '加载中',
     });
 
-    setTimeout(function() {
-      wx.hideLoading()
-    }, 2000);
-
     let that = this;
     util.request(api.OrderDetail, {
       orderId: that.data.orderId

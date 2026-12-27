@@ -99,6 +99,7 @@ Page({
       wx.navigateTo({
         url: "/pages/auth/login/login"
       });
+      return false;
     }
 
     let that = this;

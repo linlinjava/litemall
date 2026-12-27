@@ -11,7 +11,8 @@ Page({
     },
     columns: ['未收货退款', '不退货退款', '退货退款'],
     contentLength: 0,
-    fileList: []
+    fileList: [],
+    submitting: false
   },
   onLoad: function (options) {
     // 页面初始化 options为页面跳转所带来的参数
@@ -24,10 +25,6 @@ Page({
     wx.showLoading({
       title: '加载中',
     });
-
-    setTimeout(function () {
-      wx.hideLoading()
-    }, 2000);
 
     let that = this;
     util.request(api.OrderDetail, {
@@ -47,10 +44,14 @@ Page({
     });
   },
   deleteImage (event) {
+    const index = event.detail.index;
     const { fileList = [] } = this.data;
-    fileList.splice(event.detail.index, 1)
+    const pictures = this.data.aftersale.pictures || [];
+    fileList.splice(index, 1);
+    pictures.splice(index, 1);
     this.setData({
-      fileList: fileList
+      fileList: fileList,
+      'aftersale.pictures': pictures
     })
   },
   afterRead(event) {
@@ -61,15 +62,32 @@ Page({
       filePath: file.path,
       name: 'file',
       success: function (res) {
-        var _res = JSON.parse(res.data);
+        var _res;
+        try {
+          _res = JSON.parse(res.data);
+        } catch (e) {
+          wx.showModal({
+            title: '错误',
+            content: '上传失败',
+            showCancel: false
+          });
+          return;
+        }
         if (_res.errno === 0) {
-          var url = _res.data.url
-          that.data.aftersale.pictures.push(url)
+          var url = _res.data.url;
+          const pictures = that.data.aftersale.pictures.concat(url);
           const { fileList = [] } = that.data;
           fileList.push({ ...file, url: url });
           that.setData({
-            fileList: fileList
-          })
+            fileList: fileList,
+            'aftersale.pictures': pictures
+          });
+        } else {
+          wx.showModal({
+            title: '错误',
+            content: _res.errmsg || '上传失败',
+            showCancel: false
+          });
         }
       },
       fail: function (e) {
@@ -118,16 +136,20 @@ Page({
   },
   submit: function () {
     let that = this;
+    if (that.data.submitting) {
+      return false;
+    }
     if (that.data.aftersale.type == undefined) {
       util.showErrorToast('请选择退款类型');
       return false;
     }
 
-    if (that.data.reason == '') {
+    if (!that.data.aftersale.reason) {
       util.showErrorToast('请输入退款原因');
       return false;
     }
 
+    that.setData({ submitting: true });
     wx.showLoading({
       title: '提交中...',
       mask: true,
@@ -151,6 +173,7 @@ Page({
           }
         });
       } else {
+        that.setData({ submitting: false });
         util.showErrorToast(res.errmsg);
       }
 

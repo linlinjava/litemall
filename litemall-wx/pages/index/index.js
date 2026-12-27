@@ -78,10 +78,6 @@ Page({
         wx.navigateTo({
           url: '../goods/goods?grouponId=' + id
         });
-      } else {
-        wx.navigateTo({
-          url: '../index/index'
-        });
       }
     }
 

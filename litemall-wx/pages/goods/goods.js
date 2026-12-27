@@ -178,18 +178,16 @@ Page({
         
         //如果是通过分享的团购参加团购，则团购项目应该与分享的一致并且不可更改
         if (that.data.isGroupon) {
-          let groupons = that.data.groupon;
-          for (var i = 0; i < groupons.length; i++) {
-            if (groupons[i].id != that.data.grouponLink.rulesId) {
-              groupons.splice(i, 1);
-            }
-          }
-          groupons[0].checked = true;
-          //重设团购规格
-          that.setData({
-            groupon: groupons
+          let groupons = that.data.groupon.filter(function(item) {
+            return item.id == that.data.grouponLink.rulesId;
           });
-
+          if (groupons.length > 0) {
+            groupons[0].checked = true;
+            //重设团购规格
+            that.setData({
+              groupon: groupons
+            });
+          }
         }
 
         if (res.data.userHasCollect == 1) {
@@ -420,7 +418,10 @@ Page({
       this.setData({
         id: parseInt(options.id)
       });
-      this.getGoodsInfo();
+      // grouponId 分支会在 getGrouponInfo 中再次调用 getGoodsInfo，避免重复请求
+      if (!options.grouponId) {
+        this.getGoodsInfo();
+      }
     }
 
     if (options.grouponId) {
@@ -476,6 +477,10 @@ Page({
         valueId: this.data.id
       }, "POST")
       .then(function(res) {
+        if (res.errno !== 0) {
+          util.showErrorToast(res.errmsg);
+          return;
+        }
         if (that.data.userHasCollect == 1) {
           that.setData({
             collect: false,

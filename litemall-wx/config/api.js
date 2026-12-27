@@ -1,12 +1,21 @@
-// 以下是业务服务器API地址
-// 本机开发时使用
-var WxApiRoot = 'http://localhost:8080/wx/';
-// 局域网测试使用
-// var WxApiRoot = 'http://192.168.1.3:8080/wx/';
-// 云平台部署时使用
-// var WxApiRoot = 'http://122.51.199.160:8080/wx/';
-// 云平台上线时使用
-// var WxApiRoot = 'https://www.menethil.com.cn/wx/';
+// 以下是业务服务器API地址，按小程序运行环境自动选择，避免上线后仍请求本机地址
+var EnvApiRoot = {
+  develop: 'http://localhost:8080/wx/',   // 开发版（本机开发，需在开发者工具勾选“不校验合法域名”）
+  trial: 'https://www.menethil.com.cn/wx/', // 体验版
+  release: 'https://www.menethil.com.cn/wx/' // 正式版
+};
+
+var envVersion = 'release';
+try {
+  var accountInfo = wx.getAccountInfoSync();
+  if (accountInfo && accountInfo.miniProgram && accountInfo.miniProgram.envVersion) {
+    envVersion = accountInfo.miniProgram.envVersion;
+  }
+} catch (e) {
+  // 基础库不支持时默认使用正式环境
+}
+
+var WxApiRoot = EnvApiRoot[envVersion] || EnvApiRoot.release;
 
 module.exports = {
   IndexUrl: WxApiRoot + 'home/index', //首页数据接口

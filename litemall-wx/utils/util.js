@@ -1,5 +1,6 @@
 var api = require('../config/api.js');
-var app = getApp();
+
+var navigatingToLogin = false;
 
 function formatTime(date) {
   var year = date.getFullYear()
@@ -19,8 +20,46 @@ function formatNumber(n) {
   return n[1] ? n : '0' + n
 }
 
+function clearLoginState() {
+  try {
+    ['userInfo', 'token', 'cartId', 'couponId', 'userCouponId', 'grouponRulesId', 'grouponLinkId'].forEach(function(key) {
+      wx.removeStorageSync(key);
+    });
+  } catch (e) {
+    // 忽略存储清理异常
+  }
+}
+
+function navigateToLogin() {
+  var pages = getCurrentPages();
+  var loginIndex = -1;
+  for (var i = 0; i < pages.length; i++) {
+    if (pages[i].route === 'pages/auth/login/login') {
+      loginIndex = i;
+      break;
+    }
+  }
+  if (loginIndex >= 0) {
+    if (loginIndex < pages.length - 1) {
+      wx.navigateBack({ delta: pages.length - 1 - loginIndex });
+    }
+    return;
+  }
+  if (navigatingToLogin) {
+    return;
+  }
+  navigatingToLogin = true;
+  wx.navigateTo({
+    url: '/pages/auth/login/login',
+    complete: function() {
+      navigatingToLogin = false;
+    }
+  });
+}
+
 /**
- * 封封微信的的request
+ * 统一封装微信 request：收敛登录过期、网络异常与错误提示
+ * 统一 resolve 业务响应对象（异常时为 { errno: -1, errmsg }），避免 Promise 悬空或未捕获拒绝
  */
 function request(url, data = {}, method = "GET") {
   // 过滤 undefined/null，避免被序列化为 "undefined" 字符串导致后端 Integer 参数转换失败
@@ -30,59 +69,43 @@ function request(url, data = {}, method = "GET") {
       cleanData[key] = data[key];
     }
   });
-  return new Promise(function(resolve, reject) {
+  return new Promise(function(resolve) {
     wx.request({
       url: url,
       data: cleanData,
       method: method,
       header: {
         'Content-Type': 'application/json',
-        'X-Litemall-Token': wx.getStorageSync('token')
+        'X-Litemall-Token': wx.getStorageSync('token') || ''
       },
       success: function(res) {
-
-        if (res.statusCode == 200) {
-
+        if (res.statusCode == 200 && res.data && typeof res.data === 'object') {
           if (res.data.errno == 501) {
-            // 清除登录相关内容
-            try {
-              wx.removeStorageSync('userInfo');
-              wx.removeStorageSync('token');
-            } catch (e) {
-              // Do something when catch error
-            }
-            // 切换到登录页面
-            wx.navigateTo({
-              url: '/pages/auth/login/login'
-            });
+            clearLoginState();
+            navigateToLogin();
+            resolve({ errno: 501, errmsg: res.data.errmsg || '请先登录' });
           } else {
             resolve(res.data);
           }
-        } else {
-          reject(res.errMsg);
+          return;
         }
-
+        var msg = (res.errMsg && res.errMsg !== 'request:ok') ? res.errMsg : '服务异常，请稍后重试';
+        showErrorToast(msg);
+        resolve({ errno: -1, errmsg: msg });
       },
       fail: function(err) {
-        reject(err)
+        var msg = (err && err.errMsg) || '网络异常，请稍后重试';
+        showErrorToast(msg);
+        resolve({ errno: -1, errmsg: msg });
       }
     })
   });
 }
 
 function redirect(url) {
-
-  //判断页面是否需要登录
-  if (false) {
-    wx.redirectTo({
-      url: '/pages/auth/login/login'
-    });
-    return false;
-  } else {
-    wx.redirectTo({
-      url: url
-    });
-  }
+  wx.redirectTo({
+    url: url
+  });
 }
 
 function showErrorToast(msg) {
@@ -96,5 +119,7 @@ module.exports = {
   formatTime,
   request,
   redirect,
-  showErrorToast
+  showErrorToast,
+  clearLoginState,
+  navigateToLogin
 }

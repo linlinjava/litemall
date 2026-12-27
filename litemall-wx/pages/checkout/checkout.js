@@ -20,7 +20,8 @@ Page({
     userCouponId: 0,
     message: '',
     grouponLinkId: 0, //参与的团购
-    grouponRulesId: 0 //团购规则ID
+    grouponRulesId: 0, //团购规则ID
+    submitting: false //防止重复提交订单
   },
   onLoad: function(options) {
     // 页面初始化 options为页面跳转所带来的参数
@@ -120,10 +121,15 @@ Page({
 
   },
   submitOrder: function() {
+    if (this.data.submitting) {
+      return false;
+    }
     if (this.data.addressId <= 0) {
       util.showErrorToast('请选择收货地址');
       return false;
     }
+    let that = this;
+    that.setData({ submitting: true });
     util.request(api.OrderSubmit, {
       cartId: this.data.cartId,
       addressId: this.data.addressId,
@@ -134,29 +140,28 @@ Page({
       grouponLinkId: this.data.grouponLinkId
     }, 'POST').then(res => {
       if (res.errno === 0) {
-
-        // 下单成功，重置couponId
+        // 下单成功，清理本次结算相关的本地缓存，避免污染下次下单
         try {
           wx.setStorageSync('couponId', 0);
-        } catch (error) {
-
-        }
+          wx.removeStorageSync('cartId');
+          wx.removeStorageSync('grouponRulesId');
+          wx.removeStorageSync('grouponLinkId');
+        } catch (error) {}
 
         const orderId = res.data.orderId;
         const grouponLinkId = res.data.grouponLinkId;
-        const payed = res.data.payed
+        const payed = res.data.payed;
         if (payed) {
           wx.redirectTo({
             url: '/pages/payResult/payResult?status=1&orderId=' + orderId
           });
-          return
+          return;
         }
         util.request(api.OrderPrepay, {
           orderId: orderId
         }, 'POST').then(function(res) {
           if (res.errno === 0) {
             const payParam = res.data;
-            console.log("支付过程开始");
             wx.requestPayment({
               'timeStamp': payParam.timeStamp,
               'nonceStr': payParam.nonceStr,
@@ -164,7 +169,6 @@ Page({
               'signType': payParam.signType,
               'paySign': payParam.paySign,
               'success': function(res) {
-                console.log("支付过程成功");
                 if (grouponLinkId) {
                   setTimeout(() => {
                     wx.redirectTo({
@@ -178,13 +182,14 @@ Page({
                 }
               },
               'fail': function(res) {
-                console.log("支付过程失败");
+                if (res.errMsg && res.errMsg.indexOf('cancel') !== -1) {
+                  util.showErrorToast('已取消支付');
+                  that.setData({ submitting: false });
+                  return;
+                }
                 wx.redirectTo({
                   url: '/pages/payResult/payResult?status=0&orderId=' + orderId
                 });
-              },
-              'complete': function(res) {
-                console.log("支付过程结束")
               }
             });
           } else {
@@ -195,6 +200,7 @@ Page({
         });
 
       } else {
+        that.setData({ submitting: false });
         util.showErrorToast(res.errmsg);
       }
     });
