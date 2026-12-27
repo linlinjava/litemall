@@ -233,22 +233,19 @@
             </exclusions>
         </dependency>
 
+        <!-- 手工集成测试（短信/邮件/云存储/物流等依赖真实外部环境的用例）仍使用 JUnit 4；
+             自动化测试统一使用 JUnit 5（由 spring-boot-starter-test 提供） -->
         <dependency>
-            <groupId>org.powermock</groupId>
-            <artifactId>powermock-api-mockito</artifactId>
-            <version>1.6.6</version>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- 自动化集成测试用内存数据库：以 MySQL 兼容模式加载真实建表脚本与种子数据，
+             使 DB 相关测试无需外部 MySQL 即可在构建中执行；版本由 Boot 统一管理 -->
         <dependency>
-            <groupId>org.powermock</groupId>
-            <artifactId>powermock-module-junit4</artifactId>
-            <version>1.6.6</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-core</artifactId>
-            <version>1.10.19</version>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -269,35 +266,18 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- 遗留测试为手工集成测试：依赖 MySQL/Redis/短信/邮件/对象存储等外部环境，
-                         不纳入自动化构建（可在 IDE 中直接运行）；
-                         自动化覆盖由不依赖外部环境的单元测试承担。 -->
+                    <!-- 以下遗留测试依赖真实外部环境（短信/邮件平台凭据、云存储账号、
+                         物流 API、本地 MySQL 客户端），保留为 IDE 手工集成测试入口，
+                         不纳入自动化构建；其余测试（含基于 H2 内存库的 DB 集成测试）
+                         均不依赖外部环境，随构建自动执行。 -->
                     <excludes>
-                        <exclude>**/AdminConfigTest.java</exclude>
-                        <exclude>**/BcryptTest.java</exclude>
-                        <exclude>**/CreateShareImageTest.java</exclude>
-                        <exclude>**/DbTest.java</exclude>
-                        <exclude>**/PermissionTest.java</exclude>
-                        <exclude>**/AllinoneConfigTest.java</exclude>
                         <exclude>**/AliyunStorageTest.java</exclude>
-                        <exclude>**/AsyncTest.java</exclude>
-                        <exclude>**/CoreConfigTest.java</exclude>
                         <exclude>**/ExpressTest.java</exclude>
-                        <exclude>**/IntegerTest.java</exclude>
-                        <exclude>**/LocalStorageTest.java</exclude>
                         <exclude>**/MailTest.java</exclude>
                         <exclude>**/QiniuStorageTest.java</exclude>
                         <exclude>**/SmsTest.java</exclude>
-                        <exclude>**/TaskTest.java</exclude>
                         <exclude>**/TencentStorageTest.java</exclude>
-                        <exclude>**/BCryptTest.java</exclude>
-                        <exclude>**/DbConfigTest.java</exclude>
                         <exclude>**/DbUtilTest.java</exclude>
-                        <exclude>**/MapperReturnTest.java</exclude>
-                        <exclude>**/StatMapperTest.java</exclude>
-                        <exclude>**/StockTest.java</exclude>
-                        <exclude>**/BigDecimalTest.java</exclude>
-                        <exclude>**/WxConfigTest.java</exclude>
                     </excludes>
                 </configuration>
             </plugin>

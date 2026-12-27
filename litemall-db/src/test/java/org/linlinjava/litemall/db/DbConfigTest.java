@@ -1,23 +1,26 @@
 package org.linlinjava.litemall.db;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.linlinjava.litemall.db.testsupport.H2SpringBootTest;
+import org.linlinjava.litemall.db.testsupport.H2TestDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
-import org.springframework.test.context.junit4.SpringRunner;
-import org.springframework.test.context.web.WebAppConfiguration;
 
-@WebAppConfiguration
-@RunWith(SpringRunner.class)
-@SpringBootTest
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * 数据源配置装配：测试环境数据源必须被 H2 覆盖属性接管，
+ * 防止集成测试误连外部 MySQL。
+ */
+@H2SpringBootTest
 public class DbConfigTest {
+
     @Autowired
-    Environment environment;
+    private Environment environment;
 
     @Test
-    public void test() {
-        System.out.println(environment.getProperty("spring.datasource.druid.url"));
+    public void datasourceIsOverriddenToH2() {
+        assertEquals(H2TestDatabase.JDBC_URL, environment.getProperty("spring.datasource.druid.url"));
+        assertEquals("org.h2.Driver", environment.getProperty("spring.datasource.druid.driver-class-name"));
     }
 }

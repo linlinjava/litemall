@@ -41,7 +41,36 @@
 
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- 将真实建表脚本与种子数据纳入测试 classpath，供 H2 内存库初始化器加载，
+                 并随 test-jar 共享给其他模块的集成测试，保证测试与生产使用同一份 schema -->
+            <testResource>
+                <directory>sql</directory>
+                <targetPath>sql</targetPath>
+                <includes>
+                    <include>litemall_table.sql</include>
+                    <include>litemall_data.sql</include>
+                </includes>
+            </testResource>
+        </testResources>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>test-jar</id>
+                        <!-- 提前到测试类编译完成后产出，使 mvn test 阶段下游模块即可解析 test-jar -->
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.mybatis.generator</groupId>
                 <artifactId>mybatis-generator-maven-plugin</artifactId>
