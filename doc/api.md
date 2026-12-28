@@ -451,39 +451,15 @@ API应该存在版本控制，以保证兼容性。
 
 * 团购API完善
 
-### 1.11 Not Like Swagger
+### 1.11 springdoc 使用指南
 
-本项目不是很接受Swagger，基于以下考虑：
+本项目基于 springdoc 1.8.0 提供 OpenAPI 3.0 规范的在线接口文档，
+由 `AdminOpenApiConfiguration` 与 `WxOpenApiConfiguration` 分别装配管理端（`admin`）
+与小程序端（`wx`）两个分组，界面为官方 swagger-ui。
 
-* 前后端中立
-
-在前后端分离项目中，依赖后端的Swagger来生成项目API似乎不是很理想，
-这实际上把项目API设计工作过多地压在后端，同时前端也被迫依赖后端，
-因为后端如果没有写好文档注解，前端不可能了解API的输入输出。
-
-可能一种合理的做法应该这样：
-项目初期前后端一起完成一个完整基本的API文档，定义好交互规范和具体API的行为，然后双方同时开始开发工作；
-某个开发阶段，前端需要更多的数据或者新的API支持，此时也不需要立即联系后端（除非API产生破坏性变更），
-而是暂时基于mock和自定义mock数据独立开发；之后，在合适阶段（可以按照项目规定，例如三天或者周五），
-前后端再次沟通API的变更，后端了解需求后则可以接受、拒绝或者调整，当然变更必须要在API文档中体现和更新；
-下一个开发阶段，前端和后端能够再次基于最新的API文档来调整自己代码。
-最后项目测试时，只要前端对照API文档，后端也是对照API文档。
-
-* 后端代码简洁
-
-如果使用Swagger，为了得到完整的文档，需要在每一个方法前面加上多个文档注解，文档越是详尽，则注解越多，
-造成代码不是很简洁。特别是具备代码属性的注解和Swagger文档注解混杂在一起，可能不是很好。
-
-当然，本项目也简单地配置了OpenAPI在线文档(见`WxOpenApiConfiguration`和`AdminOpenApiConfiguration`)，
-基于springdoc实现，产出OpenAPI 3.0规范文档：
-* 本地文档界面链接：http://localhost:8080/swagger-ui.html
-* 本地文档数据端点：http://localhost:8080/v3/api-docs/admin（管理端）、http://localhost:8080/v3/api-docs/wx（小程序端）
-* 在线演示链接：http://122.51.199.160:8080/swagger-ui.html（上游旧版本部署，仅供参考）
-
-早期的swagger-bootstrap-ui增强界面（doc.html）已随springfox一并移除，统一使用官方swagger-ui。
-
-当然正如上文讨论，本项目不是很接受Swagger的理念，所以后端没有使用OpenAPI的相关文档注解（如`@Tag`、`@Operation`），
-这也导致了接口文档的不具可读性。如果开发者需要，可以自行在后端补充OpenAPI注解。
+需要说明的是，本项目的接口契约以本文档（api.md）为准：前后端先约定规范与接口行为，
+再各自对照开发测试；在线文档由控制器签名自动生成，作为辅助查阅与调试工具，
+因此控制器默认不添加文档注解以保持代码简洁（详见本节第 4 部分）。
 
 需要注意的是：
 > 接口文档面默认仅在开发环境开放。项目上线时设置 `springdoc.api-docs.enabled=false` 与 `springdoc.swagger-ui.enabled=false`，
@@ -497,6 +473,89 @@ springdoc:
   swagger-ui:
     enabled: false
 ```
+
+**（1）访问在线文档**
+
+开发环境启动应用后（默认端口 8080）：
+
+| 入口 | 地址 | 说明 |
+|---|---|---|
+| 文档界面 | `http://localhost:8080/swagger-ui.html` | 自动重定向至 `/swagger-ui/index.html` |
+| 管理端文档数据 | `http://localhost:8080/v3/api-docs/admin` | OpenAPI 3.0 JSON |
+| 小程序端文档数据 | `http://localhost:8080/v3/api-docs/wx` | OpenAPI 3.0 JSON |
+| 分组配置 | `http://localhost:8080/v3/api-docs/swagger-config` | UI 据此渲染分组下拉框 |
+
+界面右上角的分组下拉框可切换 `admin`（管理后台）与 `wx`（小程序端）。
+单独部署 `litemall-admin-api` 或 `litemall-wx-api` 时只有对应一侧的分组；
+聚合部署（`litemall-all` / `litemall-all-war`）时两个分组共存，标题各自独立。
+
+**（2）在线调试（Try it out）**
+
+展开任一接口，点击 **Try it out** 填写参数后 **Execute** 即可直接发起请求。
+注意鉴权口径与本项目一致：
+
+* 管理端接口受 Shiro 会话保护：先在 UI 中执行 `/admin/auth/login` 登录，
+  取响应中的会话 token，之后在其余管理端接口的 `X-Litemall-Admin-Token` 头中填入
+  （主认证通道，见 1.4.3 节）；同源浏览器会话下 Cookie 备用通道也可自动生效；
+* 小程序端接口受 JWT 保护：先执行 `/wx/auth/login` 获取响应中的 `token`，
+  再在需要鉴权的接口参数中手动填入 `X-Litemall-Token` 头（见 1.4 节）；
+* 触发限流时返回 429 与 `Retry-After` 头（见 1.9 节），属预期行为。
+
+**（3）分组机制与配置类**
+
+文档分组由 `AdminOpenApiConfiguration` / `WxOpenApiConfiguration` 中的
+`GroupedOpenApi` Bean 定义：`group` 指定分组名（决定数据端点路径 `/v3/api-docs/{group}`），
+`packagesToScan` 限定扫描的控制器包，`addOpenApiCustomiser` 以分组级定制器附加
+标题/描述等元信息。聚合部署时两侧分组共存、元信息互不覆盖，因此**不要**改用全局
+`OpenAPI` Bean 承载元信息（springdoc 1.x 全局只接受一个，会互相覆盖标题）。
+
+新增一侧文档分组时，仿照现有配置类声明一个 `GroupedOpenApi` Bean 即可，
+springdoc 自动装配，无需任何 `@Enable` 注解。
+
+**（4）补充文档注解提升可读性**
+
+本项目控制器默认不带文档注解（接口契约以本文档为准，见本节开头说明），自动生成的文档以路径与参数类型为主。
+开发者如需更详尽的说明，可按 OpenAPI 3 注解自行补充，例如：
+
+```java
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "首页服务", description = "小程序首页聚合数据")
+@RestController
+@RequestMapping("/wx/home")
+public class WxHomeController {
+
+    @Operation(summary = "首页数据", description = "返回轮播、栏目、新品、热销等首页聚合数据")
+    @GetMapping("/index")
+    public Object index() { ... }
+}
+```
+
+常用注解：`@Tag`（控制器分组）、`@Operation`（接口摘要/说明）、
+`@Parameter`（参数说明）、`@Schema`（实体字段说明，标注在域对象字段上）。
+注解来自 springdoc 传递引入的 `swagger-annotations`（2.x 线，OpenAPI 3 规范），
+注意不要误用旧 springfox 时代的 `io.swagger.annotations.*`（1.x，Swagger 2 规范）。
+
+**（5）导出与工具链**
+
+`/v3/api-docs/{group}` 输出的标准 OpenAPI 3.0 JSON 可直接导入 Postman、Apifox，
+或交给 openapi-generator 等代码生成器产出客户端 SDK；这也是迁移到 OpenAPI 3 后
+相对 Swagger 2.0 的主要工具链收益。
+
+**（6）常用配置属性**
+
+| 属性 | 默认值 | 说明 |
+|---|---|---|
+| `springdoc.api-docs.enabled` | `true` | 文档数据端点开关，生产置 `false` |
+| `springdoc.swagger-ui.enabled` | `true` | 文档界面开关，生产置 `false` |
+| `springdoc.api-docs.path` | `/v3/api-docs` | 数据端点基础路径 |
+| `springdoc.swagger-ui.path` | `/swagger-ui.html` | 界面入口路径 |
+| `springdoc.swagger-ui.operations-sorter` | 无 | 接口排序方式，如 `method` |
+| `springdoc.packages-to-scan` | 全部 | 全局扫描包限定（本项目已在分组级限定，无需设置） |
+
+两项开关相互独立：只关 `api-docs` 时界面仍在但无数据可加载；
+生产环境务必两项同时置 `false`（deploy/docker 模板已如此配置）。
 
 ## 2 商城API服务
 
