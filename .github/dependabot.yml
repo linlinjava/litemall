@@ -1,0 +1,58 @@
+version: 2
+
+updates:
+  # 后端 Maven 依赖：仅提议非大版本升级，Spring Boot 2.x / javax 为项目基线，不自动升级到 3.x
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.springframework:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "javax.*:*"
+        update-types: ["version-update:semver-major"]
+
+  # 管理后台前端：Vue 2 技术栈为项目基线，忽略 Vue 3 大版本升级
+  - package-ecosystem: "npm"
+    directory: "/litemall-admin"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: "vue"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vue-router"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vuex"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "element-ui"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vue/*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/litemall-vue"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: "vue"
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions 工作流所用 action 保持更新
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
