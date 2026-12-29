@@ -56,7 +56,7 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button @click="updateDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button type="primary" @click="updateData">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-permission="['POST /admin/storage/update']" type="primary" @click="updateData">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 

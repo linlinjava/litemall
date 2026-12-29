@@ -30,8 +30,8 @@
 
       <el-table-column align="center" :label="$t('goods_comment.table.actions')" width="200" class-name="small-padding fixed-width">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="handleReply(scope.row)">{{ $t('app.button.reply') }}</el-button>
-          <el-button type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
+          <el-button v-permission="['POST /admin/order/reply']" type="primary" size="mini" @click="handleReply(scope.row)">{{ $t('app.button.reply') }}</el-button>
+          <el-button v-permission="['POST /admin/comment/delete']" type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -47,7 +47,7 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button @click="replyFormVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button type="primary" @click="reply">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-permission="['POST /admin/order/reply']" type="primary" @click="reply">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 

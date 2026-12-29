@@ -243,7 +243,7 @@
 
     <div class="op-container">
       <el-button @click="handleCancel">{{ $t('app.button.cancel') }}</el-button>
-      <el-button type="primary" @click="handleEdit">{{ $t('goods_edit.button.edit') }}</el-button>
+      <el-button v-permission="['POST /admin/goods/update']" type="primary" @click="handleEdit">{{ $t('goods_edit.button.edit') }}</el-button>
     </div>
 
   </div>

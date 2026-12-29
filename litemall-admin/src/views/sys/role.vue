@@ -37,8 +37,8 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button @click="dialogFormVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button v-if="dialogStatus=='create'" type="primary" @click="createData">{{ $t('app.button.confirm') }}</el-button>
-        <el-button v-else type="primary" @click="updateData">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-if="dialogStatus=='create'" v-permission="['POST /admin/role/create']" type="primary" @click="createData">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-else v-permission="['POST /admin/role/update']" type="primary" @click="updateData">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 
@@ -59,7 +59,7 @@
       </el-tree>
       <div slot="footer" class="dialog-footer">
         <el-button @click="permissionDialogFormVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button type="primary" @click="updatePermission">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-permission="['POST /admin/role/permissions']" type="primary" @click="updatePermission">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 

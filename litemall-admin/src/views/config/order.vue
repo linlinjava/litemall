@@ -21,7 +21,7 @@
       </el-form-item>
       <el-form-item>
         <el-button @click="cancel">{{ $t('app.button.cancel') }}</el-button>
-        <el-button type="primary" @click="update">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-permission="['POST /admin/config/order']" type="primary" @click="update">{{ $t('app.button.confirm') }}</el-button>
       </el-form-item>
     </el-form>
   </div>

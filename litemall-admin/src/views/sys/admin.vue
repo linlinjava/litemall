@@ -73,8 +73,8 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button @click="dialogFormVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button v-if="dialogStatus=='create'" type="primary" @click="createData">{{ $t('app.button.confirm') }}</el-button>
-        <el-button v-else type="primary" @click="updateData">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-if="dialogStatus=='create'" v-permission="['POST /admin/admin/create']" type="primary" @click="createData">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-else v-permission="['POST /admin/admin/update']" type="primary" @click="updateData">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 
@@ -93,7 +93,7 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button @click="resetDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button type="primary" :loading="resetLoading" @click="confirmResetPassword">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-permission="['POST /admin/admin/resetPassword']" type="primary" :loading="resetLoading" @click="confirmResetPassword">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 
