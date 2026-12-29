@@ -72,10 +72,16 @@
 		    <artifactId>java-jwt</artifactId>
 		</dependency>
 
-        <!-- 健康探针：仅暴露 /actuator/health，供负载均衡与容器探活 -->
+        <!-- 健康探针 /actuator/health 供负载均衡与容器探活；
+             prometheus 端点输出 micrometer 指标，仅供内网监控系统抓取，不经公网反向代理暴露 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Prometheus 指标注册器：自动装配 /actuator/prometheus 抓取端点，版本由 Boot BOM 管理 -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
     </dependencies>

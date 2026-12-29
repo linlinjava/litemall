@@ -28,6 +28,7 @@
   * `基础系统`前端提交 package-lock.json（litemall-admin / litemall-vue），CI 改用 npm ci 确定性安装，修复无 lockfile 时依赖漂移导致新版 babel 转译 async 缺失 regenerator-runtime 的构建失败；litemall-vue 显式声明 regenerator-runtime 依赖
   * `基础系统`新增 OWASP dependency-check 定时漏洞扫描工作流：每周一 + 手动触发，聚合扫描全模块依赖，CVSS≥7 失败，支持 NVD API Key 加速
   * `基础系统`接口文档从 springfox 迁移至 springdoc 1.8.0（OpenAPI 3 规范）：删除 3 处反射/BeanFactory 兼容补丁与 swagger-bootstrap-ui 增强界面，统一官方 swagger-ui；生产开关改用 springdoc 标准属性（api-docs 与 swagger-ui 双开关）；移除 springfox 专用的 ant_path_matcher 覆写，恢复 Boot 默认路径匹配；api.md 新增 springdoc 使用指南（访问入口、在线调试鉴权、分组机制、注解增强、导出工具链、常用配置属性）
+  * `基础系统`接入 micrometer-prometheus 监控：四个部署模块引入 micrometer-registry-prometheus（版本由 Boot BOM 管理），actuator 暴露 health 与 prometheus 端点并附加 application 服务标签，输出 JVM/HTTP/连接池指标供 Prometheus 抓取；nginx 放行 health、对其余 actuator 路径 deny all，prometheus 指标仅供内网监控直连抓取；新增监控端点装配与暴露契约测试
 
 ## V 2.0.0
 

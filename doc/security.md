@@ -268,9 +268,23 @@ HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`）�
 
 springdoc 原生兼容 Boot 2.7 的 PathPatternParser 路径匹配与 actuator 端点映射，无需任何兼容补丁；聚合部署（litemall-all）时两侧分组共存，文档元信息经分组级定制器附加，各分组标题独立、互不覆盖。
 
-### 8.2 Actuator 最小暴露
+### 8.2 Actuator 最小暴露与监控
 
-仅暴露 `health` 端点，`show-details: never`——健康检查只返回 UP/DOWN，不泄露数据源、磁盘、依赖版本等内部信息。
+- `health` 端点供负载均衡与容器探活，`show-details: never`——只返回 UP/DOWN，不泄露数据源、磁盘、依赖版本等内部信息。
+- `prometheus` 端点（`micrometer-registry-prometheus`，版本由 Boot BOM 管理）输出 JVM 内存/线程、HTTP 请求耗时与计数、Druid 连接池等运行指标，供 Prometheus 抓取、Grafana 展示。指标含 URI 模式与内部运行数据，**仅供内网监控系统直连应用端口抓取，不得经公网反向代理暴露**：`doc/conf/nginx.conf` 已放行 `/actuator/health`、对其余 `/actuator/` 路径 `deny all`。
+- 除 `health`、`prometheus` 外的端点（`env`/`beans`/`configprops`/`heapdump` 等）一律不暴露。
+- 公共标签 `management.metrics.tags.application` 标识服务来源（聚合部署 `litemall`，独立部署 `litemall-admin` / `litemall-wx`），便于多服务面板区分。
+- 更严格的隔离可选：将 `management.server.port` 设为独立端口并仅绑定内网地址，使管理端点与业务端口分离（此时探活须改指向管理端口）。
+
+Prometheus 抓取配置示例（内网直连应用端口，不经公网代理）：
+
+```yaml
+scrape_configs:
+  - job_name: litemall
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['<应用内网地址>:8080']
+```
 
 ### 8.3 日志
 
@@ -368,6 +382,7 @@ springdoc 原生兼容 Boot 2.7 的 PathPatternParser 路径匹配与 actuator �
 | `StatMapperTest` | 经营统计按日聚合、仅计已完成订单 |
 | `DbTest` / `DbConfigTest` / `CoreConfigTest` / `AdminConfigTest` / `WxConfigTest` / `AllinoneConfigTest` | 各部署形态完整上下文启动冒烟、配置合并、数据源接管、聚合部署 OpenAPI 分组共存与各组元信息独立 |
 | `AdminOpenApiConfigurationTest` / `WxOpenApiConfigurationTest` | OpenAPI 文档分组名与扫描包边界、文档元信息契约 |
+| `ActuatorMonitoringTest` | prometheus 端点产出指标与服务标签、health 探活可用、未暴露端点（env）404、Prometheus 注册器装配 |
 | `PermissionTest` | 控制器权限注解扫描完整性（按钮级权限数据来源） |
 | `CreateShareImageTest` | 分享图合成与存储管线（小程序码 API 以本地替身隔离） |
 | `LocalStorageTest` / `AsyncTest` / `TaskTest` | 本地存储读写删闭环与路径穿越防护、@Async 有界线程池执行、延时任务调度顺序 |
@@ -387,7 +402,7 @@ springdoc 原生兼容 Boot 2.7 的 PathPatternParser 路径匹配与 actuator �
 - [ ] 接口限流默认开启（普通 20 次/秒、敏感 10 次/分钟），按实际流量评估 `litemall.security.rate-limit.*` 阈值；限流与 IP 封禁均依赖可信代理配置取真实客户端 IP。
 - [ ] `springdoc.api-docs.enabled=false` 且 `springdoc.swagger-ui.enabled=false`，关闭接口文档面。
 - [ ] 按需开启 `litemall_mall_ipblacklist` 系统配置，启用请求级注入检测与 IP 封禁。
-- [ ] 确认 actuator 仅暴露 health（默认已配置），管理端口不对外网开放。
+- [ ] 确认 actuator 仅暴露 health 与 prometheus（默认已配置）；prometheus 指标仅供内网监控直连抓取，公网反向代理已对其余 actuator 路径 `deny all`，管理端口不对外网开放。
 - [ ] 发布重启用 SIGTERM 触发优雅停机（`stop.sh` 默认行为），勿用 `kill -9`；容器部署确认 `stop_grace_period` ≥120s（compose 已配置）；前置负载均衡时先摘流再停机。
 - [ ] 会话超时 `litemall.admin.session-timeout-minutes` 按运营要求收紧。
 - [ ] 定期执行 `GET /admin/order/reconciliation` 对账，异常单人工核实后走退款流程。

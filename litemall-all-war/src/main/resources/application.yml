@@ -37,7 +37,12 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # health 供探活；prometheus 供内网监控系统抓取，不经公网反向代理暴露（见 nginx 与安全文档）
+        include: health,prometheus
   endpoint:
     health:
       show-details: never
+  metrics:
+    tags:
+      # 公共标签：在 Prometheus/Grafana 中标识服务来源
+      application: litemall
