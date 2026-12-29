@@ -271,10 +271,12 @@ springdoc 原生兼容 Boot 2.7 的 PathPatternParser 路径匹配与 actuator �
 ### 8.2 Actuator 最小暴露与监控
 
 - `health` 端点供负载均衡与容器探活，`show-details: never`——只返回 UP/DOWN，不泄露数据源、磁盘、依赖版本等内部信息。
-- `prometheus` 端点（`micrometer-registry-prometheus`，版本由 Boot BOM 管理）输出 JVM 内存/线程、HTTP 请求耗时与计数、Druid 连接池等运行指标，供 Prometheus 抓取、Grafana 展示。指标含 URI 模式与内部运行数据，**仅供内网监控系统直连应用端口抓取，不得经公网反向代理暴露**：`doc/conf/nginx.conf` 已放行 `/actuator/health`、对其余 `/actuator/` 路径 `deny all`。
+- `prometheus` 端点（`micrometer-registry-prometheus`，版本由 Boot BOM 管理）输出 JVM 内存/线程、HTTP 请求耗时与计数等运行指标，供 Prometheus 抓取、Grafana 展示。指标含 URI 模式与内部运行数据，**仅供内网监控系统直连应用端口抓取，不得经公网反向代理暴露**：`doc/conf/nginx.conf` 已放行 `/actuator/health`、对其余 `/actuator/` 路径 `deny all`。
 - 除 `health`、`prometheus` 外的端点（`env`/`beans`/`configprops`/`heapdump` 等）一律不暴露。
 - 公共标签 `management.metrics.tags.application` 标识服务来源（聚合部署 `litemall`，独立部署 `litemall-admin` / `litemall-wx`），便于多服务面板区分。
 - 更严格的隔离可选：将 `management.server.port` 设为独立端口并仅绑定内网地址，使管理端点与业务端口分离（此时探活须改指向管理端口）。
+
+> **安全边界警示（必须守住）**：`prometheus` 端点在应用层**无鉴权**——Shiro 过滤链不覆盖 actuator，限流过滤器亦豁免 `/actuator/` 以免干扰探活与抓取。其安全性完全依赖网络可达性：**应用端口（默认 8080）只能对内网/本机开放，公网入口只留反向代理的 80/443**。若云安全组/防火墙把 8080 开放到公网，请求将绕过 nginx 的 `deny all` 直达指标端点，泄露接口路径清单、流量画像与 JVM 内部状态。容器部署额外注意：compose 的 `"8080:8080"` 默认绑定 0.0.0.0，反向代理同机部署时建议改为 `"127.0.0.1:8080:8080"`。本机/内网直接访问该端点属预期行为，不是漏洞。
 
 Prometheus 抓取配置示例（内网直连应用端口，不经公网代理）：
 
@@ -402,7 +404,7 @@ scrape_configs:
 - [ ] 接口限流默认开启（普通 20 次/秒、敏感 10 次/分钟），按实际流量评估 `litemall.security.rate-limit.*` 阈值；限流与 IP 封禁均依赖可信代理配置取真实客户端 IP。
 - [ ] `springdoc.api-docs.enabled=false` 且 `springdoc.swagger-ui.enabled=false`，关闭接口文档面。
 - [ ] 按需开启 `litemall_mall_ipblacklist` 系统配置，启用请求级注入检测与 IP 封禁。
-- [ ] 确认 actuator 仅暴露 health 与 prometheus（默认已配置）；prometheus 指标仅供内网监控直连抓取，公网反向代理已对其余 actuator 路径 `deny all`，管理端口不对外网开放。
+- [ ] 确认 actuator 仅暴露 health 与 prometheus（默认已配置）。prometheus 端点无应用层鉴权，安全依赖网络隔离：**安全组/防火墙不得对公网开放应用端口（8080）**，公网入口只留反向代理的 80/443（nginx 已对其余 actuator 路径 `deny all`）；容器部署注意 compose 端口映射默认绑 0.0.0.0，反向代理同机时建议改 `127.0.0.1:8080:8080`（详见 §8.2 安全边界警示）。
 - [ ] 发布重启用 SIGTERM 触发优雅停机（`stop.sh` 默认行为），勿用 `kill -9`；容器部署确认 `stop_grace_period` ≥120s（compose 已配置）；前置负载均衡时先摘流再停机。
 - [ ] 会话超时 `litemall.admin.session-timeout-minutes` 按运营要求收紧。
 - [ ] 定期执行 `GET /admin/order/reconciliation` 对账，异常单人工核实后走退款流程。
