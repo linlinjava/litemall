@@ -825,7 +825,16 @@ export default {
       username: 'Username',
       password: 'Password',
       avatar: 'Avatar',
-      role_ids: 'Roles'
+      role_ids: 'Roles',
+      reset_username: 'Username',
+      new_password: 'New password',
+      confirm_password: 'Confirm password'
+    },
+    dialog: {
+      reset_password: 'Reset password'
+    },
+    button: {
+      reset_password: 'Reset password'
     },
     placeholder: {
       filter_username: 'Username',

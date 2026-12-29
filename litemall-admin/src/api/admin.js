@@ -16,17 +16,17 @@ export function createAdmin(data) {
   })
 }
 
-export function readminAdmin(data) {
+export function updateAdmin(data) {
   return request({
-    url: '/admin/readmin',
-    method: 'get',
+    url: '/admin/update',
+    method: 'post',
     data
   })
 }
 
-export function updateAdmin(data) {
+export function resetAdminPassword(data) {
   return request({
-    url: '/admin/update',
+    url: '/admin/resetPassword',
     method: 'post',
     data
   })

@@ -27,9 +27,10 @@
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('sys_admin.table.actions')" class-name="small-padding fixed-width">
+      <el-table-column align="center" :label="$t('sys_admin.table.actions')" min-width="220" class-name="small-padding fixed-width">
         <template slot-scope="scope">
           <el-button v-permission="['POST /admin/admin/update']" type="primary" size="mini" @click="handleUpdate(scope.row)">{{ $t('app.button.edit') }}</el-button>
+          <el-button v-permission="['POST /admin/admin/resetPassword']" type="warning" size="mini" @click="handleResetPassword(scope.row)">{{ $t('sys_admin.button.reset_password') }}</el-button>
           <el-button v-permission="['POST /admin/admin/delete']" type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
         </template>
       </el-table-column>
@@ -43,7 +44,7 @@
         <el-form-item :label="$t('sys_admin.form.username')" prop="username">
           <el-input v-model="dataForm.username" />
         </el-form-item>
-        <el-form-item :label="$t('sys_admin.form.password')" prop="password">
+        <el-form-item v-if="dialogStatus === 'create'" :label="$t('sys_admin.form.password')" prop="password">
           <el-input v-model="dataForm.password" type="password" auto-complete="off" />
         </el-form-item>
         <el-form-item :label="$t('sys_admin.form.avatar')" prop="avatar">
@@ -77,6 +78,25 @@
       </div>
     </el-dialog>
 
+    <!-- 重置密码对话框 -->
+    <el-dialog :visible.sync="resetDialogVisible" :title="$t('sys_admin.dialog.reset_password')" width="500px">
+      <el-form ref="resetForm" :rules="resetRules" :model="resetPwdForm" status-icon label-position="left" label-width="100px" style="width: 380px; margin-left:50px;">
+        <el-form-item :label="$t('sys_admin.form.reset_username')">
+          <el-input v-model="resetPwdForm.username" :disabled="true" />
+        </el-form-item>
+        <el-form-item :label="$t('sys_admin.form.new_password')" prop="password">
+          <el-input v-model="resetPwdForm.password" type="password" auto-complete="off" />
+        </el-form-item>
+        <el-form-item :label="$t('sys_admin.form.confirm_password')" prop="confirmPassword">
+          <el-input v-model="resetPwdForm.confirmPassword" type="password" auto-complete="off" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="resetDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
+        <el-button type="primary" :loading="resetLoading" @click="confirmResetPassword">{{ $t('app.button.confirm') }}</el-button>
+      </div>
+    </el-dialog>
+
   </div>
 </template>
 
@@ -107,7 +127,7 @@
 </style>
 
 <script>
-import { listAdmin, createAdmin, updateAdmin, deleteAdmin } from '@/api/admin'
+import { listAdmin, createAdmin, updateAdmin, resetAdminPassword, deleteAdmin } from '@/api/admin'
 import { roleOptions } from '@/api/role'
 import { uploadPath } from '@/api/storage'
 import { getToken } from '@/utils/auth'
@@ -148,6 +168,33 @@ export default {
           { required: true, message: '管理员名称不能为空', trigger: 'blur' }
         ],
         password: [{ required: true, message: '密码不能为空', trigger: 'blur' }]
+      },
+      resetDialogVisible: false,
+      resetLoading: false,
+      resetPwdForm: {
+        id: undefined,
+        username: undefined,
+        password: undefined,
+        confirmPassword: undefined
+      },
+      resetRules: {
+        password: [
+          { required: true, message: '新密码不能为空', trigger: 'blur' },
+          { min: 8, max: 32, message: '密码长度需为 8-32 位', trigger: 'blur' }
+        ],
+        confirmPassword: [
+          { required: true, message: '请再次输入新密码', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              if (value !== this.resetPwdForm.password) {
+                callback(new Error('两次输入的密码不一致'))
+              } else {
+                callback()
+              }
+            },
+            trigger: 'blur'
+          }
+        ]
       },
       downloadLoading: false
     }
@@ -236,7 +283,8 @@ export default {
       })
     },
     handleUpdate(row) {
-      this.dataForm = Object.assign({}, row)
+      // 编辑接口不接受密码字段，且列表响应的密码为空，避免残留上一条目的输入
+      this.dataForm = Object.assign({}, row, { password: undefined })
       this.dialogStatus = 'update'
       this.dialogFormVisible = true
       this.$nextTick(() => {
@@ -285,6 +333,42 @@ export default {
             message: response.data.errmsg
           })
         })
+    },
+    handleResetPassword(row) {
+      this.resetPwdForm = {
+        id: row.id,
+        username: row.username,
+        password: undefined,
+        confirmPassword: undefined
+      }
+      this.resetDialogVisible = true
+      this.$nextTick(() => {
+        this.$refs['resetForm'].clearValidate()
+      })
+    },
+    confirmResetPassword() {
+      this.$refs['resetForm'].validate(valid => {
+        if (valid) {
+          this.resetLoading = true
+          resetAdminPassword({ id: this.resetPwdForm.id, password: this.resetPwdForm.password })
+            .then(() => {
+              this.resetDialogVisible = false
+              this.$notify.success({
+                title: '成功',
+                message: '重置密码成功'
+              })
+            })
+            .catch(response => {
+              this.$notify.error({
+                title: '失败',
+                message: (response && response.data && response.data.errmsg) || '重置密码失败'
+              })
+            })
+            .finally(() => {
+              this.resetLoading = false
+            })
+        }
+      })
     },
     handleDownload() {
       this.downloadLoading = true

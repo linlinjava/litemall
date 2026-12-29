@@ -825,7 +825,16 @@ export default {
       username: '管理员名称',
       password: '管理员密码',
       avatar: '管理员头像',
-      role_ids: '管理员角色'
+      role_ids: '管理员角色',
+      reset_username: '管理员名称',
+      new_password: '新密码',
+      confirm_password: '确认新密码'
+    },
+    dialog: {
+      reset_password: '重置密码'
+    },
+    button: {
+      reset_password: '重置密码'
     },
     placeholder: {
       filter_username: '请输入管理员名称',
