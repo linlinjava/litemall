@@ -43,6 +43,7 @@ stages:
             export NODE_OPTIONS=--openssl-legacy-provider
             cd litemall-admin
             npm ci
+            npm run test:unit
             npm run build:prod
             cd ../litemall-vue
             npm ci

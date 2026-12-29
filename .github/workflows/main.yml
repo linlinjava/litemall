@@ -45,8 +45,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 前端：管理后台与轻商城 H5 的生产构建验证
-  # （仓库暂无单元测试脚本，以构建成功作为质量门禁）
+  # 前端：管理后台与轻商城 H5 的生产构建验证；
+  # 管理后台额外执行 Jest 单元测试（工具函数与错误监控）
   frontend:
     name: Frontend (${{ matrix.project }})
     runs-on: ubuntu-latest
@@ -79,6 +79,11 @@ jobs:
       # npm ci 严格按 lockfile 安装，杜绝依赖漂移导致的构建不一致
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+        working-directory: ${{ matrix.project }}
+
+      - name: Unit tests (litemall-admin)
+        if: matrix.project == 'litemall-admin'
+        run: npm run test:unit
         working-directory: ${{ matrix.project }}
 
       - name: Production build
