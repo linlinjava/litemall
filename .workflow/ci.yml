@@ -1,0 +1,59 @@
+# Gitee Go 质量门禁流水线
+# 与 .github/workflows/main.yml 的门禁口径一致：后端 Java 8 全量构建 + 自动化测试，
+# 前端 Node 22 生产构建。推送 master 与目标为 master 的 PR 触发，功能分支推送不触发以节省构建时长。
+# 首次使用需在 Gitee 仓库页面「流水线」入口开通 Gitee Go（账号须绑定手机号）。
+version: '1.0'
+name: ci
+displayName: CI 质量门禁
+
+stages:
+  - stage:
+    name: verify
+    displayName: 构建与测试
+    steps:
+      # 后端：JDK 8 与生产基线一致；clean verify 全反应堆构建并执行全部自动化测试
+      # （单元测试 + H2 内存库集成测试，无需外部数据库或云服务）。
+      # 构建镜像内置阿里云 Maven 仓库镜像，依赖下载走国内源。
+      - step: build@maven
+        name: backend_verify
+        displayName: 后端构建与测试（Java 8）
+        jdkVersion: 8
+        mavenVersion: 3.6.3
+        commands:
+          - mvn -B clean verify --no-transfer-progress
+
+      # 前端：官方 Node 插件最高仅提供 15.x，而本项目构建基线为 Node 22，
+      # 因此以插件自带 Node 为底座，在命令中从国内镜像安装 Node 22 并前置 PATH。
+      # 安装到 /tmp 避免发行版文件混入仓库目录。
+      - step: build@nodejs
+        name: frontend_build
+        displayName: 前端生产构建（Node 22）
+        nodeVersion: 14.16.0
+        commands:
+          - |
+            set -e
+            NODE_VERSION=v22.23.4
+            wget -q "https://npmmirror.com/mirrors/node/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.gz" -O /tmp/node22.tar.gz
+            mkdir -p /tmp/node22
+            tar -xzf /tmp/node22.tar.gz -C /tmp/node22 --strip-components=1
+            export PATH=/tmp/node22/bin:$PATH
+            node -v
+            npm config set registry https://registry.npmmirror.com
+            # webpack 4 的哈希算法依赖 OpenSSL 旧提供器，Node 17+ 必须开启兼容开关
+            export NODE_OPTIONS=--openssl-legacy-provider
+            cd litemall-admin
+            npm install
+            npm run build:prod
+            cd ../litemall-vue
+            npm install
+            npm run build:prod
+
+triggers:
+  push:
+    branches:
+      precise:
+        - master
+  pr:
+    branches:
+      precise:
+        - master
