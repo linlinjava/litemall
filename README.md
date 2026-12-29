@@ -75,7 +75,7 @@ litemall = Spring Boot后端 + Vue管理员前端 + 微信小程序用户前端 
     cd litemall
     mvn install
     mvn clean package
-    java -Dfile.encoding=UTF-8 -jar litemall-all/target/litemall-all-2.0.0-exec.jar
+    java -Dfile.encoding=UTF-8 -jar litemall-all/target/litemall-all-2.1.0-exec.jar
     ```
     
 4. 启动管理后台前端
