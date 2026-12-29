@@ -46,3 +46,19 @@ export function listCatAndBrand() {
     method: 'get'
   })
 }
+
+export function batchSaleGoods(data) {
+  return request({
+    url: '/goods/batch-sale',
+    method: 'post',
+    data
+  })
+}
+
+export function batchUpdateGoods(data) {
+  return request({
+    url: '/goods/batch-update',
+    method: 'post',
+    data
+  })
+}

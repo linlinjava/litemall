@@ -24,6 +24,7 @@ import permission from '@/directive/permission/index.js' // 权限判断指令
 import safeHtml from '@/directive/safe-html/index.js' // 富文本安全渲染指令
 
 import Print from '@/utils/print' // 打印
+import { installErrorMonitor } from '@/utils/errorMonitor' // 前端错误监控
 
 Vue.use(VueI18n)
 
@@ -74,6 +75,9 @@ Object.keys(filters).forEach(key => {
 })
 
 Vue.config.productionTip = false
+
+// 安装全局错误监控（控制台输出；配置 VUE_APP_ERROR_REPORT_URL 时同时上报）
+installErrorMonitor(Vue)
 
 new Vue({
   el: '#app',

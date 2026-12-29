@@ -73,3 +73,19 @@ export function listReconciliation() {
     method: 'get'
   })
 }
+
+export function batchShipOrder(data) {
+  return request({
+    url: '/order/batch-ship',
+    method: 'post',
+    data
+  })
+}
+
+export function remarkOrder(data) {
+  return request({
+    url: '/order/remark',
+    method: 'post',
+    data
+  })
+}
