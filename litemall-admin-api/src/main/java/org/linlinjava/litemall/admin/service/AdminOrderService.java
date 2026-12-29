@@ -157,8 +157,9 @@ public class AdminOrderService {
             // 并发退款已被先到事务处理，幂等返回成功
             return ResponseUtil.ok();
         } catch (LitemallException e) {
-            logger.error("退款处理失败 orderId=" + orderId + ": " + e.getMessage());
-            return ResponseUtil.fail(ORDER_REFUND_FAILED, e.getMessage());
+            // 失败详情只写服务端日志，返回前端统一文案，避免回显底层异常信息
+            logger.error("退款处理失败 orderId=" + orderId + ": " + e.getMessage(), e);
+            return ResponseUtil.fail(ORDER_REFUND_FAILED, "订单退款失败");
         }
 
         // 事务后通知（notifySmsTemplate 为 @Async 异步发送）
