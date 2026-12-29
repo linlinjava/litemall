@@ -1,0 +1,14 @@
+{
+  "name": "litemall-admin-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "管理后台关键路径 E2E 冒烟测试（Playwright）",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "install-browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

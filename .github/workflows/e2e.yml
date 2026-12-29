@@ -1,0 +1,55 @@
+name: E2E Smoke
+
+# 关键路径 E2E 冒烟为可选的部署后验证：不随每次推送触发，
+# 由已部署环境（前端可访问、后端已启动）手动执行，避免 CI 中拉起整套前后端服务。
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "管理后台前端访问地址（如 https://admin.example.com 或 http://localhost:9527）"
+        required: true
+        default: "http://localhost:9527"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Admin E2E smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install e2e dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: litemall-admin/e2e
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: litemall-admin/e2e
+
+      # 如需覆盖登录成功路径，可在仓库 Secrets 中配置 E2E_USERNAME / E2E_PASSWORD，
+      # 且部署环境需关闭登录验证码；未配置时登录用例自动跳过。
+      - name: Run smoke tests
+        env:
+          E2E_BASE_URL: ${{ github.event.inputs.base_url }}
+          E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: npm test
+        working-directory: litemall-admin/e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: litemall-admin/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
