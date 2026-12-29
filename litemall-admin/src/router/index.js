@@ -191,7 +191,7 @@ export const asyncRoutes = [
         component: () => import('@/views/mall/order'),
         name: 'order',
         meta: {
-          perms: ['GET /admin/order/list', 'GET /admin/order/detail', 'POST /admin/order/ship', 'POST /admin/order/refund', 'POST /admin/order/delete', 'POST /admin/order/reply'],
+          perms: ['GET /admin/order/list', 'GET /admin/order/reconciliation', 'GET /admin/order/detail', 'POST /admin/order/pay', 'POST /admin/order/ship', 'POST /admin/order/refund', 'POST /admin/order/delete', 'POST /admin/order/reply'],
           title: 'app.menu.mall_order',
           noCache: true
         }
@@ -201,7 +201,7 @@ export const asyncRoutes = [
         component: () => import('@/views/mall/aftersale'),
         name: 'aftersale',
         meta: {
-          perms: ['GET /admin/aftersale/list', 'GET /admin/aftersale/detail', 'POST /admin/order/receive', 'POST /admin/aftersale/complete', 'POST /admin/aftersale/reject'],
+          perms: ['GET /admin/aftersale/list', 'POST /admin/aftersale/recept', 'POST /admin/aftersale/reject', 'POST /admin/aftersale/refund'],
           title: 'app.menu.mall_aftersale',
           noCache: true
         }
@@ -265,7 +265,7 @@ export const asyncRoutes = [
         component: () => import('@/views/goods/edit'),
         name: 'goodsEdit',
         meta: {
-          perms: ['GET /admin/goods/detail', 'POST /admin/goods/update', 'POST /admin/goods/catAndBrand'],
+          perms: ['GET /admin/goods/detail', 'POST /admin/goods/update'],
           title: 'app.menu.goods_edit',
           noCache: true
         },

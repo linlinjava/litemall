@@ -11,7 +11,7 @@
 
     <div class="operator-container">
       <el-button v-permission="['POST /admin/notice/create']" class="filter-item" type="primary" icon="el-icon-edit" @click="handleCreate">{{ $t('app.button.create') }}</el-button>
-      <el-button v-permission="['GET /admin/notice/batch-delete']" class="filter-item" type="danger" icon="el-icon-delete" @click="handleBatchDelete">{{ $t('app.button.batch_delete') }}</el-button>
+      <el-button v-permission="['POST /admin/notice/batch-delete']" class="filter-item" type="danger" icon="el-icon-delete" @click="handleBatchDelete">{{ $t('app.button.batch_delete') }}</el-button>
     </div>
 
     <!-- 查询结果 -->
@@ -107,7 +107,7 @@ export default {
         create: '创建'
       },
       rules: {
-        name: [
+        title: [
           { required: true, message: '通知标题不能为空', trigger: 'blur' }
         ]
       },
