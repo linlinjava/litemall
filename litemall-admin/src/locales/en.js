@@ -309,6 +309,7 @@ export default {
       mobile: 'Mobile',
       ship_sn: 'Ship SN',
       ship_channel: 'Ship channel',
+      pay_id: 'Payment transaction ID',
       actions: 'Actions',
       detail_goods_name: 'Name',
       detail_goods_sn: 'Goods SN',
@@ -324,7 +325,8 @@ export default {
       detail: 'Details',
       pay: 'Pay',
       ship: 'Ship',
-      refund: 'Refund'
+      refund: 'Refund',
+      reconciliation: 'Reconciliation'
     },
     form: {
       detail_order_sn: 'Order SN',
@@ -354,12 +356,14 @@ export default {
       ship_channel: 'Please choose'
     },
     message: {
-      pay_confirm: 'Confirm that the current order (order number {order_sn}) has been paid offline?'
+      pay_confirm: 'Confirm that the current order (order number {order_sn}) has been paid offline?',
+      reconciliation_tip: 'The following orders are paid but cancelled. Please verify the payment records and handle the refund manually.'
     },
     button: {
       pay: 'Pay',
       ship: 'Ship',
       refund: 'Refund',
+      reconciliation: 'Reconciliation',
       detail_cancel: 'Cancel',
       detail_print: 'Print'
     }

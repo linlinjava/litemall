@@ -12,6 +12,7 @@
       </el-select>
       <el-button v-permission="['GET /admin/order/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
       <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
+      <el-button v-permission="['GET /admin/order/reconciliation']" class="filter-item" type="warning" icon="el-icon-warning-outline" @click="handleReconciliation">{{ $t('mall_order.button.reconciliation') }}</el-button>
     </div>
 
     <!-- 查询结果 -->
@@ -238,6 +239,25 @@
       </div>
     </el-dialog>
 
+    <!-- 对账查询对话框 -->
+    <el-dialog :visible.sync="reconciliationDialogVisible" :title="$t('mall_order.dialog.reconciliation')" width="800">
+      <div style="margin-bottom: 10px; color: #e6a23c;">{{ $t('mall_order.message.reconciliation_tip') }}</div>
+      <el-table v-loading="reconciliationLoading" :data="reconciliationList" border fit highlight-current-row>
+        <el-table-column align="center" :label="$t('mall_order.table.order_sn')" prop="orderSn" />
+        <el-table-column align="center" :label="$t('mall_order.table.order_status')" prop="orderStatus">
+          <template slot-scope="scope">
+            <el-tag>{{ scope.row.orderStatus | orderStatusFilter }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column align="center" :label="$t('mall_order.table.actual_price')" prop="actualPrice" />
+        <el-table-column align="center" :label="$t('mall_order.table.pay_id')" prop="payId" />
+        <el-table-column align="center" :label="$t('mall_order.table.pay_time')" prop="payTime" />
+      </el-table>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="reconciliationDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
+      </span>
+    </el-dialog>
+
   </div>
 </template>
 
@@ -287,9 +307,8 @@
 </style>
 
 <script>
-import { detailOrder, listOrder, listChannel, refundOrder, payOrder, deleteOrder, shipOrder } from '@/api/order'
+import { detailOrder, listOrder, listChannel, listReconciliation, refundOrder, payOrder, deleteOrder, shipOrder } from '@/api/order'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
-import checkPermission from '@/utils/permission' // 权限判断函数
 
 const statusMap = {
   101: '未付款',
@@ -380,6 +399,9 @@ export default {
         refundMoney: undefined
       },
       refundDialogVisible: false,
+      reconciliationDialogVisible: false,
+      reconciliationLoading: false,
+      reconciliationList: [],
       downloadLoading: false,
       channels: []
     }
@@ -389,7 +411,6 @@ export default {
     this.getChannel()
   },
   methods: {
-    checkPermission,
     getList() {
       this.listLoading = true
       if (this.listQuery.timeArray && this.listQuery.timeArray.length === 2) {
@@ -556,6 +577,17 @@ export default {
         const filterVal = ['id', 'orderSn', 'userId', 'orderStatus', 'isDelete', 'consignee', 'mobile', 'address']
         excel.export_json_to_excel2(tHeader, this.list, filterVal, '订单信息')
         this.downloadLoading = false
+      })
+    },
+    handleReconciliation() {
+      this.reconciliationLoading = true
+      this.reconciliationDialogVisible = true
+      listReconciliation().then(response => {
+        this.reconciliationList = response.data.data.list
+        this.reconciliationLoading = false
+      }).catch(() => {
+        this.reconciliationList = []
+        this.reconciliationLoading = false
       })
     },
     printOrder() {

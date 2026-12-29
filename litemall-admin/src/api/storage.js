@@ -16,14 +16,6 @@ export function createStorage(data) {
   })
 }
 
-export function readStorage(data) {
-  return request({
-    url: '/storage/read',
-    method: 'get',
-    data
-  })
-}
-
 export function updateStorage(data) {
   return request({
     url: '/storage/update',

@@ -309,6 +309,7 @@ export default {
       mobile: '收货电话',
       ship_sn: '物流单号',
       ship_channel: '物流渠道',
+      pay_id: '支付交易号',
       actions: '操作',
       detail_goods_name: '商品名称',
       detail_goods_sn: '商品编号',
@@ -324,7 +325,8 @@ export default {
       detail: '订单详情',
       pay: '订单收款',
       ship: '发货',
-      refund: '退款'
+      refund: '退款',
+      reconciliation: '对账查询'
     },
     form: {
       detail_order_sn: '订单编号',
@@ -354,12 +356,14 @@ export default {
       ship_channel: '请选择'
     },
     message: {
-      pay_confirm: '确认当前订单（订单编号 {order_sn} ) 已经完成线下收款  ？'
+      pay_confirm: '确认当前订单（订单编号 {order_sn} ) 已经完成线下收款  ？',
+      reconciliation_tip: '以下订单已支付但已被取消，请核对支付平台流水后联系用户人工处理退款。'
     },
     button: {
       pay: '收款',
       ship: '发货',
       refund: '退款',
+      reconciliation: '对账查询',
       detail_cancel: '取 消',
       detail_print: '打 印'
     }
