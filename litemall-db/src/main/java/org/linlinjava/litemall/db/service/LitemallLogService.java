@@ -27,12 +27,29 @@ public class LitemallLogService {
         logMapper.insertSelective(log);
     }
 
-    public List<LitemallLog> querySelective(String name, Integer page, Integer size, String sort, String order) {
+    public List<LitemallLog> querySelective(String name, String ip, Integer type, Boolean status,
+                                            LocalDateTime start, LocalDateTime end,
+                                            Integer page, Integer size, String sort, String order) {
         LitemallLogExample example = new LitemallLogExample();
         LitemallLogExample.Criteria criteria = example.createCriteria();
 
         if (!StringUtils.isEmpty(name)) {
             criteria.andAdminLike("%" + name + "%");
+        }
+        if (!StringUtils.isEmpty(ip)) {
+            criteria.andIpLike("%" + ip + "%");
+        }
+        if (type != null) {
+            criteria.andTypeEqualTo(type);
+        }
+        if (status != null) {
+            criteria.andStatusEqualTo(status);
+        }
+        if (start != null) {
+            criteria.andAddTimeGreaterThanOrEqualTo(start);
+        }
+        if (end != null) {
+            criteria.andAddTimeLessThanOrEqualTo(end);
         }
         criteria.andDeletedEqualTo(false);
 

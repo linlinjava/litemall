@@ -46,7 +46,9 @@ public class LitemallUserService {
         return userMapper.updateByPrimaryKeySelective(user);
     }
 
-    public List<LitemallUser> querySelective(String username, String mobile, Integer page, Integer size, String sort, String order) {
+    public List<LitemallUser> querySelective(String username, String mobile, Byte status,
+                                             LocalDateTime start, LocalDateTime end,
+                                             Integer page, Integer size, String sort, String order) {
         LitemallUserExample example = new LitemallUserExample();
         LitemallUserExample.Criteria criteria = example.createCriteria();
 
@@ -55,6 +57,15 @@ public class LitemallUserService {
         }
         if (!StringUtils.isEmpty(mobile)) {
             criteria.andMobileEqualTo(mobile);
+        }
+        if (status != null) {
+            criteria.andStatusEqualTo(status);
+        }
+        if (start != null) {
+            criteria.andAddTimeGreaterThanOrEqualTo(start);
+        }
+        if (end != null) {
+            criteria.andAddTimeLessThanOrEqualTo(end);
         }
         criteria.andDeletedEqualTo(false);
 
