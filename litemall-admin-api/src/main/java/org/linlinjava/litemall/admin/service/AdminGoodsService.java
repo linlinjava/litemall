@@ -6,6 +6,7 @@ import org.linlinjava.litemall.admin.dto.GoodsAllinone;
 import org.linlinjava.litemall.admin.vo.CatVo;
 import org.linlinjava.litemall.core.qcode.QCodeService;
 import org.linlinjava.litemall.core.util.HtmlSanitizer;
+import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.db.domain.*;
 import org.linlinjava.litemall.db.service.*;
@@ -44,9 +45,54 @@ public class AdminGoodsService {
     private QCodeService qCodeService;
 
     public Object list(Integer goodsId, String goodsSn, String name,
+                       Integer categoryId, Integer brandId, Boolean isOnSale,
+                       BigDecimal priceMin, BigDecimal priceMax,
                        Integer page, Integer limit, String sort, String order) {
-        List<LitemallGoods> goodsList = goodsService.querySelective(goodsId, goodsSn, name, page, limit, sort, order);
+        List<LitemallGoods> goodsList = goodsService.querySelective(goodsId, goodsSn, name,
+                categoryId, brandId, isOnSale, priceMin, priceMax, page, limit, sort, order);
         return ResponseUtil.okList(goodsList);
+    }
+
+    /**
+     * 批量上下架。仅更新 isOnSale 字段，不触碰商品其他信息。
+     */
+    public Object batchSale(String body) {
+        List<Integer> ids = JacksonUtil.parseIntegerList(body, "ids");
+        Boolean isOnSale = JacksonUtil.parseBoolean(body, "isOnSale");
+        if (ids == null || ids.isEmpty() || ids.size() > 500 || isOnSale == null) {
+            return ResponseUtil.badArgument();
+        }
+        int affected = goodsService.batchUpdateOnSale(ids, isOnSale);
+        return ResponseUtil.ok(affected);
+    }
+
+    /**
+     * 批量修改类目/品牌。参数为 null 或 0 表示不修改该字段。
+     */
+    public Object batchUpdate(String body) {
+        List<Integer> ids = JacksonUtil.parseIntegerList(body, "ids");
+        Integer categoryId = JacksonUtil.parseInteger(body, "categoryId");
+        Integer brandId = JacksonUtil.parseInteger(body, "brandId");
+        if (ids == null || ids.isEmpty() || ids.size() > 500) {
+            return ResponseUtil.badArgument();
+        }
+        if (categoryId != null && categoryId == 0) {
+            categoryId = null;
+        }
+        if (brandId != null && brandId == 0) {
+            brandId = null;
+        }
+        if (categoryId == null && brandId == null) {
+            return ResponseUtil.badArgument();
+        }
+        if (categoryId != null && categoryService.findById(categoryId) == null) {
+            return ResponseUtil.badArgumentValue();
+        }
+        if (brandId != null && brandService.findById(brandId) == null) {
+            return ResponseUtil.badArgumentValue();
+        }
+        int affected = goodsService.batchUpdateCategoryAndBrand(ids, categoryId, brandId);
+        return ResponseUtil.ok(affected);
     }
 
     private Object validate(GoodsAllinone goodsAllinone) {

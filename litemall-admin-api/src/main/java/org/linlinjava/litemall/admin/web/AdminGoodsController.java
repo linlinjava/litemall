@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.constraints.NotNull;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/admin/goods")
@@ -40,16 +41,44 @@ public class AdminGoodsController {
     @RequiresPermissionsDesc(menu = {"商品管理", "商品管理"}, button = "查询")
     @GetMapping("/list")
     public Object list(Integer goodsId, String goodsSn, String name,
+                       Integer categoryId, Integer brandId, Boolean isOnSale,
+                       BigDecimal priceMin, BigDecimal priceMax,
                        @RequestParam(defaultValue = "1") Integer page,
                        @RequestParam(defaultValue = "10") Integer limit,
                        @Sort @RequestParam(defaultValue = "add_time") String sort,
                        @Order @RequestParam(defaultValue = "desc") String order) {
-        return adminGoodsService.list(goodsId, goodsSn, name, page, limit, sort, order);
+        return adminGoodsService.list(goodsId, goodsSn, name, categoryId, brandId, isOnSale, priceMin, priceMax, page, limit, sort, order);
     }
 
     @GetMapping("/catAndBrand")
     public Object list2() {
         return adminGoodsService.list2();
+    }
+
+    /**
+     * 批量上下架
+     *
+     * @param body { ids: [...], isOnSale: true/false }
+     * @return 受影响商品数
+     */
+    @RequiresPermissions("admin:goods:update")
+    @RequiresPermissionsDesc(menu = {"商品管理", "商品管理"}, button = "批量上下架")
+    @PostMapping("/batch-sale")
+    public Object batchSale(@RequestBody String body) {
+        return adminGoodsService.batchSale(body);
+    }
+
+    /**
+     * 批量修改类目/品牌
+     *
+     * @param body { ids: [...], categoryId: xxx, brandId: xxx }
+     * @return 受影响商品数
+     */
+    @RequiresPermissions("admin:goods:update")
+    @RequiresPermissionsDesc(menu = {"商品管理", "商品管理"}, button = "批量修改类目品牌")
+    @PostMapping("/batch-update")
+    public Object batchUpdate(@RequestBody String body) {
+        return adminGoodsService.batchUpdate(body);
     }
 
     /**

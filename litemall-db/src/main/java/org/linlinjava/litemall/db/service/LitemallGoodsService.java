@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -127,7 +128,10 @@ public class LitemallGoodsService {
         return goodsMapper.selectByExampleSelective(example, columns);
     }
 
-    public List<LitemallGoods> querySelective(Integer goodsId, String goodsSn, String name, Integer page, Integer size, String sort, String order) {
+    public List<LitemallGoods> querySelective(Integer goodsId, String goodsSn, String name,
+                                              Integer categoryId, Integer brandId, Boolean isOnSale,
+                                              BigDecimal priceMin, BigDecimal priceMax,
+                                              Integer page, Integer size, String sort, String order) {
         LitemallGoodsExample example = new LitemallGoodsExample();
         LitemallGoodsExample.Criteria criteria = example.createCriteria();
 
@@ -140,6 +144,21 @@ public class LitemallGoodsService {
         if (!StringUtils.isEmpty(name)) {
             criteria.andNameLike("%" + name + "%");
         }
+        if (categoryId != null) {
+            criteria.andCategoryIdEqualTo(categoryId);
+        }
+        if (brandId != null) {
+            criteria.andBrandIdEqualTo(brandId);
+        }
+        if (isOnSale != null) {
+            criteria.andIsOnSaleEqualTo(isOnSale);
+        }
+        if (priceMin != null) {
+            criteria.andRetailPriceGreaterThanOrEqualTo(priceMin);
+        }
+        if (priceMax != null) {
+            criteria.andRetailPriceLessThanOrEqualTo(priceMax);
+        }
         criteria.andDeletedEqualTo(false);
 
         if (!StringUtils.isEmpty(sort) && !StringUtils.isEmpty(order)) {
@@ -148,6 +167,27 @@ public class LitemallGoodsService {
 
         PageHelper.startPage(page, size);
         return goodsMapper.selectByExampleWithBLOBs(example);
+    }
+
+    public int batchUpdateOnSale(List<Integer> ids, Boolean isOnSale) {
+        LitemallGoods record = new LitemallGoods();
+        record.setIsOnSale(isOnSale);
+        record.setUpdateTime(LocalDateTime.now());
+        return batchUpdateSelective(ids, record);
+    }
+
+    public int batchUpdateCategoryAndBrand(List<Integer> ids, Integer categoryId, Integer brandId) {
+        LitemallGoods record = new LitemallGoods();
+        record.setCategoryId(categoryId);
+        record.setBrandId(brandId);
+        record.setUpdateTime(LocalDateTime.now());
+        return batchUpdateSelective(ids, record);
+    }
+
+    private int batchUpdateSelective(List<Integer> ids, LitemallGoods record) {
+        LitemallGoodsExample example = new LitemallGoodsExample();
+        example.or().andIdIn(ids).andDeletedEqualTo(false);
+        return goodsMapper.updateByExampleSelective(record, example);
     }
 
     /**
