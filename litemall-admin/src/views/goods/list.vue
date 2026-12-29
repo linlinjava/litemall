@@ -6,10 +6,10 @@
       <el-input v-model="listQuery.goodsId" clearable class="filter-item" style="width: 160px;" :placeholder="$t('goods_list.placeholder.filter_goods_id')" />
       <el-input v-model="listQuery.goodsSn" clearable class="filter-item" style="width: 160px;" :placeholder="$t('goods_list.placeholder.filter_goods_sn')" />
       <el-input v-model="listQuery.name" clearable class="filter-item" style="width: 160px;" :placeholder="$t('goods_list.placeholder.filter_name')" />
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
-      <el-button class="filter-item" type="primary" icon="el-icon-edit" @click="handleCreate">{{ $t('app.button.create') }}</el-button>
+      <el-button v-permission="['GET /admin/goods/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
+      <el-button v-permission="['POST /admin/goods/create']" class="filter-item" type="primary" icon="el-icon-edit" @click="handleCreate">{{ $t('app.button.create') }}</el-button>
       <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
-      <el-button class="filter-item" type="danger" icon="el-icon-delete" :disabled="batchDeleteArr.length === 0" @click="handleDeleteRows">{{ $t('app.button.batch_delete') }}</el-button>
+      <el-button v-permission="['POST /admin/goods/delete']" class="filter-item" type="danger" icon="el-icon-delete" :disabled="batchDeleteArr.length === 0" @click="handleDeleteRows">{{ $t('app.button.batch_delete') }}</el-button>
     </div>
 
     <!-- 查询结果 -->
@@ -92,8 +92,8 @@
 
       <el-table-column align="center" :label="$t('goods_list.table.actions')" width="200" class-name="small-padding fixed-width">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="handleUpdate(scope.row)">{{ $t('app.button.edit') }}</el-button>
-          <el-button type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
+          <el-button v-permission="['GET /admin/goods/detail', 'POST /admin/goods/update']" type="primary" size="mini" @click="handleUpdate(scope.row)">{{ $t('app.button.edit') }}</el-button>
+          <el-button v-permission="['POST /admin/goods/delete']" type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -211,25 +211,39 @@ export default {
       }).catch(() => {})
     },
     handleSelectionChange(val) {
-      console.log(val)
       this.batchDeleteArr = val
     },
     handleDeleteRows() {
-      this.batchDeleteArr.forEach(row => this.handleDeleteEachRow(row))
-      this.getList()
-    },
-    handleDeleteEachRow(row) {
-      deleteGoods(row).then(response => {
-        this.$notify.success({
-          title: '成功',
-          message: '删除成功'
+      if (this.batchDeleteArr.length === 0) {
+        return
+      }
+      this.$confirm('确定删除选中的 ' + this.batchDeleteArr.length + ' 个商品?', '警告', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        center: true
+      }).then(() => {
+        const tasks = this.batchDeleteArr.map(row => {
+          return deleteGoods(row).then(() => true).catch(response => {
+            this.$notify.error({
+              title: '失败',
+              message: (response && response.data && response.data.errmsg) || '删除失败'
+            })
+            return false
+          })
         })
-      }).catch(response => {
-        this.$notify.error({
-          title: '失败',
-          message: response.data.errmsg
+        Promise.all(tasks).then(results => {
+          const failed = results.filter(ok => !ok).length
+          if (failed === 0) {
+            this.$notify.success({
+              title: '成功',
+              message: '删除成功'
+            })
+          }
+          this.batchDeleteArr = []
+          this.getList()
         })
-      })
+      }).catch(() => {})
     },
     handleDownload() {
       this.downloadLoading = true
