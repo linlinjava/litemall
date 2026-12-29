@@ -26,6 +26,12 @@ public class LitemallFeedbackService {
         return feedbackMapper.insertSelective(feedback);
     }
 
+    public int count() {
+        LitemallFeedbackExample example = new LitemallFeedbackExample();
+        example.or().andDeletedEqualTo(false);
+        return (int) feedbackMapper.countByExample(example);
+    }
+
     public List<LitemallFeedback> querySelective(Integer userId, String username, Integer page, Integer limit, String sort, String order) {
         LitemallFeedbackExample example = new LitemallFeedbackExample();
         LitemallFeedbackExample.Criteria criteria = example.createCriteria();

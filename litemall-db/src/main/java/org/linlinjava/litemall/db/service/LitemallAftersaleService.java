@@ -23,6 +23,12 @@ public class LitemallAftersaleService {
         return aftersaleMapper.selectByPrimaryKey(id);
     }
 
+    public int countByStatus(Short status) {
+        LitemallAftersaleExample example = new LitemallAftersaleExample();
+        example.or().andStatusEqualTo(status).andDeletedEqualTo(false);
+        return (int) aftersaleMapper.countByExample(example);
+    }
+
     public LitemallAftersale findById(Integer userId, Integer id) {
         LitemallAftersaleExample example = new LitemallAftersaleExample();
         example.or().andIdEqualTo(id).andUserIdEqualTo(userId).andDeletedEqualTo(false);
