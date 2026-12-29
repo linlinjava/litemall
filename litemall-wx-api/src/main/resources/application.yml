@@ -25,6 +25,11 @@ server:
   port: 8082
   # 优雅停机：停机时不再接受新连接，等待在途 HTTP 请求处理完成
   shutdown: graceful
+  # 错误响应显式固化：不回显堆栈、异常消息与异常类名，防内部细节泄露（与框架默认一致，防版本升级或配置合并漂移）
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
 
 logging:
   level:
