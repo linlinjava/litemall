@@ -19,5 +19,5 @@ selenium-debug.log
 *.sln
 *.local
 
-package-lock.json
+# package-lock.json 已纳入版本管理，供 CI 使用 npm ci 确定性安装
 yarn.lock

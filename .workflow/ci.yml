@@ -42,10 +42,10 @@ stages:
             # webpack 4 的哈希算法依赖 OpenSSL 旧提供器，Node 17+ 必须开启兼容开关
             export NODE_OPTIONS=--openssl-legacy-provider
             cd litemall-admin
-            npm install
+            npm ci
             npm run build:prod
             cd ../litemall-vue
-            npm install
+            npm ci
             npm run build:prod
 
 triggers:

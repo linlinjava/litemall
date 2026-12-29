@@ -1,7 +1,7 @@
 .DS_Store
 node_modules
 /dist
-/package-lock.json
+# package-lock.json 已纳入版本管理，供 CI 使用 npm ci 确定性安装
 
 # local env files
 .env.local

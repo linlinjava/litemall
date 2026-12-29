@@ -1360,7 +1360,7 @@ litemall-admin编译得到的前端文件在第一次加载时相当耗时，这
 
 * **main.yml（CI）**：push 到 master、Pull Request 与手动触发。
   * 后端：Temurin JDK 8（与生产基线一致），`mvn clean verify` 全反应堆构建并执行全部自动化测试（单元测试 + H2 内存库集成测试，无需任何外部环境），测试报告随构建上传为工件；
-  * 前端：Node 22 矩阵（litemall-admin / litemall-vue）执行 `npm run build:prod` 生产构建作为质量门禁，预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4。
+  * 前端：Node 22 矩阵（litemall-admin / litemall-vue）执行 `npm ci` + `npm run build:prod` 生产构建作为质量门禁（依赖已提交的 package-lock.json 确定性安装），预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4。
 * **dependency-check.yml（依赖安全扫描）**：每周一凌晨定时 + 手动触发，OWASP dependency-check 聚合扫描全部模块的 Maven 依赖，CVSS≥7 的漏洞使构建失败，上传 HTML/JSON 报告；建议配置仓库 Secret `NVD_API_KEY`（可免费申请）加速漏洞数据同步。
 
 注意：GitHub Actions 仅在 GitHub 仓库上运行；本仓库主远端为 Gitee，日常推送触发的 CI 由下述 Gitee Go 流水线承担，GitHub 工作流在代码同步到 GitHub 镜像时生效。
@@ -1371,7 +1371,9 @@ litemall-admin编译得到的前端文件在第一次加载时相当耗时，这
 
 * 触发：推送 master 与目标分支为 master 的 Pull Request（功能分支推送不触发，节省构建时长）；
 * 后端：`build@maven` 插件，JDK 8 + Maven 3.6.3，`mvn clean verify` 全反应堆构建并执行全部自动化测试；
-* 前端：`build@nodejs` 插件为底座，命令中从国内镜像安装 Node 22（官方插件最高仅提供 15.x），对 litemall-admin / litemall-vue 执行 `npm install` + `npm run build:prod`，预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4。
+* 前端：`build@nodejs` 插件为底座，命令中从国内镜像安装 Node 22（官方插件最高仅提供 15.x），对 litemall-admin / litemall-vue 执行 `npm ci` + `npm run build:prod`，预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4。
+
+两端均已提交 `package-lock.json`，CI 用 `npm ci` 严格按 lockfile 安装，杜绝 `npm install` 按语义化版本范围重新解析导致的依赖漂移（曾因此使新版 babel 转译 async 时缺失 `regenerator-runtime` 而构建失败）。更新依赖时在本地执行 `npm install` 验证构建通过后，须一并提交变更后的 lockfile。
 
 首次使用需在 Gitee 仓库页面「流水线」入口开通 Gitee Go（账号须绑定手机号）。免费额度为个人每月 500 分钟构建时长（另有单仓库一次性赠送时长），本项目单次全量门禁约 10–15 分钟，中等开发频率足够使用；额度政策以 Gitee 官方页面为准。
 
