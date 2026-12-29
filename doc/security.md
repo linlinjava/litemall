@@ -200,8 +200,11 @@
 | `X-Frame-Options` | `DENY` | 禁止 iframe 嵌套，防点击劫持 |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | 跨站跳转不泄露完整 URL（可能含令牌/单号） |
 | `Strict-Transport-Security` | `max-age=31536000` | HSTS：浏览器一年内强制 HTTPS 访问，防 SSL 剥离/降级攻击 |
+| `Content-Security-Policy-Report-Only` | 预演策略（见 `SecurityHeadersFilter.CSP_REPORT_ONLY`） | CSP 观察模式：违规仅报告不拦截，为收紧内容安全策略积累依据 |
 
 HSTS 仅在 HTTPS 语境下附加：容器直连 TLS（`request.isSecure()`），或 TCP 直连地址在可信代理列表内时采信 `X-Forwarded-Proto: https`（取最左一跳）。HTTP 响应不附加（规范禁止）；不可信来源伪造的协议头不会触发 HSTS。不加 `includeSubDomains`，避免影响同域其他子站点。
+
+`Content-Security-Policy-Report-Only` 为内容安全策略的观察模式：当前只下发报告头、**不下发强制拦截的 `Content-Security-Policy`**；浏览器遇到违规资源仅上报不拦截（违规记录见浏览器开发者工具控制台），用于在确认管理端与接口文档页面无正常功能被误伤后，再评估是否切换为强制策略。
 
 ---
 
@@ -318,6 +321,11 @@ scrape_configs:
 
 该防护作用于实体本身，覆盖会员查询/详情、管理员查询/详情/创建等所有直接返回实体的接口；内部程序化读写（getter/setter、MyBatis 映射、Shiro 会话）不受影响。实体的 `toString()` 同样对 `password`/`sessionKey`/`weixinOpenid` 脱敏（输出 `[PROTECTED]` 占位符），防止实体被意外打印进日志时泄露敏感值。
 
+### 8.6 错误响应与出站调用边界
+
+- **错误响应显式固化**：全部部署配置显式声明 `server.error.include-stacktrace=never`、`include-message=never`、`include-exception=false`（与框架默认值一致，显式声明防版本升级或配置合并导致漂移）。全局异常处理只对业务异常（`LitemallException`/`AcceptLitemallException`）回传受控文案，未知异常统一返回通用错误（`ResponseUtil.serious()`）；退款失败返回统一文案，底层异常详情仅写服务端日志。
+- **出站 HTTP 超时**：`HttpUtil` 出站调用默认连接超时 5 秒、读取超时 10 秒，超时按调用失败处理（记录错误日志并返回空串），避免外部服务无响应时无限占用请求线程。
+
 ---
 
 ## 9. 依赖安全
@@ -362,7 +370,8 @@ scrape_configs:
 | `KaptchaCodeManagerTest` / `AdminAuthControllerKaptchaTest` | 图形验证码一次性消费、过期拒绝、常量时间比较、失败阈值触发 |
 | `IpUtilTest` | 可信代理 XFF 最右回溯、CIDR 边界、伪造头忽略 |
 | `CorsConfigTest` | 默认拒绝、模式字面量匹配、凭据开关 |
-| `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type、HSTS 仅 HTTPS 语境（直连 TLS/可信代理）、伪造协议头忽略 |
+| `SecurityHeadersFilterTest` | 安全响应头附加、过滤链放行、不覆盖 Content-Type、HSTS 仅 HTTPS 语境（直连 TLS/可信代理）、伪造协议头忽略、CSP 仅下发报告模式头 |
+| `HttpUtilTest` | 出站 HTTP 超时契约：上游静默时读超时在有界时间内返回、正常响应完整读取响应体 |
 | `AdminAuthControllerSessionTest` | 登录会话轮换：新ID签发、旧会话停用、认证状态与属性迁移、旧ID不再认证、Cookie 同步 |
 | `AdminRoleControllerTest` | 角色增删改与授权分配审计留痕、超级权限变更拒绝并记失败审计 |
 | `SqlInjectionFilterTest` | 高置信封禁、编码绕过、密码豁免、过期放行、可信 IP 防嫁祸 |

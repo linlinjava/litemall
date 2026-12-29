@@ -15,11 +15,13 @@
   * `管理后台`角色增删改与授权分配审计留痕，超级管理员权限变更拒绝并记失败审计
   * `管理后台`启动默认口令检测：种子账号仍使用默认口令时输出 WARN 提示改密（只告警不阻断启动）
   * `管理后台`移除 Shiro 示例接口 /admin/index/* 及其匿名访问配置，收敛未认证攻击面
+  * `基础系统`错误响应显式固化：堆栈、异常消息与异常类名不回显（部署配置显式声明，防默认值漂移）；退款失败统一文案，底层异常详情仅写服务端日志
+  * `基础系统`内容安全策略观察模式：新增 Content-Security-Policy-Report-Only 响应头（仅报告不拦截），为收紧 CSP 预演
 
 #### 测试
 
   * `基础系统`新增路径穿越防护、兑换码限流、默认口令检测（真实种子哈希已知向量）、toString 脱敏等 10 项安全契约用例
-  * `基础系统`新增 OpenAPI 文档配置契约与聚合分组共存用例 5 项；合计 257 项，JDK 8 全量 clean verify 全绿
+  * `基础系统`新增 OpenAPI 文档配置契约与聚合分组共存用例 5 项、监控端点契约用例 4 项、出站 HTTP 超时契约用例 2 项；合计 263 项，JDK 8 全量 clean verify 全绿
 
 #### 工程
 
@@ -28,7 +30,8 @@
   * `基础系统`前端提交 package-lock.json（litemall-admin / litemall-vue），CI 改用 npm ci 确定性安装，修复无 lockfile 时依赖漂移导致新版 babel 转译 async 缺失 regenerator-runtime 的构建失败；litemall-vue 显式声明 regenerator-runtime 依赖
   * `基础系统`新增 OWASP dependency-check 定时漏洞扫描工作流：每周一 + 手动触发，聚合扫描全模块依赖，CVSS≥7 失败，支持 NVD API Key 加速
   * `基础系统`接口文档从 springfox 迁移至 springdoc 1.8.0（OpenAPI 3 规范）：删除 3 处反射/BeanFactory 兼容补丁与 swagger-bootstrap-ui 增强界面，统一官方 swagger-ui；生产开关改用 springdoc 标准属性（api-docs 与 swagger-ui 双开关）；移除 springfox 专用的 ant_path_matcher 覆写，恢复 Boot 默认路径匹配；api.md 新增 springdoc 使用指南（访问入口、在线调试鉴权、分组机制、注解增强、导出工具链、常用配置属性）
-  * `基础系统`接入 micrometer-prometheus 监控：四个部署模块引入 micrometer-registry-prometheus（版本由 Boot BOM 管理），actuator 暴露 health 与 prometheus 端点并附加 application 服务标签，输出 JVM/HTTP/连接池指标供 Prometheus 抓取；nginx 放行 health、对其余 actuator 路径 deny all，prometheus 指标仅供内网监控直连抓取；新增监控端点装配与暴露契约测试
+  * `基础系统`接入 micrometer-prometheus 监控：四个部署模块引入 micrometer-registry-prometheus（版本由 Boot BOM 管理），actuator 暴露 health 与 prometheus 端点并附加 application 服务标签，输出 JVM/HTTP 等运行指标供 Prometheus 抓取；nginx 放行 health、对其余 actuator 路径 deny all，prometheus 指标仅供内网监控直连抓取；新增监控端点装配与暴露契约测试
+  * `基础系统`出站 HTTP 调用超时约束：快递查询所用 HttpUtil 增加连接 5 秒 / 读取 10 秒超时，上游无响应不再无限占用请求线程
 
 ## V 2.0.0
 
