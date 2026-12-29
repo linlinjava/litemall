@@ -4,6 +4,7 @@ import org.linlinjava.litemall.db.dao.StatMapper;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -13,15 +14,15 @@ public class StatService {
     private StatMapper statMapper;
 
 
-    public List<Map> statUser() {
-        return statMapper.statUser();
+    public List<Map> statUser(LocalDateTime start, LocalDateTime end) {
+        return statMapper.statUser(start, end);
     }
 
-    public List<Map> statOrder() {
-        return statMapper.statOrder();
+    public List<Map> statOrder(LocalDateTime start, LocalDateTime end) {
+        return statMapper.statOrder(start, end);
     }
 
-    public List<Map> statGoods() {
-        return statMapper.statGoods();
+    public List<Map> statGoods(LocalDateTime start, LocalDateTime end) {
+        return statMapper.statGoods(start, end);
     }
 }

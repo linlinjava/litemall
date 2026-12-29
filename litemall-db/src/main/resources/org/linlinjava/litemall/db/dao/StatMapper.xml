@@ -6,6 +6,14 @@
         substr(add_time,1,10) as day,
         count(distinct id) as users
         from litemall_user
+        <where>
+            <if test="start != null">
+                and add_time &gt;= #{start}
+            </if>
+            <if test="end != null">
+                and add_time &lt; #{end}
+            </if>
+        </where>
         group by substr(add_time,1,10)
     </select>
     <select id="statOrder" resultType="map">
@@ -16,7 +24,15 @@
         sum(actual_price) as amount,
         round(sum(actual_price)/count(distinct user_id),2) as pcr
         from litemall_order
-        where order_status in(401,402)
+        <where>
+            order_status in(401,402)
+            <if test="start != null">
+                and add_time &gt;= #{start}
+            </if>
+            <if test="end != null">
+                and add_time &lt; #{end}
+            </if>
+        </where>
         group by substr(add_time,1,10)
     </select>
     <select id="statGoods" resultType="map">
@@ -26,6 +42,14 @@
         sum(number) as products,
         sum(number*price) as amount
         from litemall_order_goods
+        <where>
+            <if test="start != null">
+                and add_time &gt;= #{start}
+            </if>
+            <if test="end != null">
+                and add_time &lt; #{end}
+            </if>
+        </where>
         group by substr(add_time,1, 10)
     </select>
 </mapper>

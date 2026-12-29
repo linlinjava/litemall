@@ -38,7 +38,7 @@ public class StatMapperTest {
 
     @Test
     public void statUserGroupsByDay() {
-        List<Map> rows = statMapper.statUser();
+        List<Map> rows = statMapper.statUser(null, null);
         assertFalse(rows.isEmpty(), "种子用户数据应产生统计行");
         for (Map row : rows) {
             assertEquals(10, String.valueOf(row.get("day")).length(), "day 应为 yyyy-MM-dd");
@@ -53,7 +53,7 @@ public class StatMapperTest {
         // 未支付订单不应计入
         insertOrder("STAT-ORDER-3", (short) 101, "999.00");
 
-        Map row = findDayRow(statMapper.statOrder());
+        Map row = findDayRow(statMapper.statOrder(null, null));
         assertNotNull(row, "已完成订单应产生统计行");
         assertEquals(2, ((Number) row.get("orders")).intValue());
         assertEquals(1, ((Number) row.get("customers")).intValue());
@@ -67,7 +67,7 @@ public class StatMapperTest {
         insertOrderGoods(order.getId(), (short) 2, "10.00");
         insertOrderGoods(order.getId(), (short) 1, "30.00");
 
-        Map row = findDayRow(statMapper.statGoods());
+        Map row = findDayRow(statMapper.statGoods(null, null));
         assertNotNull(row, "订单商品应产生统计行");
         assertEquals(1, ((Number) row.get("orders")).intValue());
         assertEquals(3, ((Number) row.get("products")).intValue());
@@ -83,7 +83,32 @@ public class StatMapperTest {
         return null;
     }
 
+    @Test
+    public void statOrderRespectsDateRange() {
+        LocalDateTime inRangeDay = LocalDateTime.of(2031, 3, 5, 12, 0);
+        insertOrder("STAT-RANGE-1", (short) 401, "88.00", inRangeDay);
+
+        List<Map> rows = statMapper.statOrder(LocalDateTime.of(2031, 3, 1, 0, 0), LocalDateTime.of(2031, 4, 1, 0, 0));
+        boolean found = false;
+        for (Map row : rows) {
+            if ("2031-03-05".equals(String.valueOf(row.get("day")))) {
+                found = true;
+                assertEquals(88.0, ((Number) row.get("amount")).doubleValue(), 0.001);
+            }
+        }
+        assertTrue(found, "日期范围内应包含 2031-03-05 的统计行");
+
+        List<Map> excluded = statMapper.statOrder(LocalDateTime.of(2031, 4, 1, 0, 0), LocalDateTime.of(2031, 5, 1, 0, 0));
+        for (Map row : excluded) {
+            assertFalse("2031-03-05".equals(String.valueOf(row.get("day"))), "日期范围外不应包含 2031-03-05");
+        }
+    }
+
     private LitemallOrder insertOrder(String orderSn, short status, String actualPrice) {
+        return insertOrder(orderSn, status, actualPrice, DAY);
+    }
+
+    private LitemallOrder insertOrder(String orderSn, short status, String actualPrice, LocalDateTime addTime) {
         LitemallOrder order = new LitemallOrder();
         order.setUserId(1);
         order.setOrderSn(orderSn);
@@ -99,7 +124,7 @@ public class StatMapperTest {
         order.setGrouponPrice(BigDecimal.ZERO);
         order.setOrderPrice(price);
         order.setActualPrice(price);
-        order.setAddTime(DAY);
+        order.setAddTime(addTime);
         orderMapper.insertSelective(order);
         return order;
     }
