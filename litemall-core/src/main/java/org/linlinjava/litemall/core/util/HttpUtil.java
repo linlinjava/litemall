@@ -12,29 +12,45 @@ import java.net.URL;
 import java.util.Map;
 
 /**
- * 向指定 URL 发送POST方法的请求
+ * 向指定 URL 发送 POST 方法的请求（application/x-www-form-urlencoded）。
  *
- * @return 远程资源的响应结果
+ * 出站调用一律带超时：外部服务无响应或半开连接时，无限等待会持续占用请求线程直至耗尽。
+ * 默认连接超时 5 秒、读取超时 10 秒，超时按调用失败处理（记录错误日志并返回空结果）。
  */
 public class HttpUtil {
 
     private static final Log logger = LogFactory.getLog(HttpUtil.class);
+
+    /** 默认连接超时（毫秒） */
+    static final int DEFAULT_CONNECT_TIMEOUT_MS = 5000;
+
+    /** 默认读取超时（毫秒） */
+    static final int DEFAULT_READ_TIMEOUT_MS = 10000;
 
     /**
      * 向指定 URL 发送POST方法的请求
      *
      * @param url    发送请求的 URL
      * @param params 请求的参数集合
-     * @return 远程资源的响应结果
+     * @return 远程资源的响应结果，调用失败或超时返回空串
      */
     @SuppressWarnings("unused")
     public static String sendPost(String url, Map<String, String> params) {
+        return sendPost(url, params, DEFAULT_CONNECT_TIMEOUT_MS, DEFAULT_READ_TIMEOUT_MS);
+    }
+
+    /**
+     * 带超时参数的发送实现（包可见，供单元测试注入小超时验证超时行为）
+     */
+    static String sendPost(String url, Map<String, String> params, int connectTimeoutMs, int readTimeoutMs) {
         OutputStreamWriter out = null;
         BufferedReader in = null;
         StringBuilder result = new StringBuilder();
         try {
             URL realUrl = new URL(url);
             HttpURLConnection conn = (HttpURLConnection) realUrl.openConnection();
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
             // 发送POST请求必须设置如下两行
             conn.setDoOutput(true);
             conn.setDoInput(true);
@@ -43,8 +59,7 @@ public class HttpUtil {
             // 设置通用的请求属性
             conn.setRequestProperty("accept", "*/*");
             conn.setRequestProperty("connection", "Keep-Alive");
-            conn.setRequestProperty("user-agent",
-                    "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1;SV1)");
+            conn.setRequestProperty("user-agent", "litemall");
             conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
             conn.connect();
             // 获取URLConnection对象对应的输出流
