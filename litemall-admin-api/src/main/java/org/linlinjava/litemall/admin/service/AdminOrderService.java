@@ -5,6 +5,7 @@ import com.github.binarywang.wxpay.bean.request.WxPayRefundRequest;
 import com.github.binarywang.wxpay.bean.result.WxPayRefundResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.linlinjava.litemall.core.config.AcceptLitemallException;
@@ -26,9 +27,12 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.linlinjava.litemall.admin.util.AdminResponseCode.*;
 import static org.linlinjava.litemall.admin.util.AdminResponseCode.ORDER_PAY_FAILED;
@@ -270,6 +274,105 @@ public class AdminOrderService {
         notifyService.notifySmsTemplate(order.getMobile(), NotifyType.SHIP, new String[]{shipChannel, shipSn});
 
         logHelper.logOrderSucceed("发货", "订单编号 " + order.getOrderSn());
+        return ResponseUtil.ok();
+    }
+
+    /**
+     * 批量发货：按订单编号批量填写物流渠道与物流单号。
+     * 先统一校验全部订单（存在且处于已付款待发货状态），全部合法后在同一事务内更新，
+     * 任一更新失败整体回滚，避免出现部分已发货、部分未发货的中间态。
+     *
+     * @param body { items: [{ orderSn, shipChannel, shipSn }] }
+     */
+    @Transactional
+    public Object batchShip(String body) {
+        Object nodeObj = JacksonUtil.toNode(body);
+        if (!(nodeObj instanceof JsonNode)) {
+            return ResponseUtil.badArgument();
+        }
+        JsonNode items = ((JsonNode) nodeObj).get("items");
+        if (items == null || !items.isArray() || items.size() == 0) {
+            return ResponseUtil.badArgument();
+        }
+        if (items.size() > 200) {
+            return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "单次批量发货最多支持 200 笔订单");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        List<LitemallOrder> orders = new ArrayList<>();
+        // 与 orders 一一对应的物流信息，校验全部通过后才写入订单对象
+        List<String[]> shippingList = new ArrayList<>();
+        Set<String> seenOrderSn = new HashSet<>();
+        for (JsonNode item : items) {
+            String orderSn = item.path("orderSn").asText("").trim();
+            String shipChannel = item.path("shipChannel").asText("").trim();
+            String shipSn = item.path("shipSn").asText("").trim();
+            if (StringUtils.isEmpty(orderSn) || StringUtils.isEmpty(shipChannel) || StringUtils.isEmpty(shipSn)) {
+                return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "订单编号、物流渠道与物流单号均不能为空");
+            }
+            if (shipChannel.length() > 63 || shipSn.length() > 63) {
+                return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "物流渠道与物流单号长度不能超过 63 个字符");
+            }
+            if (!seenOrderSn.add(orderSn)) {
+                return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "订单编号重复：" + orderSn);
+            }
+            LitemallOrder order = orderService.findBySn(orderSn);
+            if (order == null) {
+                return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "订单不存在：" + orderSn);
+            }
+            if (!OrderUtil.STATUS_PAY.equals(order.getOrderStatus())) {
+                return ResponseUtil.fail(ORDER_CONFIRM_NOT_ALLOWED, "订单当前状态不允许发货：" + orderSn);
+            }
+            orders.add(order);
+            shippingList.add(new String[]{shipChannel, shipSn});
+        }
+
+        // 全部校验通过后再写入发货信息，校验阶段不修改任何订单对象
+        for (int i = 0; i < orders.size(); i++) {
+            LitemallOrder order = orders.get(i);
+            order.setOrderStatus(OrderUtil.STATUS_SHIP);
+            order.setShipChannel(shippingList.get(i)[0]);
+            order.setShipSn(shippingList.get(i)[1]);
+            order.setShipTime(now);
+        }
+        for (LitemallOrder order : orders) {
+            if (orderService.updateWithOptimisticLocker(order) == 0) {
+                throw new LitemallException("批量发货更新失败 orderSn=" + order.getOrderSn());
+            }
+        }
+        for (LitemallOrder order : orders) {
+            notifyService.notifySmsTemplate(order.getMobile(), NotifyType.SHIP,
+                    new String[]{order.getShipChannel(), order.getShipSn()});
+        }
+        logHelper.logOrderSucceed("批量发货", "共 " + orders.size() + " 笔订单");
+        return ResponseUtil.ok(orders.size());
+    }
+
+    /**
+     * 更新订单管理员备注。只修改备注字段，不改变业务状态；传空字符串表示清空备注。
+     */
+    public Object remark(String body) {
+        Integer orderId = JacksonUtil.parseInteger(body, "orderId");
+        String remark = JacksonUtil.parseString(body, "remark");
+        if (orderId == null || remark == null) {
+            return ResponseUtil.badArgument();
+        }
+        remark = remark.trim();
+        if (remark.length() > 255) {
+            return ResponseUtil.badArgumentValue();
+        }
+        LitemallOrder order = orderService.findById(orderId);
+        if (order == null) {
+            return ResponseUtil.badArgument();
+        }
+        LitemallOrder update = new LitemallOrder();
+        update.setId(orderId);
+        update.setAdminRemark(remark);
+        update.setUpdateTime(LocalDateTime.now());
+        if (orderService.updateSelective(update) == 0) {
+            return ResponseUtil.updatedDataFailed();
+        }
+        logHelper.logOrderSucceed("备注", "订单编号 " + order.getOrderSn());
         return ResponseUtil.ok();
     }
 

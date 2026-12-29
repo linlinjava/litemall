@@ -49,6 +49,7 @@ public class AdminOrderController {
     @RequiresPermissionsDesc(menu = {"商场管理", "订单管理"}, button = "查询")
     @GetMapping("/list")
     public Object list(String nickname, String consignee, String orderSn,
+                       Integer userId, String mobile, String payId,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime start,
                        @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime end,
                        @RequestParam(required = false) List<Short> orderStatusArray,
@@ -56,7 +57,7 @@ public class AdminOrderController {
                        @RequestParam(defaultValue = "10") Integer limit,
                        @Sort @RequestParam(defaultValue = "add_time") String sort,
                        @Order @RequestParam(defaultValue = "desc") String order) {
-         return adminOrderService.list(nickname, consignee, orderSn, start, end, orderStatusArray, page, limit, sort, order);
+         return adminOrderService.list(nickname, consignee, orderSn, userId, mobile, payId, start, end, orderStatusArray, page, limit, sort, order);
     }
 
     /**
@@ -69,6 +70,32 @@ public class AdminOrderController {
     public Object reconciliation() {
         List<LitemallOrder> orderList = orderService.queryPaidButCancelled();
         return ResponseUtil.okList(orderList);
+    }
+
+    /**
+     * 批量发货（按订单编号提交物流渠道与物流单号）
+     *
+     * @param body { items: [{ orderSn, shipChannel, shipSn }] }
+     * @return 成功笔数
+     */
+    @RequiresPermissions("admin:order:ship")
+    @RequiresPermissionsDesc(menu = {"商场管理", "订单管理"}, button = "批量发货")
+    @PostMapping("/batch-ship")
+    public Object batchShip(@RequestBody String body) {
+        return adminOrderService.batchShip(body);
+    }
+
+    /**
+     * 更新订单管理员备注（内部协作备注，仅管理端可见）
+     *
+     * @param body { orderId: xxx, remark: xxx }
+     * @return 操作结果
+     */
+    @RequiresPermissions("admin:order:remark")
+    @RequiresPermissionsDesc(menu = {"商场管理", "订单管理"}, button = "备注")
+    @PostMapping("/remark")
+    public Object remark(@RequestBody String body) {
+        return adminOrderService.remark(body);
     }
 
     /**
