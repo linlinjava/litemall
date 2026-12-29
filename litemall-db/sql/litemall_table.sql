@@ -614,6 +614,7 @@ CREATE TABLE `litemall_order` (
   `refund_type` varchar(63) DEFAULT NULL COMMENT '退款方式',
   `refund_content` varchar(127) DEFAULT NULL COMMENT '退款备注',
   `refund_time` datetime DEFAULT NULL COMMENT '退款时间',
+  `admin_remark` varchar(255) DEFAULT NULL COMMENT '管理员备注（内部协作备注）',
   `confirm_time` datetime DEFAULT NULL COMMENT '用户确认收货时间',
   `comments` smallint(6) DEFAULT '0' COMMENT '待评价订单商品数量',
   `end_time` datetime DEFAULT NULL COMMENT '订单关闭时间',

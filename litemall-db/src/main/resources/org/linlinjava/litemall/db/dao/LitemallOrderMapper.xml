@@ -31,6 +31,7 @@
     <result column="refund_type" jdbcType="VARCHAR" property="refundType" />
     <result column="refund_content" jdbcType="VARCHAR" property="refundContent" />
     <result column="refund_time" jdbcType="TIMESTAMP" property="refundTime" />
+    <result column="admin_remark" jdbcType="VARCHAR" property="adminRemark" />
     <result column="confirm_time" jdbcType="TIMESTAMP" property="confirmTime" />
     <result column="comments" jdbcType="SMALLINT" property="comments" />
     <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
@@ -112,7 +113,7 @@
     id, user_id, order_sn, order_status, aftersale_status, consignee, mobile, address, 
     message, goods_price, freight_price, coupon_price, integral_price, groupon_price, 
     order_price, actual_price, pay_id, pay_time, ship_sn, ship_channel, ship_time, refund_amount, 
-    refund_type, refund_content, refund_time, confirm_time, comments, end_time, add_time, 
+    refund_type, refund_content, refund_time, admin_remark, confirm_time, comments, end_time, add_time, 
     update_time, deleted
   </sql>
   <select id="selectByExample" parameterType="org.linlinjava.litemall.db.domain.LitemallOrderExample" resultMap="BaseResultMap">
@@ -241,7 +242,7 @@
       groupon_price, order_price, actual_price, 
       pay_id, pay_time, ship_sn, 
       ship_channel, ship_time, refund_amount, 
-      refund_type, refund_content, refund_time, 
+      refund_type, refund_content, refund_time, admin_remark, 
       confirm_time, comments, end_time, 
       add_time, update_time, deleted
       )
@@ -252,7 +253,7 @@
       #{grouponPrice,jdbcType=DECIMAL}, #{orderPrice,jdbcType=DECIMAL}, #{actualPrice,jdbcType=DECIMAL}, 
       #{payId,jdbcType=VARCHAR}, #{payTime,jdbcType=TIMESTAMP}, #{shipSn,jdbcType=VARCHAR}, 
       #{shipChannel,jdbcType=VARCHAR}, #{shipTime,jdbcType=TIMESTAMP}, #{refundAmount,jdbcType=DECIMAL}, 
-      #{refundType,jdbcType=VARCHAR}, #{refundContent,jdbcType=VARCHAR}, #{refundTime,jdbcType=TIMESTAMP}, 
+      #{refundType,jdbcType=VARCHAR}, #{refundContent,jdbcType=VARCHAR}, #{refundTime,jdbcType=TIMESTAMP}, #{adminRemark,jdbcType=VARCHAR}, 
       #{confirmTime,jdbcType=TIMESTAMP}, #{comments,jdbcType=SMALLINT}, #{endTime,jdbcType=TIMESTAMP}, 
       #{addTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}, #{deleted,jdbcType=BIT}
       )
@@ -338,6 +339,9 @@
       </if>
       <if test="refundTime != null">
         refund_time,
+      </if>
+      <if test="adminRemark != null">
+        admin_remark,
       </if>
       <if test="confirmTime != null">
         confirm_time,
@@ -430,6 +434,9 @@
       </if>
       <if test="refundTime != null">
         #{refundTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="adminRemark != null">
+        #{adminRemark,jdbcType=VARCHAR},
       </if>
       <if test="confirmTime != null">
         #{confirmTime,jdbcType=TIMESTAMP},
@@ -543,6 +550,9 @@
       <if test="record.refundTime != null">
         refund_time = #{record.refundTime,jdbcType=TIMESTAMP},
       </if>
+      <if test="record.adminRemark != null">
+        admin_remark = #{record.adminRemark,jdbcType=VARCHAR},
+      </if>
       <if test="record.confirmTime != null">
         confirm_time = #{record.confirmTime,jdbcType=TIMESTAMP},
       </if>
@@ -597,6 +607,7 @@
       refund_type = #{record.refundType,jdbcType=VARCHAR},
       refund_content = #{record.refundContent,jdbcType=VARCHAR},
       refund_time = #{record.refundTime,jdbcType=TIMESTAMP},
+      admin_remark = #{record.adminRemark,jdbcType=VARCHAR},
       confirm_time = #{record.confirmTime,jdbcType=TIMESTAMP},
       comments = #{record.comments,jdbcType=SMALLINT},
       end_time = #{record.endTime,jdbcType=TIMESTAMP},
@@ -686,6 +697,9 @@
       <if test="refundTime != null">
         refund_time = #{refundTime,jdbcType=TIMESTAMP},
       </if>
+      <if test="adminRemark != null">
+        admin_remark = #{adminRemark,jdbcType=VARCHAR},
+      </if>
       <if test="confirmTime != null">
         confirm_time = #{confirmTime,jdbcType=TIMESTAMP},
       </if>
@@ -737,6 +751,7 @@
       refund_type = #{refundType,jdbcType=VARCHAR},
       refund_content = #{refundContent,jdbcType=VARCHAR},
       refund_time = #{refundTime,jdbcType=TIMESTAMP},
+      admin_remark = #{adminRemark,jdbcType=VARCHAR},
       confirm_time = #{confirmTime,jdbcType=TIMESTAMP},
       comments = #{comments,jdbcType=SMALLINT},
       end_time = #{endTime,jdbcType=TIMESTAMP},

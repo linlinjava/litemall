@@ -259,36 +259,29 @@ public class LitemallOrderService {
     }
 
 
-    public Map<String, Object> queryVoSelective(String nickname, String consignee, String orderSn, LocalDateTime start, LocalDateTime end, List<Short> orderStatusArray, Integer page, Integer limit, String sort, String order) {
-        List<String> querys = new ArrayList<>(4);
-        if (!StringUtils.isEmpty(nickname)) {
-            querys.add(" u.nickname like '%" + nickname + "%' ");
-        }
-        if (!StringUtils.isEmpty(consignee)) {
-            querys.add(" o.consignee like '%" + consignee + "%' ");
-        }
-        if (!StringUtils.isEmpty(orderSn)) {
-            querys.add(" o.order_sn = '" + orderSn + "' ");
-        }
-        DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-        if (start != null) {
-            querys.add(" o.add_time >= '" + df.format(start) + "' ");
-        }
-        if (end != null) {
-            querys.add(" o.add_time < '" + df.format(end) + "' ");
-        }
-        if (orderStatusArray != null && orderStatusArray.size() > 0) {
-            querys.add(" o.order_status in (" + StringUtils.collectionToDelimitedString(orderStatusArray, ",") + ") ");
-        }
-        querys.add(" o.deleted = 0 and og.deleted = 0 ");
-        String query = StringUtils.collectionToDelimitedString(querys, "and");
+    public Map<String, Object> queryVoSelective(String nickname, String consignee, String orderSn,
+                                               Integer userId, String mobile, String payId,
+                                               LocalDateTime start, LocalDateTime end,
+                                               List<Short> orderStatusArray, Integer page, Integer limit,
+                                               String sort, String order) {
+        Map<String, Object> q = new HashMap<>(16);
+        q.put("nickname", nickname);
+        q.put("consignee", consignee);
+        q.put("orderSn", orderSn);
+        q.put("userId", userId);
+        q.put("mobile", mobile);
+        q.put("payId", payId);
+        q.put("start", start);
+        q.put("end", end);
+        q.put("orderStatusArray", orderStatusArray);
+
         String orderByClause = null;
         if (!StringUtils.isEmpty(sort) && !StringUtils.isEmpty(order)) {
-            orderByClause = "o." + sort + " " + order +", o.id desc ";
+            orderByClause = "o." + sort + " " + order + ", o.id desc ";
         }
 
         PageHelper.startPage(page, limit);
-        Page<Map> list1 = (Page) orderMapper.getOrderIds(query, orderByClause);
+        Page<Map> list1 = (Page) orderMapper.getOrderIds(q, orderByClause);
         List<Integer> ids = new ArrayList<>();
         for (Map map : list1) {
             Integer id = (Integer) map.get("id");
@@ -297,9 +290,8 @@ public class LitemallOrderService {
 
         List<OrderVo> list2 = new ArrayList<>();
         if (!ids.isEmpty()) {
-            querys.add(" o.id in (" + StringUtils.collectionToDelimitedString(ids, ",") + ") ");
-            query = StringUtils.collectionToDelimitedString(querys, "and");
-            list2 = orderMapper.getOrderList(query, orderByClause);
+            q.put("ids", ids);
+            list2 = orderMapper.getOrderList(q, orderByClause);
         }
         Map<String, Object> data = new HashMap<String, Object>(5);
         data.put("list", list2);
@@ -308,5 +300,19 @@ public class LitemallOrderService {
         data.put("limit", list1.getPageSize());
         data.put("pages", list1.getPages());
         return data;
+    }
+
+    public int countByStatus(Short orderStatus) {
+        LitemallOrderExample example = new LitemallOrderExample();
+        example.or().andOrderStatusEqualTo(orderStatus).andDeletedEqualTo(false);
+        return (int) litemallOrderMapper.countByExample(example);
+    }
+
+    public int countPaidButCancelled() {
+        LitemallOrderExample example = new LitemallOrderExample();
+        example.or().andPayIdIsNotNull().andPayIdNotEqualTo("")
+                .andOrderStatusIn(Arrays.asList(OrderUtil.STATUS_CANCEL, OrderUtil.STATUS_AUTO_CANCEL, OrderUtil.STATUS_ADMIN_CANCEL))
+                .andDeletedEqualTo(false);
+        return (int) litemallOrderMapper.countByExample(example);
     }
 }

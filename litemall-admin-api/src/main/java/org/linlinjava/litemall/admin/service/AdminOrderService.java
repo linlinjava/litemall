@@ -65,9 +65,11 @@ public class AdminOrderService {
     @Lazy
     private AdminOrderService self;
 
-    public Object list(String nickname, String consignee, String orderSn, LocalDateTime start, LocalDateTime end, List<Short> orderStatusArray,
+    public Object list(String nickname, String consignee, String orderSn, Integer userId, String mobile, String payId,
+                       LocalDateTime start, LocalDateTime end, List<Short> orderStatusArray,
                        Integer page, Integer limit, String sort, String order) {
-        Map<String, Object> data = (Map)orderService.queryVoSelective(nickname, consignee, orderSn, start, end, orderStatusArray, page, limit, sort, order);
+        Map<String, Object> data = (Map) orderService.queryVoSelective(nickname, consignee, orderSn, userId, mobile, payId,
+                start, end, orderStatusArray, page, limit, sort, order);
         return ResponseUtil.ok(data);
     }
 

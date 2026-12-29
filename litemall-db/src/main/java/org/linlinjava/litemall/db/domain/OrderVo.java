@@ -23,6 +23,8 @@ public class OrderVo {
     private String shipSn;
     private String message;
     private LocalDateTime payTime;
+    private String payId;
+    private String adminRemark;
     private List<OrderGoodsVo> goodsVoList;
 
     public LocalDateTime getPayTime() {
@@ -31,6 +33,22 @@ public class OrderVo {
 
     public void setPayTime(LocalDateTime payTime) {
         this.payTime = payTime;
+    }
+
+    public String getPayId() {
+        return payId;
+    }
+
+    public void setPayId(String payId) {
+        this.payId = payId;
+    }
+
+    public String getAdminRemark() {
+        return adminRemark;
+    }
+
+    public void setAdminRemark(String adminRemark) {
+        this.adminRemark = adminRemark;
     }
 
     public BigDecimal getIntegralPrice() {

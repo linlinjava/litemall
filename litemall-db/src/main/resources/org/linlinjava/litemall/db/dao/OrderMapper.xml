@@ -79,6 +79,9 @@
             <if test="order.refundTime != null">
                 refund_time = #{order.refundTime,jdbcType=TIMESTAMP},
             </if>
+            <if test="order.adminRemark != null">
+                admin_remark = #{order.adminRemark,jdbcType=VARCHAR},
+            </if>
             <if test="order.confirmTime != null">
                 confirm_time = #{order.confirmTime,jdbcType=TIMESTAMP},
             </if>
@@ -101,6 +104,41 @@
         where id = #{order.id,jdbcType=INTEGER} and update_time = #{lastUpdateTime,jdbcType=INTEGER}
     </update>
 
+    <sql id="orderFilterConditions">
+        <if test="q.nickname != null and q.nickname != ''">
+            and u.nickname like concat('%', #{q.nickname}, '%')
+        </if>
+        <if test="q.consignee != null and q.consignee != ''">
+            and o.consignee like concat('%', #{q.consignee}, '%')
+        </if>
+        <if test="q.orderSn != null and q.orderSn != ''">
+            and o.order_sn = #{q.orderSn}
+        </if>
+        <if test="q.userId != null">
+            and o.user_id = #{q.userId}
+        </if>
+        <if test="q.mobile != null and q.mobile != ''">
+            and o.mobile like concat('%', #{q.mobile}, '%')
+        </if>
+        <if test="q.payId != null and q.payId != ''">
+            and o.pay_id = #{q.payId}
+        </if>
+        <if test="q.start != null">
+            and o.add_time &gt;= #{q.start}
+        </if>
+        <if test="q.end != null">
+            and o.add_time &lt; #{q.end}
+        </if>
+        <if test="q.orderStatusArray != null and q.orderStatusArray.size() > 0">
+            and o.order_status in
+            <foreach collection="q.orderStatusArray" item="status" open="(" separator="," close=")">#{status}</foreach>
+        </if>
+        <if test="q.ids != null and q.ids.size() > 0">
+            and o.id in
+            <foreach collection="q.ids" item="orderId" open="(" separator="," close=")">#{orderId}</foreach>
+        </if>
+        and o.deleted = 0 and og.deleted = 0
+    </sql>
     <select id="getOrderIds" resultType="hashmap">
         select o.id, o.add_time
         from litemall_order o
@@ -109,9 +147,7 @@
         left join litemall_order_goods og
         on o.id = og.order_id
         <where>
-            <if test="query != null">
-                ${query}
-            </if>
+            <include refid="orderFilterConditions"/>
         </where>
         group by o.id
         <if test="orderByClause != null">
@@ -134,6 +170,8 @@
         <result column="address" property="address"/>
         <result column="mobile" property="mobile"/>
         <result column="message" property="message"/>
+        <result column="pay_id" property="payId"/>
+        <result column="admin_remark" property="adminRemark"/>
         <result column="user_id" property="userId"/>
         <result column="user_name" property="userName"/>
         <result column="user_avatar" property="userAvatar"/>
@@ -152,6 +190,7 @@
     <select id="getOrderList" resultMap="orderList">
         select o.id, o.order_sn, o.order_status, o.actual_price, o.freight_price, o.add_time, o.message,
         o.consignee, o.address, o.mobile, o.pay_time, o.order_price, o.ship_channel, o.ship_sn,
+        o.pay_id, o.admin_remark,
         u.id user_id, u.nickname user_name, u.avatar user_avatar, o.integral_price,
         og.id ogid, og.goods_id, og.product_id, og.goods_name, og.pic_url goods_picture,
         og.specifications goods_specifications, og.number goods_number, og.price goods_price
@@ -163,9 +202,7 @@
         left join litemall_goods g
         on og.goods_id = g.id
         <where>
-            <if test="query != null">
-                ${query}
-            </if>
+            <include refid="orderFilterConditions"/>
         </where>
         <if test="orderByClause != null">
             order by ${orderByClause}
