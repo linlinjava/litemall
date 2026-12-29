@@ -14,10 +14,12 @@
   * Spring Boot 2.x
   * Spring MVC
 
-目前存在的问题：
+已具备的运营与工程能力（详见 `CHANGELOG.md` 2.1.0）：
 
-* `缺失`首页中实现一些小组件，同时点击能够跳转相应页面
-* `缺失`支持导出表所有数据
+* 首页看板：总数卡片可点击跳转；待办卡片（待发货订单、待处理售后、未处理反馈、已支付已取消订单）与近 30 天订单趋势图
+* 检索与导出：订单/商品/会员/操作日志多维度筛选；统计报表支持日期区间；列表导出按筛选条件分页拉取全集
+* 批量操作：订单批量发货、商品批量上下架与批量修改类目品牌、售后批量通过/拒绝、商品批量删除
+* 内部协作：订单管理员备注（仅后台可见）
 
 ## 4.1 litemall-admin-api
 
@@ -43,13 +45,13 @@
 * 行政区域服务，见AdminRegionController类
 * 品牌制造商服务，见AdminBrandController类
 * 商品类目服务，见AdminCategoryController类
-* 订单管理服务，见AdminOrderController类
+* 订单管理服务，见AdminOrderController类（含批量发货 `/admin/order/batch-ship` 与管理员备注 `/admin/order/remark`）
 * 通用问题服务，见AdminIssueController类
 * 关键词服务，见AdminKeywordController类
 
 ### 4.1.4 商品管理服务
 
-商品服务，见AdminAdminController类
+商品服务，见AdminGoodsController类（含批量上下架 `/admin/goods/batch-sale` 与批量修改类目品牌 `/admin/goods/batch-update`）
 
 ### 4.1.5 推广管理服务
 
@@ -67,7 +69,8 @@
 
 ### 4.1.7 其他服务
 
-* 统计服务，见AdminStatController类
+* 统计服务，见AdminStatController类（用户/订单/商品统计均支持 `start`、`end` 时间区间参数）
+* 首页看板服务，见AdminDashbordController类（总数与待办统计）
 * 个人服务，见AdminProfileController类
 
 ### 4.1.8 安全
@@ -393,6 +396,15 @@ element的`el-button`组件声明了操作权限是`GET /admin/ad/list'`。
 一定的局限性或者限制。
 
 这里列出一些可能的问题，开发者可以自己审阅或者重新设计代码。
+
+#### 4.2.2 前端工程约定
+
+* 请求层（`src/utils/request.js`）：统一 15 秒超时与超时提示；写请求（POST/PUT/DELETE/PATCH）按“方法+路径+参数+请求体”在途去重，防止连点重复提交；5xx 业务错误统一提示且弹窗不叠加；业务错误由页面 catch 后自行提示。
+* 导出工具（`src/utils/exportExcel.js`）：`fetchAllPages` 按当前筛选条件分页拉取全集（默认上限 1 万条，超限提示），`exportRowsToExcel` 统一写入 xlsx；新增列表导出优先复用。
+* 错误监控（`src/utils/errorMonitor.js`）：`main.js` 安装，捕获 Vue 渲染/生命周期异常、`window.error` 与未处理 Promise 拒绝，输出控制台；配置 `VUE_APP_ERROR_REPORT_URL` 后同时上报。
+* 国际化：新增界面文案同时补充 `src/locales/zh-Hans.js` 与 `src/locales/en.js`，两文件结构保持对称。
+* 单元测试：`tests/unit/*.spec.js`（Jest），`npm run test:unit` 运行，CI 已接入。
+* E2E 冒烟：`litemall-admin/e2e`（Playwright，独立依赖与 lockfile），运行方式见该目录 `README.md`。
 
 ## 4.3 开发新组件
 

@@ -173,6 +173,20 @@ litemall_region表保存了行政区域信息，包括省级、市级、县级�
 目前快递信息仅仅记录快递公司、快递单号、快递发出时间。
 而如果快递过程中如果存在一些异常，例如物品丢失，则目前系统难以处理。
 
+* 管理员备注
+
+litemall_order 表存在 `admin_remark` 字段（varchar(255)，默认 NULL），用于管理后台记录仅内部可见的订单协作备注，
+与订单状态无关，可由管理后台单独修改或清空（空字符串表示清空），不影响用户端展示与订单流转。
+
+#### 2.4.1 管理员备注字段升级说明
+
+新安装部署直接执行 `litemall_table.sql` 即可，其中已包含 `admin_remark` 字段。
+从旧版本升级的已有数据库需在执行新版本代码前补充该字段，否则订单查询会因缺少列失败：
+
+```sql
+ALTER TABLE litemall_order ADD COLUMN admin_remark varchar(255) DEFAULT NULL COMMENT '管理员备注（内部协作备注）' AFTER refund_time;
+```
+
 * 支付信息
 
 支付时间和支付订单ID。

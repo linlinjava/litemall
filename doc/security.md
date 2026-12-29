@@ -121,6 +121,8 @@
 
 全部数据库访问经 MyBatis `#{}` 预编译参数绑定，字符串拼接仅出现在白名单校验后的排序字段。
 
+订单管理列表的原自定义查询（`OrderMapper`）此前通过 `${query}` 拼接筛选条件，现已改为 `<sql id="orderFilterConditions">` 动态条件片段配合 `#{q.xxx}` 预编译绑定（昵称/收货人/收货电话/支付交易号采用 `concat('%', #{q.x}, '%')` 模糊匹配，时间区间、状态集合与订单 ID 集合均按参数绑定），排序方向与排序字段仍由 `@Sort`/`@Order` 白名单校验。`LitemallOrderQueryVoTest` 以注入特征字符串回归验证其按字面量匹配而非参与 SQL 解析。
+
 ### 3.2 请求级检测过滤器（SqlInjectionFilter）
 
 - **高置信特征**（UNION 注入、恒真式、堆叠查询、时间盲注）：拒绝请求并**自动封禁来源 IP**（封禁记录带过期时间，到期自动放行）。
@@ -390,7 +392,9 @@ scrape_configs:
 | `AdminDefaultPasswordCheckerTest` | 种子默认口令识别（真实哈希已知向量）、上游默认口令、强口令不误报、空/畸形哈希安全跳过、告警不阻断启动 |
 | `StorageFileTypesTest` | 任意文件类型兼容、高风险扩展拒绝、MIME 推导与内联/下载判定 |
 | `MapperReturnTest` / `StockTest` | Mapper 影响行数契约、库存条件扣减（不足拒绝、不为负） |
-| `StatMapperTest` | 经营统计按日聚合、仅计已完成订单 |
+| `StatMapperTest` | 经营统计按日聚合、仅计已完成订单、日期区间过滤生效、区间外不计入 |
+| `LitemallOrderQueryVoTest` | 订单列表查询参数化：注入特征字符串按字面量匹配返回空、按用户/收货电话/支付交易号过滤与分页、管理员备注更新与清空 |
+| `AdminOrderOperationTest` / `AdminGoodsServiceTest` | 批量发货整批校验后才更新（任一非法不更新任何订单）、备注仅写备注字段并限长、商品批量上下架与批量修改类目品牌参数校验及存在性校验 |
 | `DbTest` / `DbConfigTest` / `CoreConfigTest` / `AdminConfigTest` / `WxConfigTest` / `AllinoneConfigTest` | 各部署形态完整上下文启动冒烟、配置合并、数据源接管、聚合部署 OpenAPI 分组共存与各组元信息独立 |
 | `AdminOpenApiConfigurationTest` / `WxOpenApiConfigurationTest` | OpenAPI 文档分组名与扫描包边界、文档元信息契约 |
 | `ActuatorMonitoringTest` | prometheus 端点产出指标与服务标签、health 探活可用、未暴露端点（env）404、Prometheus 注册器装配 |
@@ -399,6 +403,8 @@ scrape_configs:
 | `LocalStorageTest` / `AsyncTest` / `TaskTest` | 本地存储读写删闭环与路径穿越防护、@Async 有界线程池执行、延时任务调度顺序 |
 
 仅 7 个依赖真实外部凭据/网络的测试（短信、邮件、阿里云/腾讯云/七牛存储、物流查询、mysqldump 备份）保留为 IDE 手工集成测试入口，不纳入自动化构建。
+
+后端自动化测试合计 278 项（litemall-db 30 / litemall-core 117 / litemall-wx-api 70 / litemall-admin-api 55 / litemall-all 6）；管理后台前端另有 Jest 单元测试 12 项（`litemall-admin/tests/unit`，CI 执行 `npm run test:unit`）。
 
 ---
 
