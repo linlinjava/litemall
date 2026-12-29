@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 安全响应头过滤器测试：三个基础安全头必须出现在响应中，且过滤链正常放行；
+ * 安全响应头过滤器测试：基础安全头与 CSP 报告模式头必须出现在响应中，且过滤链正常放行；
  * HSTS 仅在 HTTPS 语境（容器直连 TLS 或可信代理声明的 TLS）下附加。
  */
 public class SecurityHeadersFilterTest {
@@ -42,6 +42,10 @@ public class SecurityHeadersFilterTest {
         assertEquals("nosniff", response.getHeader("X-Content-Type-Options"));
         assertEquals("DENY", response.getHeader("X-Frame-Options"));
         assertEquals("strict-origin-when-cross-origin", response.getHeader("Referrer-Policy"));
+        // 内容安全策略仅报告模式：下发观察头，不下发强制拦截头
+        assertEquals(SecurityHeadersFilter.CSP_REPORT_ONLY,
+                response.getHeader("Content-Security-Policy-Report-Only"));
+        assertNull(response.getHeader("Content-Security-Policy"), "预演阶段不应启用强制 CSP");
         // 过滤链放行：请求到达链末端
         assertNotNull(chain.getRequest());
     }
