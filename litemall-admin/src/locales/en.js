@@ -68,6 +68,10 @@ export default {
       add: '+ Add',
       back_to_top: 'Back to top',
       batch_delete: 'Batch delete',
+      batch_sale_off: 'Batch off sale',
+      batch_sale_on: 'Batch on sale',
+      batch_ship: 'Batch ship',
+      batch_update: 'Batch update',
       cancel: 'Cancel',
       confirm: 'Confirm',
       create: 'Create',
@@ -76,7 +80,9 @@ export default {
       download: 'Download',
       edit: 'Edit',
       permission: 'Permissions',
+      remark: 'Remark',
       reply: 'Reply',
+      reset: 'Reset',
       search: 'Search',
       settings: 'Settings',
       view: 'View'
@@ -85,7 +91,11 @@ export default {
       back_to_top: 'Back to top'
     },
     message: {
-      list_loading: 'Loading...'
+      list_loading: 'Loading...',
+      success: 'Success',
+      fail: 'Failed',
+      export_empty: 'No data to export with the current filter',
+      export_truncated: 'Result exceeds export limit; only the first {count} rows are exported. Please narrow the filter.'
     }
   },
   login: {
@@ -121,6 +131,49 @@ export default {
       goods_total: 'Goods',
       product_total: 'Products',
       order_total: 'Orders'
+    },
+    todo: {
+      title: 'To-do',
+      pending_ship: 'Orders to ship',
+      pending_aftersale: 'Pending after-sales',
+      pending_feedback: 'Unhandled feedback',
+      reconciliation: 'Paid but cancelled orders',
+      view: 'Handle'
+    },
+    trend: {
+      title: 'Order trend (last 30 days)',
+      orders: 'Orders',
+      customers: 'Customers',
+      amount: 'Amount',
+      pcr: 'Average order value',
+      load_failed: 'Failed to load trend data'
+    }
+  },
+  stat: {
+    text: {
+      date_range_separator: 'to',
+      start_time: 'Start time',
+      end_time: 'End time'
+    },
+    table: {
+      date: 'Date'
+    },
+    user: {
+      users: 'New users'
+    },
+    order: {
+      orders: 'Orders',
+      customers: 'Customers',
+      amount: 'Amount',
+      pcr: 'Average order value'
+    },
+    goods: {
+      orders: 'Orders',
+      products: 'Products sold',
+      amount: 'Amount'
+    },
+    message: {
+      export_empty: 'No data to export in this range'
     }
   },
   user_user: {
@@ -133,6 +186,7 @@ export default {
       birthday: 'Birthday',
       user_level: 'Level',
       status: 'Status',
+      add_time: 'Registered at',
       actions: 'Actions'
     },
     dialog: {
@@ -150,6 +204,9 @@ export default {
       filter_username: 'Username',
       filter_user_id: 'User ID',
       filter_mobile: 'Mobile',
+      filter_status: 'Status',
+      filter_time_start: 'Registered from',
+      filter_time_end: 'Registered to',
       gender: 'Please choose',
       user_level: 'Please choose',
       status: 'Please choose'
@@ -310,6 +367,7 @@ export default {
       ship_sn: 'Ship SN',
       ship_channel: 'Ship channel',
       pay_id: 'Payment transaction ID',
+      admin_remark: 'Admin remark',
       actions: 'Actions',
       detail_goods_name: 'Name',
       detail_goods_sn: 'Goods SN',
@@ -325,6 +383,8 @@ export default {
       detail: 'Details',
       pay: 'Pay',
       ship: 'Ship',
+      batch_ship: 'Batch ship',
+      remark: 'Order remark',
       refund: 'Refund',
       reconciliation: 'Reconciliation'
     },
@@ -340,6 +400,9 @@ export default {
       detail_ship_info: 'Shipment info',
       detail_refund_info: 'Refund info',
       detail_receipt_info: 'Receipt info',
+      detail_admin_remark: 'Admin remark',
+      batch_ship_input: 'Shipping info',
+      remark_content: 'Remark',
       pay_old_money: 'Order amount',
       pay_new_money: 'Payment amount',
       ship_channel: 'Ship company',
@@ -350,6 +413,9 @@ export default {
       filter_nickname: 'Nickname',
       filter_consignee: 'Consignee',
       filter_order_sn: 'Order SN',
+      filter_user_id: 'User ID',
+      filter_mobile: 'Mobile',
+      filter_pay_id: 'Payment transaction ID',
       filter_time_start: 'From date',
       filter_time_end: 'To date',
       filter_order_status: 'Status',
@@ -357,6 +423,12 @@ export default {
     },
     message: {
       pay_confirm: 'Confirm that the current order (order number {order_sn}) has been paid offline?',
+      batch_ship_tip: 'One order per line: order SN,ship channel code,ship SN (comma, Chinese comma or tab separated)',
+      batch_ship_preview: '{count} lines parsed; only paid orders can be shipped',
+      remark_tip: 'Internal only, up to 255 characters; saving an empty value clears the remark.',
+      remark_cleared: 'Remark cleared',
+      remark_saved: 'Remark saved',
+      batch_ship_success: '{count} orders shipped',
       reconciliation_tip: 'The following orders are paid but cancelled. Please verify the payment records and handle the refund manually.'
     },
     button: {
@@ -494,7 +566,23 @@ export default {
       brand_id: 'Brand'
     },
     dialog: {
-      detail: 'Details'
+      detail: 'Details',
+      batch_update: 'Batch update category and brand'
+    },
+    form: {
+      category: 'Category',
+      brand: 'Brand',
+      keep_unchanged: 'Keep unchanged'
+    },
+    message: {
+      batch_update_tip: 'Only filled fields are modified; empty or "keep unchanged" fields stay as they are.',
+      batch_update_confirm: 'Update the selected {count} goods?',
+      batch_sale_confirm: 'Set the selected {count} goods to {action}?',
+      batch_sale_on: 'on sale',
+      batch_sale_off: 'off sale',
+      batch_update_need_field: 'Please choose a category or a brand to update',
+      batch_update_success: '{count} goods updated',
+      select_required: 'Please select goods first'
     },
     value: {
       is_new_true: 'New',
@@ -507,7 +595,12 @@ export default {
     placeholder: {
       filter_goods_id: 'Goods ID',
       filter_goods_sn: 'Goods SN',
-      filter_name: 'Goods name'
+      filter_name: 'Goods name',
+      filter_category: 'Category',
+      filter_brand: 'Brand',
+      filter_on_sale: 'On sale status',
+      filter_price_min: 'Min price',
+      filter_price_max: 'Max price'
     }
   },
   goods_edit: {
@@ -877,11 +970,20 @@ export default {
       comment: 'Comment'
     },
     placeholder: {
-      filter_name: 'Admin'
+      filter_name: 'Admin',
+      filter_ip: 'IP address',
+      filter_type: 'Operation type',
+      filter_status: 'Operation status',
+      filter_time_start: 'From time',
+      filter_time_end: 'To time'
     },
     value: {
       status_success: 'Success',
-      status_error: 'Error'
+      status_error: 'Error',
+      type_0: 'General',
+      type_1: 'Security',
+      type_2: 'Order',
+      type_3: 'Other'
     }
   },
   sys_role: {

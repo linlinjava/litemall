@@ -3,10 +3,14 @@
 
     <!-- 查询和其他操作 -->
     <div class="filter-container">
-      <el-input v-model="listQuery.username" clearable class="filter-item" style="width: 200px;" :placeholder="$t('user_user.placeholder.filter_username')"/>
-      <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 200px;" :placeholder="$t('user_user.placeholder.filter_user_id')"/>
-      <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 200px;" :placeholder="$t('user_user.placeholder.filter_mobile')"/>
-      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
+      <el-input v-model="listQuery.username" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_username')" />
+      <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_user_id')" />
+      <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_mobile')" />
+      <el-select v-model="listQuery.status" clearable class="filter-item" style="width: 140px;" :placeholder="$t('user_user.placeholder.filter_status')">
+        <el-option v-for="(item, index) in statusDic" :key="index" :label="item" :value="index" />
+      </el-select>
+      <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" range-separator="~" :start-placeholder="$t('user_user.placeholder.filter_time_start')" :end-placeholder="$t('user_user.placeholder.filter_time_end')" />
+      <el-button v-permission="['GET /admin/user/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
       <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
     </div>
 
@@ -26,7 +30,7 @@
 
       <el-table-column align="center" :label="$t('user_user.table.gender')" prop="gender">
         <template slot-scope="scope">
-          <el-tag >{{ genderDic[scope.row.gender] }}</el-tag>
+          <el-tag>{{ genderDic[scope.row.gender] }}</el-tag>
         </template>
       </el-table-column>
 
@@ -34,7 +38,7 @@
 
       <el-table-column align="center" :label="$t('user_user.table.user_level')" prop="userLevel">
         <template slot-scope="scope">
-          <el-tag >{{ levelDic[scope.row.userLevel] }}</el-tag>
+          <el-tag>{{ levelDic[scope.row.userLevel] }}</el-tag>
         </template>
       </el-table-column>
 
@@ -43,9 +47,12 @@
           <el-tag>{{ statusDic[scope.row.status] }}</el-tag>
         </template>
       </el-table-column>
+
+      <el-table-column align="center" :label="$t('user_user.table.add_time')" prop="addTime" min-width="140" />
+
       <el-table-column align="center" :label="$t('user_user.table.actions')" width="250" class-name="small-padding fixed-width">
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="handleDetail(scope.row)">{{ $t('app.button.detail') }}</el-button>
+          <el-button v-permission="['GET /admin/user/detail']" type="primary" size="mini" @click="handleDetail(scope.row)">{{ $t('app.button.detail') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -75,15 +82,16 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button @click="userDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
-        <el-button type="primary" @click="handleUserUpdate">{{ $t('app.button.confirm') }}</el-button>
+        <el-button v-permission="['POST /admin/user/update']" type="primary" @click="handleUserUpdate">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import { fetchList ,userDetail ,updateUser } from '@/api/user'
+import { fetchList, userDetail, updateUser } from '@/api/user'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
+import { fetchAllPages, exportRowsToExcel } from '@/utils/exportExcel'
 
 export default {
   name: 'User',
@@ -99,6 +107,8 @@ export default {
         username: undefined,
         mobile: undefined,
         userId: undefined,
+        status: undefined,
+        timeArray: [],
         sort: 'add_time',
         order: 'desc'
       },
@@ -107,24 +117,46 @@ export default {
       levelDic: ['普通用户', 'VIP用户', '高级VIP用户'],
       statusDic: ['可用', '禁用', '注销'],
       userDialogVisible: false,
-      userDetail:{
-      }
+      userDetail: {}
     }
   },
   created() {
     this.getList()
   },
   methods: {
+    applyTimeRange() {
+      if (this.listQuery.timeArray && this.listQuery.timeArray.length === 2) {
+        this.listQuery.start = this.listQuery.timeArray[0]
+        this.listQuery.end = this.listQuery.timeArray[1]
+      } else {
+        this.listQuery.start = null
+        this.listQuery.end = null
+      }
+    },
+    buildListParams(base) {
+      const params = Object.assign({}, base)
+      delete params.timeArray
+      delete params.page
+      if (base.timeArray && base.timeArray.length === 2) {
+        params.start = base.timeArray[0]
+        params.end = base.timeArray[1]
+      } else {
+        params.start = null
+        params.end = null
+      }
+      return params
+    },
     getList() {
       this.listLoading = true
-      if(this.listQuery.userId){
+      this.applyTimeRange()
+      if (this.listQuery.userId) {
         userDetail(this.listQuery.userId).then(response => {
-          this.list = [];
-          if(response.data.data){
+          this.list = []
+          if (response.data.data) {
             this.list.push(response.data.data)
             this.total = 1
             this.listLoading = false
-          }else{
+          } else {
             this.list = []
             this.total = 0
             this.listLoading = false
@@ -134,7 +166,7 @@ export default {
           this.total = 0
           this.listLoading = false
         })
-      }else{
+      } else {
         fetchList(this.listQuery).then(response => {
           this.list = response.data.data.list
           this.total = response.data.data.total
@@ -152,10 +184,39 @@ export default {
     },
     handleDownload() {
       this.downloadLoading = true
-      import('@/vendor/Export2Excel').then(excel => {
-        const tHeader = ['用户名', '手机号码', '性别', '生日', '状态']
-        const filterVal = ['username', 'mobile', 'gender', 'birthday', 'status']
-        excel.export_json_to_excel2(tHeader, this.list, filterVal, '用户信息')
+      const filters = this.buildListParams(this.listQuery)
+      const sourcePromise = this.listQuery.userId
+        ? userDetail(this.listQuery.userId).then(res => {
+          const user = res.data.data
+          return { rows: user ? [user] : [], total: user ? 1 : 0, truncated: false }
+        })
+        : fetchAllPages(({ page, limit }) => {
+          return fetchList(Object.assign({}, filters, { page, limit })).then(res => res.data.data)
+        })
+      sourcePromise.then(result => {
+        if (result.rows.length === 0) {
+          this.$message.warning(this.$t('app.message.export_empty'))
+          return
+        }
+        return import('@/vendor/Export2Excel').then(excel => {
+          const tHeader = ['用户ID', '用户名', '昵称', '手机号码', '性别', '生日', '用户等级', '状态', '注册时间']
+          const filterVal = ['id', 'username', 'nickname', 'mobile', 'gender', 'birthday', 'userLevel', 'status', 'addTime']
+          const rows = result.rows.map(row => Object.assign({}, row, {
+            gender: this.genderDic[row.gender] || row.gender,
+            userLevel: this.levelDic[row.userLevel] || row.userLevel,
+            status: this.statusDic[row.status] || row.status
+          }))
+          exportRowsToExcel(excel, tHeader, rows, filterVal, '用户信息')
+          if (result.truncated) {
+            this.$message.warning(this.$t('app.message.export_truncated', { count: result.rows.length }))
+          }
+        })
+      }).catch(response => {
+        this.$notify.error({
+          title: this.$t('app.message.fail'),
+          message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
+        })
+      }).finally(() => {
         this.downloadLoading = false
       })
     },
@@ -163,19 +224,20 @@ export default {
       this.userDetail = row
       this.userDialogVisible = true
     },
-    handleUserUpdate(){
-     updateUser(this.userDetail)
+    handleUserUpdate() {
+      updateUser(this.userDetail)
         .then((response) => {
           this.userDialogVisible = false
           this.$notify.success({
-            title: '成功',
+            title: this.$t('app.message.success'),
             message: '更新用户成功'
           })
+          this.getList()
         })
         .catch(response => {
           this.$notify.error({
-            title: '失败',
-            message: response.data.errmsg
+            title: this.$t('app.message.fail'),
+            message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
           })
         })
     }

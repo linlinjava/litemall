@@ -68,6 +68,10 @@ export default {
       add: '+ 增加',
       back_to_top: '回到顶部',
       batch_delete: '批量删除',
+      batch_sale_off: '批量下架',
+      batch_sale_on: '批量上架',
+      batch_ship: '批量发货',
+      batch_update: '批量修改',
       cancel: '取消',
       confirm: '确定',
       create: '添加',
@@ -76,7 +80,9 @@ export default {
       download: '导出',
       edit: '编辑',
       permission: '授权',
+      remark: '备注',
       reply: '回复',
+      reset: '重置',
       search: '查找',
       settings: '设置',
       view: '查看'
@@ -85,7 +91,11 @@ export default {
       back_to_top: '返回顶部'
     },
     message: {
-      list_loading: '正在查询中。。。'
+      list_loading: '正在查询中。。。',
+      success: '成功',
+      fail: '失败',
+      export_empty: '当前筛选条件下没有可导出的数据',
+      export_truncated: '数据量超过导出上限，仅导出前 {count} 条，请缩小筛选范围'
     }
   },
   login: {
@@ -121,6 +131,49 @@ export default {
       goods_total: '商品数量',
       product_total: '货品数量',
       order_total: '订单数量'
+    },
+    todo: {
+      title: '待办事项',
+      pending_ship: '待发货订单',
+      pending_aftersale: '待处理售后',
+      pending_feedback: '未处理反馈',
+      reconciliation: '已支付已取消订单',
+      view: '去处理'
+    },
+    trend: {
+      title: '近 30 天订单趋势',
+      orders: '订单量',
+      customers: '下单用户',
+      amount: '订单总额',
+      pcr: '客单价',
+      load_failed: '趋势数据加载失败'
+    }
+  },
+  stat: {
+    text: {
+      date_range_separator: '至',
+      start_time: '开始时间',
+      end_time: '结束时间'
+    },
+    table: {
+      date: '日期'
+    },
+    user: {
+      users: '用户增长数'
+    },
+    order: {
+      orders: '订单量',
+      customers: '下单用户',
+      amount: '订单总额',
+      pcr: '客单价'
+    },
+    goods: {
+      orders: '订单量',
+      products: '下单货品数量',
+      amount: '下单货品总额'
+    },
+    message: {
+      export_empty: '当前区间暂无可导出的数据'
     }
   },
   user_user: {
@@ -133,6 +186,7 @@ export default {
       birthday: '生日',
       user_level: '用户等级',
       status: '状态',
+      add_time: '注册时间',
       actions: '操作'
     },
     dialog: {
@@ -150,6 +204,9 @@ export default {
       filter_username: '请输入用户名',
       filter_user_id: '请输入用户Id',
       filter_mobile: '请输入手机号',
+      filter_status: '请选择状态',
+      filter_time_start: '注册开始时间',
+      filter_time_end: '注册结束时间',
       gender: '请选择',
       user_level: '请选择',
       status: '请选择'
@@ -310,6 +367,7 @@ export default {
       ship_sn: '物流单号',
       ship_channel: '物流渠道',
       pay_id: '支付交易号',
+      admin_remark: '管理员备注',
       actions: '操作',
       detail_goods_name: '商品名称',
       detail_goods_sn: '商品编号',
@@ -325,6 +383,8 @@ export default {
       detail: '订单详情',
       pay: '订单收款',
       ship: '发货',
+      batch_ship: '批量发货',
+      remark: '订单备注',
       refund: '退款',
       reconciliation: '对账查询'
     },
@@ -340,6 +400,9 @@ export default {
       detail_ship_info: '快递信息',
       detail_refund_info: '退款信息',
       detail_receipt_info: '收货信息',
+      detail_admin_remark: '管理员备注',
+      batch_ship_input: '发货信息',
+      remark_content: '备注内容',
       pay_old_money: '订单金额',
       pay_new_money: '付款金额',
       ship_channel: '快递公司',
@@ -350,6 +413,9 @@ export default {
       filter_nickname: '请输入用户昵称',
       filter_consignee: '请输入收货人名称',
       filter_order_sn: '请输入订单编号',
+      filter_user_id: '请输入用户ID',
+      filter_mobile: '请输入收货电话',
+      filter_pay_id: '请输入支付交易号',
       filter_time_start: '开始日期',
       filter_time_end: '结束日期',
       filter_order_status: '请选择订单状态',
@@ -357,6 +423,12 @@ export default {
     },
     message: {
       pay_confirm: '确认当前订单（订单编号 {order_sn} ) 已经完成线下收款  ？',
+      batch_ship_tip: '每行一条，格式：订单编号,物流公司编码,物流单号（逗号可使用英文逗号、中文逗号或制表符分隔）',
+      batch_ship_preview: '已解析 {count} 条发货信息，仅能对已付款状态的订单发货',
+      remark_tip: '备注仅内部可见，最多 255 个字符；留空保存将清空备注。',
+      remark_cleared: '已清空备注',
+      remark_saved: '备注已保存',
+      batch_ship_success: '成功发货 {count} 笔订单',
       reconciliation_tip: '以下订单已支付但已被取消，请核对支付平台流水后联系用户人工处理退款。'
     },
     button: {
@@ -494,7 +566,23 @@ export default {
       brand_id: '品牌商ID'
     },
     dialog: {
-      detail: '商品详情'
+      detail: '商品详情',
+      batch_update: '批量修改类目与品牌'
+    },
+    form: {
+      category: '商品类目',
+      brand: '品牌制造商',
+      keep_unchanged: '保持不变'
+    },
+    message: {
+      batch_update_tip: '仅修改已选择项，留空或选择“保持不变”的字段不会被修改。',
+      batch_update_confirm: '确定批量修改选中的 {count} 个商品？',
+      batch_sale_confirm: '确定将选中的 {count} 个商品{action}？',
+      batch_sale_on: '上架',
+      batch_sale_off: '下架',
+      batch_update_need_field: '请至少选择要修改的类目或品牌',
+      batch_update_success: '已更新 {count} 个商品',
+      select_required: '请先选择商品'
     },
     value: {
       is_new_true: '新品',
@@ -507,7 +595,12 @@ export default {
     placeholder: {
       filter_goods_id: '请输入商品ID',
       filter_goods_sn: '请输入商品编号',
-      filter_name: '请输入商品名称'
+      filter_name: '请输入商品名称',
+      filter_category: '选择商品类目',
+      filter_brand: '选择品牌制造商',
+      filter_on_sale: '选择上架状态',
+      filter_price_min: '最低价格',
+      filter_price_max: '最高价格'
     }
   },
   goods_edit: {
@@ -877,11 +970,20 @@ export default {
       comment: '备注信息'
     },
     placeholder: {
-      filter_name: '请输入操作管理员'
+      filter_name: '请输入操作管理员',
+      filter_ip: '请输入IP地址',
+      filter_type: '选择操作类别',
+      filter_status: '选择操作状态',
+      filter_time_start: '开始时间',
+      filter_time_end: '结束时间'
     },
     value: {
       status_success: '成功',
-      status_error: '失败'
+      status_error: '失败',
+      type_0: '一般操作',
+      type_1: '安全操作',
+      type_2: '订单操作',
+      type_3: '其他操作'
     }
   },
   sys_role: {

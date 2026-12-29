@@ -3,15 +3,19 @@
 
     <!-- 查询和其他操作 -->
     <div class="filter-container">
-      <el-input v-model="listQuery.nickname" clearable class="filter-item" style="width: 160px;" :placeholder="$t('mall_order.placeholder.filter_nickname')" />
-      <el-input v-model="listQuery.consignee" clearable class="filter-item" style="width: 160px;" :placeholder="$t('mall_order.placeholder.filter_consignee')" />
-      <el-input v-model="listQuery.orderSn" clearable class="filter-item" style="width: 160px;" :placeholder="$t('mall_order.placeholder.filter_order_sn')" />
+      <el-input v-model="listQuery.nickname" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_nickname')" />
+      <el-input v-model="listQuery.consignee" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_consignee')" />
+      <el-input v-model="listQuery.orderSn" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_order_sn')" />
+      <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 130px;" :placeholder="$t('mall_order.placeholder.filter_user_id')" />
+      <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_mobile')" />
+      <el-input v-model="listQuery.payId" clearable class="filter-item" style="width: 170px;" :placeholder="$t('mall_order.placeholder.filter_pay_id')" />
       <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" :range-separator="$t('mall_order.text.date_range_separator')" :start-placeholder="$t('mall_order.placeholder.filter_time_start')" :end-placeholder="$t('mall_order.placeholder.filter_time_end')" :picker-options="pickerOptions" />
       <el-select v-model="listQuery.orderStatusArray" multiple style="width: 200px" class="filter-item" :placeholder="$t('mall_order.placeholder.filter_order_status')">
         <el-option v-for="(key, value) in statusMap" :key="key" :label="key" :value="value" />
       </el-select>
       <el-button v-permission="['GET /admin/order/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
       <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
+      <el-button v-permission="['POST /admin/order/batch-ship']" class="filter-item" type="primary" icon="el-icon-truck" @click="handleBatchShipOpen">{{ $t('app.button.batch_ship') }}</el-button>
       <el-button v-permission="['GET /admin/order/reconciliation']" class="filter-item" type="warning" icon="el-icon-warning-outline" @click="handleReconciliation">{{ $t('mall_order.button.reconciliation') }}</el-button>
     </div>
 
@@ -90,13 +94,20 @@
 
       <el-table-column align="center" :label="$t('mall_order.table.ship_channel')" prop="shipChannel" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.actions')" width="250" class-name="oper">
+      <el-table-column align="center" :label="$t('mall_order.table.admin_remark')" prop="adminRemark" min-width="140" show-overflow-tooltip>
         <template slot-scope="scope">
-          <el-button type="primary" size="mini" @click="handleDetail(scope.row)">{{ $t('app.button.detail') }}</el-button>
-          <el-button type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
-          <el-button type="warning" size="mini" @click="handlePay(scope.row)">{{ $t('mall_order.button.pay') }}</el-button>
-          <el-button type="primary" size="mini" @click="handleShip(scope.row)">{{ $t('mall_order.button.ship') }}</el-button>
-          <el-button type="danger" size="mini" @click="handleRefund(scope.row)">{{ $t('mall_order.button.refund') }}</el-button>
+          {{ scope.row.adminRemark || '-' }}
+        </template>
+      </el-table-column>
+
+      <el-table-column align="center" :label="$t('mall_order.table.actions')" width="270" class-name="oper">
+        <template slot-scope="scope">
+          <el-button v-permission="['GET /admin/order/detail']" type="primary" size="mini" @click="handleDetail(scope.row)">{{ $t('app.button.detail') }}</el-button>
+          <el-button v-if="canDelete(scope.row)" v-permission="['POST /admin/order/delete']" type="danger" size="mini" @click="handleDelete(scope.row)">{{ $t('app.button.delete') }}</el-button>
+          <el-button v-if="canPay(scope.row)" v-permission="['POST /admin/order/pay']" type="warning" size="mini" @click="handlePay(scope.row)">{{ $t('mall_order.button.pay') }}</el-button>
+          <el-button v-if="canShip(scope.row)" v-permission="['POST /admin/order/ship']" type="primary" size="mini" @click="handleShip(scope.row)">{{ $t('mall_order.button.ship') }}</el-button>
+          <el-button v-if="canRefund(scope.row)" v-permission="['POST /admin/order/refund']" type="danger" size="mini" @click="handleRefund(scope.row)">{{ $t('mall_order.button.refund') }}</el-button>
+          <el-button v-permission="['POST /admin/order/remark']" type="info" size="mini" @click="handleRemark(scope.row)">{{ $t('app.button.remark') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -118,6 +129,9 @@
           </el-form-item>
           <el-form-item :label="$t('mall_order.form.detail_message')">
             <span>{{ orderDetail.order.message }}</span>
+          </el-form-item>
+          <el-form-item :label="$t('mall_order.form.detail_admin_remark')">
+            <span>{{ orderDetail.order.adminRemark || '-' }}</span>
           </el-form-item>
           <el-form-item :label="$t('mall_order.form.detail_receiving_info')">
             <span>{{ $t('mall_order.text.detail_consigne', { consignee: orderDetail.order.consignee }) }}</span>
@@ -196,11 +210,6 @@
           </template>
         </el-table-column>
         <el-table-column property="onumber" width="100" :label="$t('mall_order.table.pay_goods_number')" />
-        <!-- <el-table-column label="实际数量" width="100">
-          <template slot-scope="scope">
-            <el-input-number v-model="scope.row.number" :min="0" :controls="false" />
-          </template>
-        </el-table-column> -->
       </el-table>
       <div slot="footer" class="dialog-footer">
         <el-button @click="payDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
@@ -223,6 +232,32 @@
       <div slot="footer" class="dialog-footer">
         <el-button @click="shipDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
         <el-button type="primary" @click="confirmShip">{{ $t('app.button.confirm') }}</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 批量发货对话框 -->
+    <el-dialog :visible.sync="batchShipDialogVisible" :title="$t('mall_order.dialog.batch_ship')" width="640px">
+      <div class="dialog-tip">{{ $t('mall_order.message.batch_ship_tip') }}</div>
+      <el-input v-model="batchShipText" type="textarea" :rows="10" :placeholder="$t('mall_order.message.batch_ship_tip')" />
+      <div v-if="batchShipErrors.length > 0" class="dialog-error">
+        <div v-for="(err, idx) in batchShipErrors" :key="idx">{{ err }}</div>
+      </div>
+      <div v-else-if="batchShipText.trim() !== ''" class="dialog-preview">
+        {{ $t('mall_order.message.batch_ship_preview', { count: batchShipItems.length }) }}
+      </div>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="batchShipDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
+        <el-button type="primary" :loading="batchShipSubmitting" :disabled="batchShipItems.length === 0 || batchShipErrors.length > 0" @click="confirmBatchShip">{{ $t('app.button.confirm') }}</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 订单备注对话框 -->
+    <el-dialog :visible.sync="remarkDialogVisible" :title="$t('mall_order.dialog.remark')" width="480px">
+      <div class="dialog-tip">{{ $t('mall_order.message.remark_tip') }}</div>
+      <el-input v-model="remarkForm.remark" type="textarea" :rows="4" maxlength="255" show-word-limit :placeholder="$t('mall_order.form.remark_content')" />
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="remarkDialogVisible = false">{{ $t('app.button.cancel') }}</el-button>
+        <el-button type="primary" :loading="remarkSubmitting" @click="confirmRemark">{{ $t('app.button.confirm') }}</el-button>
       </div>
     </el-dialog>
 
@@ -304,10 +339,34 @@
 .num {
   width: 120px;
 }
+
+.dialog-tip {
+  color: #909399;
+  font-size: 13px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.dialog-error {
+  margin-top: 10px;
+  color: #f56c6c;
+  font-size: 13px;
+  line-height: 1.6;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.dialog-preview {
+  margin-top: 10px;
+  color: #67c23a;
+  font-size: 13px;
+}
 </style>
 
 <script>
-import { detailOrder, listOrder, listChannel, listReconciliation, refundOrder, payOrder, deleteOrder, shipOrder } from '@/api/order'
+import { detailOrder, listOrder, listChannel, listReconciliation, refundOrder, payOrder, deleteOrder, shipOrder, batchShipOrder, remarkOrder } from '@/api/order'
+import { parseBatchShipLines } from '@/utils/orderBatch'
+import { fetchAllPages, exportRowsToExcel } from '@/utils/exportExcel'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
 
 const statusMap = {
@@ -321,6 +380,8 @@ const statusMap = {
   401: '用户收货',
   402: '系统收货'
 }
+
+const DELETABLE_STATUS = ['102', '103', '203', '401', '402']
 
 export default {
   name: 'Order',
@@ -341,6 +402,9 @@ export default {
         nickname: undefined,
         consignee: undefined,
         orderSn: undefined,
+        userId: undefined,
+        mobile: undefined,
+        payId: undefined,
         timeArray: [],
         orderStatusArray: [],
         sort: 'add_time',
@@ -386,6 +450,15 @@ export default {
         shipSn: undefined
       },
       shipDialogVisible: false,
+      batchShipDialogVisible: false,
+      batchShipText: '',
+      batchShipSubmitting: false,
+      remarkDialogVisible: false,
+      remarkSubmitting: false,
+      remarkForm: {
+        orderId: undefined,
+        remark: ''
+      },
       payForm: {
         orderId: undefined,
         orderSn: '',
@@ -406,11 +479,54 @@ export default {
       channels: []
     }
   },
+  computed: {
+    batchShipParsed() {
+      return parseBatchShipLines(this.batchShipText)
+    },
+    batchShipItems() {
+      return this.batchShipParsed.items
+    },
+    batchShipErrors() {
+      return this.batchShipText.trim() === '' ? [] : this.batchShipParsed.errors
+    }
+  },
   created() {
+    const query = this.$route.query || {}
+    if (query.orderStatus) {
+      this.listQuery.orderStatusArray = String(query.orderStatus).split(',')
+    }
     this.getList()
     this.getChannel()
+    if (query.reconciliation === '1') {
+      this.handleReconciliation()
+    }
   },
   methods: {
+    canPay(row) {
+      return String(row.orderStatus) === '101'
+    },
+    canShip(row) {
+      return String(row.orderStatus) === '201'
+    },
+    canRefund(row) {
+      return String(row.orderStatus) === '202'
+    },
+    canDelete(row) {
+      return DELETABLE_STATUS.indexOf(String(row.orderStatus)) >= 0
+    },
+    buildListParams(base) {
+      const params = Object.assign({}, base)
+      delete params.timeArray
+      delete params.page
+      if (base.timeArray && base.timeArray.length === 2) {
+        params.start = base.timeArray[0]
+        params.end = base.timeArray[1]
+      } else {
+        params.start = null
+        params.end = null
+      }
+      return params
+    },
     getList() {
       this.listLoading = true
       if (this.listQuery.timeArray && this.listQuery.timeArray.length === 2) {
@@ -448,7 +564,7 @@ export default {
     getChannel() {
       listChannel().then(response => {
         this.channels = response.data.data
-      })
+      }).catch(() => {})
     },
     handleFilter() {
       this.listQuery.page = 1
@@ -486,14 +602,14 @@ export default {
     confirmPay2() {
       payOrder(this.payForm).then(response => {
         this.$notify.success({
-          title: '成功',
+          title: this.$t('app.message.success'),
           message: '订单收款操作成功'
         })
         this.getList()
       }).catch(response => {
         this.$notify.error({
-          title: '失败',
-          message: response.data.errmsg
+          title: this.$t('app.message.fail'),
+          message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
         })
       }).finally(() => {
         this.payDialogVisible = false
@@ -515,30 +631,82 @@ export default {
           shipOrder(this.shipForm).then(response => {
             this.shipDialogVisible = false
             this.$notify.success({
-              title: '成功',
+              title: this.$t('app.message.success'),
               message: '确认发货成功'
             })
             this.getList()
           }).catch(response => {
             this.$notify.error({
-              title: '失败',
-              message: response.data.errmsg
+              title: this.$t('app.message.fail'),
+              message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
             })
           })
         }
       })
     },
+    handleBatchShipOpen() {
+      this.batchShipText = ''
+      this.batchShipDialogVisible = true
+    },
+    confirmBatchShip() {
+      if (this.batchShipErrors.length > 0 || this.batchShipItems.length === 0) {
+        return
+      }
+      this.batchShipSubmitting = true
+      batchShipOrder({ items: this.batchShipItems }).then(response => {
+        const count = (response.data && response.data.data) || this.batchShipItems.length
+        this.batchShipDialogVisible = false
+        this.$notify.success({
+          title: this.$t('app.message.success'),
+          message: this.$t('mall_order.message.batch_ship_success', { count: count })
+        })
+        this.getList()
+      }).catch(response => {
+        this.$notify.error({
+          title: this.$t('app.message.fail'),
+          message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
+        })
+      }).finally(() => {
+        this.batchShipSubmitting = false
+      })
+    },
+    handleRemark(row) {
+      this.remarkForm = {
+        orderId: row.id,
+        remark: row.adminRemark || ''
+      }
+      this.remarkDialogVisible = true
+    },
+    confirmRemark() {
+      const remark = (this.remarkForm.remark || '').trim()
+      this.remarkSubmitting = true
+      remarkOrder({ orderId: this.remarkForm.orderId, remark: remark }).then(() => {
+        this.remarkDialogVisible = false
+        this.$notify.success({
+          title: this.$t('app.message.success'),
+          message: remark === '' ? this.$t('mall_order.message.remark_cleared') : this.$t('mall_order.message.remark_saved')
+        })
+        this.getList()
+      }).catch(response => {
+        this.$notify.error({
+          title: this.$t('app.message.fail'),
+          message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
+        })
+      }).finally(() => {
+        this.remarkSubmitting = false
+      })
+    },
     handleDelete(row) {
       deleteOrder({ orderId: row.id }).then(response => {
         this.$notify.success({
-          title: '成功',
+          title: this.$t('app.message.success'),
           message: '订单删除成功'
         })
         this.getList()
       }).catch(response => {
         this.$notify.error({
-          title: '失败',
-          message: response.data.errmsg
+          title: this.$t('app.message.fail'),
+          message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
         })
       })
     },
@@ -557,14 +725,14 @@ export default {
           refundOrder(this.refundForm).then(response => {
             this.refundDialogVisible = false
             this.$notify.success({
-              title: '成功',
+              title: this.$t('app.message.success'),
               message: '确认退款成功'
             })
             this.getList()
           }).catch(response => {
             this.$notify.error({
-              title: '失败',
-              message: response.data.errmsg
+              title: this.$t('app.message.fail'),
+              message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
             })
           })
         }
@@ -572,10 +740,37 @@ export default {
     },
     handleDownload() {
       this.downloadLoading = true
-      import('@/vendor/Export2Excel').then(excel => {
-        const tHeader = ['订单ID', '订单编号', '用户ID', '订单状态', '是否删除', '收货人', '收货联系电话', '收货地址']
-        const filterVal = ['id', 'orderSn', 'userId', 'orderStatus', 'isDelete', 'consignee', 'mobile', 'address']
-        excel.export_json_to_excel2(tHeader, this.list, filterVal, '订单信息')
+      const filters = this.buildListParams(this.listQuery)
+      const sourcePromise = this.listQuery.orderId
+        ? detailOrder(this.listQuery.orderId).then(res => {
+          const order = res.data.data && res.data.data.order
+          return { rows: order ? [order] : [], total: order ? 1 : 0, truncated: false }
+        })
+        : fetchAllPages(({ page, limit }) => {
+          return listOrder(Object.assign({}, filters, { page, limit })).then(res => res.data.data)
+        })
+      sourcePromise.then(result => {
+        if (result.rows.length === 0) {
+          this.$message.warning(this.$t('app.message.export_empty'))
+          return
+        }
+        return import('@/vendor/Export2Excel').then(excel => {
+          const tHeader = ['订单ID', '订单编号', '用户ID', '订单状态', '收货人', '收货联系电话', '收货地址', '实付金额', '支付交易号', '管理员备注', '下单时间']
+          const filterVal = ['id', 'orderSn', 'userId', 'orderStatus', 'consignee', 'mobile', 'address', 'actualPrice', 'payId', 'adminRemark', 'addTime']
+          const rows = result.rows.map(row => Object.assign({}, row, {
+            orderStatus: statusMap[row.orderStatus] || row.orderStatus
+          }))
+          exportRowsToExcel(excel, tHeader, rows, filterVal, '订单信息')
+          if (result.truncated) {
+            this.$message.warning(this.$t('app.message.export_truncated', { count: result.rows.length }))
+          }
+        })
+      }).catch(response => {
+        this.$notify.error({
+          title: this.$t('app.message.fail'),
+          message: (response && response.data && response.data.errmsg) || this.$t('app.message.fail')
+        })
+      }).finally(() => {
         this.downloadLoading = false
       })
     },
