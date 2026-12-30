@@ -1,7 +1,7 @@
 package org.linlinjava.litemall.db.service;
 
 import com.github.pagehelper.Page;
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallOrderMapper;
 import org.linlinjava.litemall.db.dao.OrderMapper;
 import org.linlinjava.litemall.db.domain.LitemallOrder;
@@ -97,7 +97,7 @@ public class LitemallOrderService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return litemallOrderMapper.selectByExample(example);
     }
 
@@ -119,7 +119,7 @@ public class LitemallOrderService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return litemallOrderMapper.selectByExample(example);
     }
 
@@ -148,7 +148,7 @@ public class LitemallOrderService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return litemallOrderMapper.selectByExample(example);
     }
 
@@ -280,7 +280,7 @@ public class LitemallOrderService {
             orderByClause = "o." + sort + " " + order + ", o.id desc ";
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         Page<Map> list1 = (Page) orderMapper.getOrderIds(q, orderByClause);
         List<Integer> ids = new ArrayList<>();
         for (Map map : list1) {

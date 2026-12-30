@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallLogMapper;
 import org.linlinjava.litemall.db.domain.LitemallAd;
 import org.linlinjava.litemall.db.domain.LitemallLog;
@@ -57,7 +57,7 @@ public class LitemallLogService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, size);
+        PageUtil.startPage(page, size);
         return logMapper.selectByExample(example);
     }
 }

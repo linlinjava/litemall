@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallTopicMapper;
 import org.linlinjava.litemall.db.domain.LitemallGroupon;
 import org.linlinjava.litemall.db.domain.LitemallTopic;
@@ -27,7 +27,7 @@ public class LitemallTopicService {
         LitemallTopicExample example = new LitemallTopicExample();
         example.or().andDeletedEqualTo(false);
         example.setOrderByClause(sort + " " + order);
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
         return topicMapper.selectByExampleSelective(example, columns);
     }
 
@@ -54,7 +54,7 @@ public class LitemallTopicService {
 
         example = new LitemallTopicExample();
         example.or().andIdNotEqualTo(topic.getId()).andDeletedEqualTo(false);
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
         List<LitemallTopic> relateds = topicMapper.selectByExampleWithBLOBs(example);
         if (relateds.size() != 0) {
             return relateds;
@@ -79,7 +79,7 @@ public class LitemallTopicService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return topicMapper.selectByExampleWithBLOBs(example);
     }
 

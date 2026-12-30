@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallGoodsMapper;
 import org.linlinjava.litemall.db.domain.LitemallGoods;
 import org.linlinjava.litemall.db.domain.LitemallGoods.Column;
@@ -32,7 +32,7 @@ public class LitemallGoodsService {
         LitemallGoodsExample example = new LitemallGoodsExample();
         example.or().andIsHotEqualTo(true).andIsOnSaleEqualTo(true).andDeletedEqualTo(false);
         example.setOrderByClause("add_time desc");
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
 
         return goodsMapper.selectByExampleSelective(example, columns);
     }
@@ -48,7 +48,7 @@ public class LitemallGoodsService {
         LitemallGoodsExample example = new LitemallGoodsExample();
         example.or().andIsNewEqualTo(true).andIsOnSaleEqualTo(true).andDeletedEqualTo(false);
         example.setOrderByClause("add_time desc");
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
 
         return goodsMapper.selectByExampleSelective(example, columns);
     }
@@ -65,7 +65,7 @@ public class LitemallGoodsService {
         LitemallGoodsExample example = new LitemallGoodsExample();
         example.or().andCategoryIdIn(catList).andIsOnSaleEqualTo(true).andDeletedEqualTo(false);
         example.setOrderByClause("add_time  desc");
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
 
         return goodsMapper.selectByExampleSelective(example, columns);
     }
@@ -83,7 +83,7 @@ public class LitemallGoodsService {
         LitemallGoodsExample example = new LitemallGoodsExample();
         example.or().andCategoryIdEqualTo(catId).andIsOnSaleEqualTo(true).andDeletedEqualTo(false);
         example.setOrderByClause("add_time desc");
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
 
         return goodsMapper.selectByExampleSelective(example, columns);
     }
@@ -123,7 +123,7 @@ public class LitemallGoodsService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(offset, limit);
+        PageUtil.startPage(offset, limit);
 
         return goodsMapper.selectByExampleSelective(example, columns);
     }
@@ -165,7 +165,7 @@ public class LitemallGoodsService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, size);
+        PageUtil.startPage(page, size);
         return goodsMapper.selectByExampleWithBLOBs(example);
     }
 

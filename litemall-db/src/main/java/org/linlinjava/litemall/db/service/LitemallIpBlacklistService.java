@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.linlinjava.litemall.db.dao.LitemallIpBlacklistMapper;
@@ -93,7 +93,7 @@ public class LitemallIpBlacklistService {
      * 分页查询黑名单列表
      */
     public List<LitemallIpBlacklist> querySelective(String ip, Byte type, Byte status, Integer page, Integer limit, String sort, String order) {
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return ipBlacklistMapper.selectSelective(ip, type, status, sort, order);
     }
 

@@ -550,7 +550,8 @@ export default {
       })
     },
     getGoodsList() {
-      listGoods({ limit: 0 }).then(response => {
+      // 后端分页上限为 100，原先的 limit: 0（不分页）已不再支持
+      listGoods({ page: 1, limit: 100 }).then(response => {
         const goodsList = response.data.data.list
         this.goodsOptions = []
         for (let i = 0; i < goodsList.length; i++) {

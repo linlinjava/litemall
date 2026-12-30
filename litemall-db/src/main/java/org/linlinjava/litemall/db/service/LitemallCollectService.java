@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallCollectMapper;
 import org.linlinjava.litemall.db.domain.LitemallCollect;
 import org.linlinjava.litemall.db.domain.LitemallCollectExample;
@@ -36,7 +36,7 @@ public class LitemallCollectService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return collectMapper.selectByExample(example);
     }
 
@@ -78,7 +78,7 @@ public class LitemallCollectService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, size);
+        PageUtil.startPage(page, size);
         return collectMapper.selectByExample(example);
     }
 }

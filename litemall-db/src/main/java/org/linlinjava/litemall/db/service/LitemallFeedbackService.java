@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallFeedbackMapper;
 import org.linlinjava.litemall.db.domain.LitemallFeedback;
 import org.linlinjava.litemall.db.domain.LitemallFeedbackExample;
@@ -48,7 +48,7 @@ public class LitemallFeedbackService {
             example.setOrderByClause(sort + " " + order);
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return feedbackMapper.selectByExample(example);
     }
 }

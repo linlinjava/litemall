@@ -1,7 +1,7 @@
 package org.linlinjava.litemall.db.service;
 
 import com.alibaba.druid.util.StringUtils;
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallGrouponMapper;
 import org.linlinjava.litemall.db.domain.LitemallGroupon;
 import org.linlinjava.litemall.db.domain.LitemallGrouponExample;
@@ -158,7 +158,7 @@ public class LitemallGrouponService {
         criteria.andStatusNotEqualTo(GrouponConstant.STATUS_NONE);
         criteria.andGrouponIdEqualTo(0);
 
-        PageHelper.startPage(page, size);
+        PageUtil.startPage(page, size);
         return mapper.selectByExample(example);
     }
 

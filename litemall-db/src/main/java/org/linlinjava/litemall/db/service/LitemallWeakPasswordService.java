@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.linlinjava.litemall.db.dao.LitemallWeakPasswordMapper;
@@ -25,10 +25,10 @@ public class LitemallWeakPasswordService {
 
     public List<LitemallWeakPassword> querySelective(String password, Integer page, Integer limit, String sort, String order) {
         if (!StringUtils.isEmpty(sort) && !StringUtils.isEmpty(order)) {
-            PageHelper.startPage(page, limit);
+            PageUtil.startPage(page, limit);
             return weakPasswordMapper.selectSelective(password, sort, order);
         }
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return weakPasswordMapper.selectSelective(password, null, null);
     }
 

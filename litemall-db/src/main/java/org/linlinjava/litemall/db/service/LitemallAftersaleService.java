@@ -1,6 +1,6 @@
 package org.linlinjava.litemall.db.service;
 
-import com.github.pagehelper.PageHelper;
+import org.linlinjava.litemall.db.util.PageUtil;
 import org.linlinjava.litemall.db.dao.LitemallAftersaleMapper;
 import org.linlinjava.litemall.db.domain.*;
 import org.linlinjava.litemall.db.util.AftersaleConstant;
@@ -50,7 +50,7 @@ public class LitemallAftersaleService {
             example.setOrderByClause(LitemallAftersale.Column.addTime.desc());
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return aftersaleMapper.selectByExample(example);
     }
 
@@ -74,7 +74,7 @@ public class LitemallAftersaleService {
             example.setOrderByClause(LitemallAftersale.Column.addTime.desc());
         }
 
-        PageHelper.startPage(page, limit);
+        PageUtil.startPage(page, limit);
         return aftersaleMapper.selectByExample(example);
     }
 
