@@ -90,6 +90,14 @@ export default {
     tooltip: {
       back_to_top: 'Back to top'
     },
+    toolbar: {
+      show_search: 'Show search',
+      hide_search: 'Hide search',
+      refresh: 'Refresh',
+      show_column: 'Visible',
+      hide_column: 'Hidden columns',
+      reset_column: 'Reset'
+    },
     message: {
       list_loading: 'Loading...',
       success: 'Success',

@@ -90,6 +90,14 @@ export default {
     tooltip: {
       back_to_top: '返回顶部'
     },
+    toolbar: {
+      show_search: '显示搜索',
+      hide_search: '隐藏搜索',
+      refresh: '刷新',
+      show_column: '显示',
+      hide_column: '隐藏列',
+      reset_column: '重置'
+    },
     message: {
       list_loading: '正在查询中。。。',
       success: '成功',
