@@ -2,31 +2,34 @@
   <div class="app-container">
 
     <!-- 查询和其他操作 -->
-    <div class="filter-container">
-      <el-input v-model="listQuery.goodsId" clearable class="filter-item" style="width: 140px;" :placeholder="$t('goods_list.placeholder.filter_goods_id')" />
-      <el-input v-model="listQuery.goodsSn" clearable class="filter-item" style="width: 140px;" :placeholder="$t('goods_list.placeholder.filter_goods_sn')" />
-      <el-input v-model="listQuery.name" clearable class="filter-item" style="width: 140px;" :placeholder="$t('goods_list.placeholder.filter_name')" />
-      <el-cascader v-model="categoryPath" :options="categoryList" :props="{ checkStrictly: true }" clearable class="filter-item" style="width: 180px;" :placeholder="$t('goods_list.placeholder.filter_category')" @change="handleCategoryChange" />
-      <el-select v-model="listQuery.brandId" clearable class="filter-item" style="width: 160px;" :placeholder="$t('goods_list.placeholder.filter_brand')">
-        <el-option v-for="item in brandList" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-select v-model="listQuery.isOnSale" clearable class="filter-item" style="width: 130px;" :placeholder="$t('goods_list.placeholder.filter_on_sale')">
-        <el-option :label="$t('goods_list.value.is_on_sale_true')" :value="true" />
-        <el-option :label="$t('goods_list.value.is_on_sale_false')" :value="false" />
-      </el-select>
-      <el-input v-model="listQuery.priceMin" clearable class="filter-item" style="width: 110px;" :placeholder="$t('goods_list.placeholder.filter_price_min')" />
-      <el-input v-model="listQuery.priceMax" clearable class="filter-item" style="width: 110px;" :placeholder="$t('goods_list.placeholder.filter_price_max')" />
-      <el-button v-permission="['GET /admin/goods/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
-      <el-button v-permission="['POST /admin/goods/create']" class="filter-item" type="primary" icon="el-icon-edit" @click="handleCreate">{{ $t('app.button.create') }}</el-button>
-      <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
-      <el-button v-permission="['POST /admin/goods/delete']" class="filter-item" type="danger" icon="el-icon-delete" :disabled="batchSelection.length === 0" @click="handleDeleteRows">{{ $t('app.button.batch_delete') }}</el-button>
-      <el-button v-permission="['POST /admin/goods/batch-sale']" class="filter-item" type="success" icon="el-icon-top" :disabled="batchSelection.length === 0" :loading="batchSaleLoading" @click="handleBatchSale(true)">{{ $t('app.button.batch_sale_on') }}</el-button>
-      <el-button v-permission="['POST /admin/goods/batch-sale']" class="filter-item" type="warning" icon="el-icon-bottom" :disabled="batchSelection.length === 0" :loading="batchSaleLoading" @click="handleBatchSale(false)">{{ $t('app.button.batch_sale_off') }}</el-button>
-      <el-button v-permission="['POST /admin/goods/batch-update']" class="filter-item" type="primary" icon="el-icon-edit-outline" :disabled="batchSelection.length === 0" @click="handleBatchUpdateOpen">{{ $t('app.button.batch_update') }}</el-button>
+    <div class="list-toolbar">
+      <div v-show="showSearch" class="filter-container">
+        <el-input v-model="listQuery.goodsId" clearable class="filter-item" style="width: 140px;" :placeholder="$t('goods_list.placeholder.filter_goods_id')" />
+        <el-input v-model="listQuery.goodsSn" clearable class="filter-item" style="width: 140px;" :placeholder="$t('goods_list.placeholder.filter_goods_sn')" />
+        <el-input v-model="listQuery.name" clearable class="filter-item" style="width: 140px;" :placeholder="$t('goods_list.placeholder.filter_name')" />
+        <el-cascader v-model="categoryPath" :options="categoryList" :props="{ checkStrictly: true }" clearable class="filter-item" style="width: 180px;" :placeholder="$t('goods_list.placeholder.filter_category')" @change="handleCategoryChange" />
+        <el-select v-model="listQuery.brandId" clearable class="filter-item" style="width: 160px;" :placeholder="$t('goods_list.placeholder.filter_brand')">
+          <el-option v-for="item in brandList" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-select v-model="listQuery.isOnSale" clearable class="filter-item" style="width: 130px;" :placeholder="$t('goods_list.placeholder.filter_on_sale')">
+          <el-option :label="$t('goods_list.value.is_on_sale_true')" :value="true" />
+          <el-option :label="$t('goods_list.value.is_on_sale_false')" :value="false" />
+        </el-select>
+        <el-input v-model="listQuery.priceMin" clearable class="filter-item" style="width: 110px;" :placeholder="$t('goods_list.placeholder.filter_price_min')" />
+        <el-input v-model="listQuery.priceMax" clearable class="filter-item" style="width: 110px;" :placeholder="$t('goods_list.placeholder.filter_price_max')" />
+        <el-button v-permission="['GET /admin/goods/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
+        <el-button v-permission="['POST /admin/goods/create']" class="filter-item" type="primary" icon="el-icon-edit" @click="handleCreate">{{ $t('app.button.create') }}</el-button>
+        <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
+        <el-button v-permission="['POST /admin/goods/delete']" class="filter-item" type="danger" icon="el-icon-delete" :disabled="batchSelection.length === 0" @click="handleDeleteRows">{{ $t('app.button.batch_delete') }}</el-button>
+        <el-button v-permission="['POST /admin/goods/batch-sale']" class="filter-item" type="success" icon="el-icon-top" :disabled="batchSelection.length === 0" :loading="batchSaleLoading" @click="handleBatchSale(true)">{{ $t('app.button.batch_sale_on') }}</el-button>
+        <el-button v-permission="['POST /admin/goods/batch-sale']" class="filter-item" type="warning" icon="el-icon-bottom" :disabled="batchSelection.length === 0" :loading="batchSaleLoading" @click="handleBatchSale(false)">{{ $t('app.button.batch_sale_off') }}</el-button>
+        <el-button v-permission="['POST /admin/goods/batch-update']" class="filter-item" type="primary" icon="el-icon-edit-outline" :disabled="batchSelection.length === 0" @click="handleBatchUpdateOpen">{{ $t('app.button.batch_update') }}</el-button>
+      </div>
+      <right-toolbar :column-key="columnKey" :show-search.sync="showSearch" :columns="columns" @queryTable="handleFilter" @columns-change="handleColumnsChange" />
     </div>
 
     <!-- 查询结果 -->
-    <el-table v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row @selection-change="handleSelectionChange">
+    <el-table ref="goodsTable" v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row @selection-change="handleSelectionChange">
       <el-table-column type="expand">
         <template slot-scope="props">
           <el-form label-position="left" class="table-expand">
@@ -56,23 +59,23 @@
         </template>
       </el-table-column>
       <el-table-column type="selection" width="55" />
-      <el-table-column align="center" :label="$t('goods_list.table.id')" prop="id" />
+      <el-table-column v-if="columns[0].visible" :key="columns[0].key" align="center" :label="$t(columns[0].labelKey)" prop="id" />
 
-      <el-table-column align="center" min-width="100" :label="$t('goods_list.table.name')" prop="name" />
+      <el-table-column v-if="columns[1].visible" :key="columns[1].key" align="center" min-width="100" :label="$t(columns[1].labelKey)" prop="name" />
 
-      <el-table-column align="center" property="iconUrl" :label="$t('goods_list.table.pic_url')">
+      <el-table-column v-if="columns[2].visible" :key="columns[2].key" align="center" property="iconUrl" :label="$t(columns[2].labelKey)">
         <template slot-scope="scope">
           <el-image :src="thumbnail(scope.row.picUrl)" :preview-src-list="toPreview(scope.row, scope.row.picUrl)" style="width: 40px; height: 40px" />
         </template>
       </el-table-column>
 
-      <el-table-column align="center" property="iconUrl" :label="$t('goods_list.table.share_url')">
+      <el-table-column v-if="columns[3].visible" :key="columns[3].key" align="center" property="iconUrl" :label="$t(columns[3].labelKey)">
         <template slot-scope="scope">
           <img :src="scope.row.shareUrl" width="40">
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('goods_list.table.detail')" prop="detail">
+      <el-table-column v-if="columns[4].visible" :key="columns[4].key" align="center" :label="$t(columns[4].labelKey)" prop="detail">
         <template slot-scope="scope">
           <el-dialog :visible.sync="detailDialogVisible" :title="$t('goods_list.dialog.detail')">
             <div v-safe-html="goodsDetail" class="goods-detail-box" />
@@ -81,23 +84,23 @@
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('goods_list.table.counter_price')" prop="counterPrice" />
+      <el-table-column v-if="columns[5].visible" :key="columns[5].key" align="center" :label="$t(columns[5].labelKey)" prop="counterPrice" />
 
-      <el-table-column align="center" :label="$t('goods_list.table.retail_price')" prop="retailPrice" />
+      <el-table-column v-if="columns[6].visible" :key="columns[6].key" align="center" :label="$t(columns[6].labelKey)" prop="retailPrice" />
 
-      <el-table-column align="center" :label="$t('goods_list.table.is_new')" prop="isNew">
+      <el-table-column v-if="columns[7].visible" :key="columns[7].key" align="center" :label="$t(columns[7].labelKey)" prop="isNew">
         <template slot-scope="scope">
           <el-tag :type="scope.row.isNew ? 'success' : 'error' ">{{ $t(scope.row.isNew ? 'goods_list.value.is_new_true' : 'goods_list.value.is_new_false') }}</el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('goods_list.table.is_hot')" prop="isHot">
+      <el-table-column v-if="columns[8].visible" :key="columns[8].key" align="center" :label="$t(columns[8].labelKey)" prop="isHot">
         <template slot-scope="scope">
           <el-tag :type="scope.row.isHot ? 'success' : 'error' ">{{ $t(scope.row.isHot ? 'goods_list.value.is_hot_true' : 'goods_list.value.is_hot_false') }}</el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('goods_list.table.is_on_sale')" prop="isOnSale">
+      <el-table-column v-if="columns[9].visible" :key="columns[9].key" align="center" :label="$t(columns[9].labelKey)" prop="isOnSale">
         <template slot-scope="scope">
           <el-tag :type="scope.row.isOnSale ? 'success' : 'error' ">{{ $t(scope.row.isOnSale ? 'goods_list.value.is_on_sale_true' : 'goods_list.value.is_on_sale_false') }}</el-tag>
         </template>
@@ -162,6 +165,19 @@
 </style>
 
 <style lang="scss" scoped>
+.list-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  .filter-container {
+    flex: 1;
+    min-width: 0;
+  }
+  .right-tool-bar {
+    margin-left: auto;
+  }
+}
 .dialog-tip {
   color: #909399;
   font-size: 13px;
@@ -174,15 +190,30 @@
 import { listGoods, deleteGoods, listCatAndBrand, batchSaleGoods, batchUpdateGoods } from '@/api/goods'
 import BackToTop from '@/components/BackToTop'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
+import RightToolbar from '@/components/RightToolbar'
 import { thumbnail, toPreview } from '@/utils/index'
 import { fetchAllPages, exportRowsToExcel } from '@/utils/exportExcel'
 
 export default {
   name: 'GoodsList',
-  components: { BackToTop, Pagination },
+  components: { BackToTop, Pagination, RightToolbar },
   data() {
     return {
       batchSelection: [],
+      showSearch: true,
+      columnKey: 'admin:goods:list',
+      columns: [
+        { key: 'id', labelKey: 'goods_list.table.id', visible: true },
+        { key: 'name', labelKey: 'goods_list.table.name', visible: true },
+        { key: 'picUrl', labelKey: 'goods_list.table.pic_url', visible: true },
+        { key: 'shareUrl', labelKey: 'goods_list.table.share_url', visible: true },
+        { key: 'detail', labelKey: 'goods_list.table.detail', visible: true },
+        { key: 'counterPrice', labelKey: 'goods_list.table.counter_price', visible: true },
+        { key: 'retailPrice', labelKey: 'goods_list.table.retail_price', visible: true },
+        { key: 'isNew', labelKey: 'goods_list.table.is_new', visible: true },
+        { key: 'isHot', labelKey: 'goods_list.table.is_hot', visible: true },
+        { key: 'isOnSale', labelKey: 'goods_list.table.is_on_sale', visible: true }
+      ],
       thumbnail,
       toPreview,
       list: [],
@@ -250,6 +281,13 @@ export default {
     handleFilter() {
       this.listQuery.page = 1
       this.getList()
+    },
+    handleColumnsChange() {
+      this.$nextTick(() => {
+        if (this.$refs.goodsTable) {
+          this.$refs.goodsTable.doLayout()
+        }
+      })
     },
     handleCreate() {
       this.$router.push({ path: '/goods/create' })
