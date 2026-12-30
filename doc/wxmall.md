@@ -2,7 +2,7 @@
 
 技术：
 
-* 小商城前端，即litemall-wx模块和renard-wx模块
+* 小商城前端，即litemall-wx模块（renard-wx模块已冻结、不维护，仅保留源码供参考）
   * 微信小程序
 * 小商城后端，即litemall-wx-api模块
   * Spring Boot 2.x
@@ -378,6 +378,8 @@ litemall-wx模块采用storage来存储一些数据，以及支持组件间数�
 ### 3.2.6 团购
 
 ## 3.3 renard-wx
+
+> 冻结说明：`renard-wx` 小程序模块已停止维护，不纳入维护与验证范围，本节及源码仅作历史参考；小商城请使用 `litemall-wx`。
 
 renard-wx是另外一个小程序前端，其后端API也是litemall-wx-api。
 

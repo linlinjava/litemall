@@ -2,7 +2,7 @@
 
 ## 1 小商城
 
-这里主要是指litemall-wx-api、litemall-wx和renard-wx三个模块的相关问题。
+这里主要是指litemall-wx-api和litemall-wx模块的相关问题（renard-wx模块已冻结、不维护）。
 
 ### 1.1 小程序微信登录失败
 
@@ -17,7 +17,7 @@
 解决：
 
 1. 如果只是体验商品购买流程，开发者可以采用账号注册登录方式。
-2. 开发者在litemall-wx、renard-wx和litemall-core模块的appid信息设置成自己申请的信息。
+2. 开发者在litemall-wx和litemall-core模块的appid信息设置成自己申请的信息。
 
 ### 1.2 appid已经修改，微信登陆仍然失败
 

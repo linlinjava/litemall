@@ -16,11 +16,13 @@ litemall是一个简单的商场系统，基于现有的开源项目，重新实
 * 小商场子系统(wxmall，即weixin mall)
 
   由litemall-wx-api模块、litemall-wx模块和renard-wx模块组成；
+  说明：小程序前端 `renard-wx` 已冻结、不再维护，不纳入维护与验证范围，仅保留源码供参考；小商城请使用 `litemall-wx`。
 
 * 轻商城子系统(mobmall，即mobile mall)
 
   由litemall-wx-api模块和litemall-vue模块组成。
   注意，目前这里移动商城子系统的后端和小商场子系统是一样的。
+  说明：轻商城前端 `litemall-vue` 已冻结、不再维护，不参与 CI 构建与依赖更新，仅保留源码供参考。
     
 * 管理后台子系统(admin)
 
@@ -35,7 +37,7 @@ litemall是一个简单的商场系统，基于现有的开源项目，重新实
   
 * miniprogram（微信小程序）技术栈
 
-  采用微信小程序开发工具，开发litemall-wx模块和renard-wx模块；
+  采用微信小程序开发工具，开发litemall-wx模块（renard-wx模块已冻结、不维护）；
   
 * Vue技术栈
 
@@ -93,7 +95,7 @@ litemall是一个简单的商场系统，基于现有的开源项目，重新实
 
 ### 1.2.2 轻商城功能
 
-**目前还在开发中，不稳定**
+**litemall-vue 轻商城已冻结、不再维护**（未完成的功能不再补齐，仅保留源码供参考）
 
 以下是准备完成的功能：
 
@@ -382,7 +384,7 @@ flush privilege
 ### 1.4.3 微信小程序开发环境
 
 1. 安装微信小程序开发工具；
-2. 导入本项目的litemall-wx模块(或者renard-wx模块)文件夹；
+2. 导入本项目的litemall-wx模块文件夹（renard-wx模块已冻结、不维护，仅作参考）；
 3. 编译前，请确定litemall-all模块已经运行，而litemall-wx模块的config文件夹中的api.js已经设置正确的后端数据服务地址；
 4. 点击`编译`，如果出现数据和图片，则运行正常
 
@@ -522,7 +524,7 @@ spring:
 #### 1.4.5.3 微信登录配置
 
 微信登录需要配置两个地方，
-首先是小商场前端litemall-wx模块（或renard-wx模块）中`project.config.json`文件的appid
+首先是小商场前端litemall-wx模块中`project.config.json`文件的appid
 其次是小商场后端litemall-core模块的`application-core.yml`文件：
 ```bash
 litemall:
@@ -1371,7 +1373,7 @@ litemall-admin编译得到的前端文件在第一次加载时相当耗时，这
 
 * 触发：推送 master 与目标分支为 master 的 Pull Request（功能分支推送不触发，节省构建时长）；
 * 后端：`build@maven` 插件，JDK 8 + Maven 3.6.3，`mvn clean verify` 全反应堆构建并执行全部自动化测试；
-* 前端：`build@nodejs` 插件为底座，命令中从国内镜像安装 Node 22（官方插件最高仅提供 15.x），对 litemall-admin / litemall-vue 执行 `npm ci` + `npm run build:prod`，预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4。
+* 前端：`build@nodejs` 插件为底座，命令中从国内镜像安装 Node 22（官方插件最高仅提供 15.x），对 litemall-admin 执行 `npm ci` + `npm run test:unit` + `npm run build:prod`，预置 `NODE_OPTIONS=--openssl-legacy-provider` 兼容 webpack 4；litemall-vue 轻商城已冻结，不参与构建。
 
 两端均已提交 `package-lock.json`，CI 用 `npm ci` 严格按 lockfile 安装，杜绝 `npm install` 按语义化版本范围重新解析导致的依赖漂移（曾因此使新版 babel 转译 async 时缺失 `regenerator-runtime` 而构建失败）。更新依赖时在本地执行 `npm install` 验证构建通过后，须一并提交变更后的 lockfile。
 
