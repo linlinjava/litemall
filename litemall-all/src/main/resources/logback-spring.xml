@@ -9,7 +9,7 @@
             <level>debug</level>
         </filter>
         <encoder>
-            <pattern>%d{HH:mm:ss.SSS} %contextName [%thread] %-5level %logger{36} - %msg%n
+            <pattern>%d{HH:mm:ss.SSS} %contextName [%thread] [%X{traceId:-}] %-5level %logger{36} - %msg%n
             </pattern>
         </encoder>
     </appender>
@@ -25,7 +25,7 @@
         </rollingPolicy>
 
         <encoder>
-            <pattern>%date %level [%thread] %logger{36} [%file : %line] %msg%n
+            <pattern>%date %level [%thread] [%X{traceId:-}] %logger{36} [%file : %line] %msg%n
             </pattern>
         </encoder>
     </appender>
@@ -40,7 +40,7 @@
         </rollingPolicy>
 
         <encoder>
-            <pattern>%date %level [%thread] %logger{36} [%file : %line] %msg%n
+            <pattern>%date %level [%thread] [%X{traceId:-}] %logger{36} [%file : %line] %msg%n
             </pattern>
         </encoder>
         <!-- 此日志文件只记录ERROR级别的 -->
