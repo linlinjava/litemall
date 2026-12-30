@@ -2,6 +2,7 @@ package org.linlinjava.litemall.admin.job;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.core.system.SystemConfig;
 import org.linlinjava.litemall.db.domain.*;
 import org.linlinjava.litemall.db.service.*;
@@ -43,24 +44,30 @@ public class OrderJob {
      */
     @Scheduled(cron = "0 0 3 * * ?")
     public void checkOrderUnconfirm() {
-        logger.info("系统开启定时任务检查订单是否已经超期自动确认收货");
+        try {
+            logger.info("系统开启定时任务检查订单是否已经超期自动确认收货");
 
-        List<LitemallOrder> orderList = orderService.queryUnconfirm(SystemConfig.getOrderUnconfirm());
-        for (LitemallOrder order : orderList) {
+            List<LitemallOrder> orderList = orderService.queryUnconfirm(SystemConfig.getOrderUnconfirm());
+            for (LitemallOrder order : orderList) {
 
-            // 设置订单已取消状态
-            order.setOrderStatus(OrderUtil.STATUS_AUTO_CONFIRM);
-            order.setConfirmTime(LocalDateTime.now());
-            // 自动确认收货后同样进入待评价，初始化待评价订单商品数量
-            order.setComments(orderGoodsService.getComments(order.getId()));
-            if (orderService.updateWithOptimisticLocker(order) == 0) {
-                logger.info("订单 ID=" + order.getId() + " 数据已经更新，放弃自动确认收货");
-            } else {
-                logger.info("订单 ID=" + order.getId() + " 已经超期自动确认收货");
+                // 设置订单已取消状态
+                order.setOrderStatus(OrderUtil.STATUS_AUTO_CONFIRM);
+                order.setConfirmTime(LocalDateTime.now());
+                // 自动确认收货后同样进入待评价，初始化待评价订单商品数量
+                order.setComments(orderGoodsService.getComments(order.getId()));
+                if (orderService.updateWithOptimisticLocker(order) == 0) {
+                    logger.info("订单 ID=" + order.getId() + " 数据已经更新，放弃自动确认收货");
+                } else {
+                    logger.info("订单 ID=" + order.getId() + " 已经超期自动确认收货");
+                }
             }
-        }
 
-        logger.info("系统结束定时任务检查订单是否已经超期自动确认收货");
+            logger.info("系统结束定时任务检查订单是否已经超期自动确认收货");
+            recordScheduledJob("order_unconfirm", true);
+        } catch (RuntimeException e) {
+            recordScheduledJob("order_unconfirm", false);
+            throw e;
+        }
     }
 
     /**
@@ -74,20 +81,30 @@ public class OrderJob {
      */
     @Scheduled(cron = "0 0 4 * * ?")
     public void checkOrderComment() {
-        logger.info("系统开启任务检查订单是否已经超期未评价");
+        try {
+            logger.info("系统开启任务检查订单是否已经超期未评价");
 
-        List<LitemallOrder> orderList = orderService.queryComment(SystemConfig.getOrderComment());
-        for (LitemallOrder order : orderList) {
-            order.setComments((short) 0);
-            orderService.updateWithOptimisticLocker(order);
+            List<LitemallOrder> orderList = orderService.queryComment(SystemConfig.getOrderComment());
+            for (LitemallOrder order : orderList) {
+                order.setComments((short) 0);
+                orderService.updateWithOptimisticLocker(order);
 
-            List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(order.getId());
-            for (LitemallOrderGoods orderGoods : orderGoodsList) {
-                orderGoods.setComment(-1);
-                orderGoodsService.updateById(orderGoods);
+                List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(order.getId());
+                for (LitemallOrderGoods orderGoods : orderGoodsList) {
+                    orderGoods.setComment(-1);
+                    orderGoodsService.updateById(orderGoods);
+                }
             }
-        }
 
-        logger.info("系统结束任务检查订单是否已经超期未评价");
+            logger.info("系统结束任务检查订单是否已经超期未评价");
+            recordScheduledJob("order_comment", true);
+        } catch (RuntimeException e) {
+            recordScheduledJob("order_comment", false);
+            throw e;
+        }
+    }
+
+    private void recordScheduledJob(String task, boolean success) {
+        LitemallMetrics.scheduledJob(task, success);
     }
 }

@@ -2,6 +2,7 @@ package org.linlinjava.litemall.core.config;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.core.security.RateLimiter;
 import org.linlinjava.litemall.core.util.IpUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -137,14 +138,14 @@ public class RateLimitFilter implements Filter {
             long wait = rateLimiter.tryAcquire("sensitive|" + clientIp,
                     sensitivePerMinute / 60.0, Math.max(1, sensitivePerMinute));
             if (wait > 0) {
-                reject(httpResponse, clientIp, uri, wait);
+                reject(httpResponse, clientIp, uri, wait, "sensitive");
                 return;
             }
         }
 
         long wait = rateLimiter.tryAcquire("global|" + clientIp, globalPerSecond, globalBurst);
         if (wait > 0) {
-            reject(httpResponse, clientIp, uri, wait);
+            reject(httpResponse, clientIp, uri, wait, "global");
             return;
         }
 
@@ -155,8 +156,9 @@ public class RateLimitFilter implements Filter {
      * 拒绝请求：HTTP 429 + Retry-After + 与全站一致的 JSON 错误体。
      * 日志用 debug 级别，避免攻击高峰期逐请求刷屏。
      */
-    private void reject(HttpServletResponse response, String clientIp, String uri, long waitMillis)
+    private void reject(HttpServletResponse response, String clientIp, String uri, long waitMillis, String rule)
             throws IOException {
+        LitemallMetrics.rateLimited(rule);
         int retryAfterSeconds = (int) Math.max(1, (waitMillis + 999) / 1000);
         logger.debug("接口限流拦截: ip=" + clientIp + ", uri=" + uri + ", retryAfter=" + retryAfterSeconds + "s");
         response.setStatus(SC_TOO_MANY_REQUESTS);

@@ -2,6 +2,7 @@ package org.linlinjava.litemall.wx.web;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.core.validator.Order;
 import org.linlinjava.litemall.core.validator.Sort;
 import org.linlinjava.litemall.wx.annotation.LoginUser;
@@ -65,7 +66,7 @@ public class WxOrderController {
      */
     @PostMapping("submit")
     public Object submit(@LoginUser Integer userId, @RequestBody String body) {
-        return wxOrderService.submit(userId, body);
+        return LitemallMetrics.orderSubmit(wxOrderService.submit(userId, body));
     }
 
     /**
@@ -116,7 +117,7 @@ public class WxOrderController {
      */
     @PostMapping("pay-notify")
     public Object payNotify(HttpServletRequest request, HttpServletResponse response) {
-        return wxOrderService.payNotify(request, response);
+        return LitemallMetrics.payNotify(wxOrderService.payNotify(request, response));
     }
 
     /**

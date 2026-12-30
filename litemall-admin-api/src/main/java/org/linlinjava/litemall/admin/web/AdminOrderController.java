@@ -6,6 +6,7 @@ import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.linlinjava.litemall.admin.annotation.RequiresPermissionsDesc;
 import org.linlinjava.litemall.admin.service.AdminOrderService;
 import org.linlinjava.litemall.core.express.ExpressService;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.core.notify.NotifyService;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
@@ -131,7 +132,7 @@ public class AdminOrderController {
     @RequiresPermissionsDesc(menu = {"商场管理", "订单管理"}, button = "订单退款")
     @PostMapping("/refund")
     public Object refund(@RequestBody String body) {
-        return adminOrderService.refund(body);
+        return LitemallMetrics.refund(adminOrderService.refund(body));
     }
 
     /**

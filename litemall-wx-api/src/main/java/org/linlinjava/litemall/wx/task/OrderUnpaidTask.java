@@ -2,6 +2,7 @@ package org.linlinjava.litemall.wx.task;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.core.system.SystemConfig;
 import org.linlinjava.litemall.core.task.Task;
 import org.linlinjava.litemall.core.util.BeanUtil;
@@ -39,13 +40,16 @@ public class OrderUnpaidTask extends Task {
             if (!cancelled) {
                 // 订单已支付或已被取消：幂等退出
                 logger.info("订单已不是未支付状态，跳过超时取消---" + this.orderId);
+                LitemallMetrics.orderTimeoutCancel("skipped");
                 return;
             }
         } catch (Exception e) {
             logger.error("订单超时取消失败，订单保持未支付状态，需人工关注 orderId=" + this.orderId, e);
+            LitemallMetrics.orderTimeoutCancel("error");
             return;
         }
 
+        LitemallMetrics.orderTimeoutCancel("success");
         logger.info("系统结束处理延时任务---订单超时未付款---" + this.orderId);
     }
 }

@@ -6,6 +6,7 @@ import org.apache.shiro.authz.annotation.RequiresPermissions;
 import org.linlinjava.litemall.admin.annotation.RequiresPermissionsDesc;
 import org.linlinjava.litemall.admin.service.AdminAftersaleService;
 import org.linlinjava.litemall.admin.util.AdminResponseCode;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.linlinjava.litemall.core.validator.Order;
@@ -147,6 +148,6 @@ public class AdminAftersaleController {
     public Object refund(@RequestBody LitemallAftersale aftersale) {
         // 请求体仅取售后单ID；类型、金额等一律以数据库记录为准，
         // 退款编排与事务处理见 AdminAftersaleService
-        return adminAftersaleService.refund(aftersale.getId());
+        return LitemallMetrics.refund(adminAftersaleService.refund(aftersale.getId()));
     }
 }

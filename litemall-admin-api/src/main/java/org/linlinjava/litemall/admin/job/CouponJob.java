@@ -2,6 +2,7 @@ package org.linlinjava.litemall.admin.job;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.linlinjava.litemall.core.monitor.LitemallMetrics;
 import org.linlinjava.litemall.db.domain.LitemallCoupon;
 import org.linlinjava.litemall.db.domain.LitemallCouponUser;
 import org.linlinjava.litemall.db.service.LitemallCouponService;
@@ -33,21 +34,31 @@ public class CouponJob {
      */
     @Scheduled(fixedDelay = 60 * 60 * 1000)
     public void checkCouponExpired() {
-        logger.info("系统开启任务检查优惠券是否已经过期");
+        try {
+            logger.info("系统开启任务检查优惠券是否已经过期");
 
-        List<LitemallCoupon> couponList = couponService.queryExpired();
-        for (LitemallCoupon coupon : couponList) {
-            coupon.setStatus(CouponConstant.STATUS_EXPIRED);
-            couponService.updateById(coupon);
+            List<LitemallCoupon> couponList = couponService.queryExpired();
+            for (LitemallCoupon coupon : couponList) {
+                coupon.setStatus(CouponConstant.STATUS_EXPIRED);
+                couponService.updateById(coupon);
+            }
+
+            List<LitemallCouponUser> couponUserList = couponUserService.queryExpired();
+            for (LitemallCouponUser couponUser : couponUserList) {
+                couponUser.setStatus(CouponUserConstant.STATUS_EXPIRED);
+                couponUserService.update(couponUser);
+            }
+
+            logger.info("系统结束任务检查优惠券是否已经过期");
+            recordScheduledJob("coupon_expired", true);
+        } catch (RuntimeException e) {
+            recordScheduledJob("coupon_expired", false);
+            throw e;
         }
+    }
 
-        List<LitemallCouponUser> couponUserList = couponUserService.queryExpired();
-        for (LitemallCouponUser couponUser : couponUserList) {
-            couponUser.setStatus(CouponUserConstant.STATUS_EXPIRED);
-            couponUserService.update(couponUser);
-        }
-
-        logger.info("系统结束任务检查优惠券是否已经过期");
+    private void recordScheduledJob(String task, boolean success) {
+        LitemallMetrics.scheduledJob(task, success);
     }
 
 }
