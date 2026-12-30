@@ -361,6 +361,15 @@ export default {
       detail_refund_time: '(time) {refund_time} ',
       detail_confirm_time: '(confirm time) {confirm_time} '
     },
+    tab: {
+      all: 'All',
+      unpaid: 'Unpaid',
+      unshipped: 'To ship',
+      shipped: 'Shipped',
+      completed: 'Completed',
+      refund: 'Refund',
+      canceled: 'Canceled'
+    },
     table: {
       order_sn: 'Order SN',
       avatar: 'Avatar',

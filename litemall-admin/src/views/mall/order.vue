@@ -10,14 +10,16 @@
       <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_mobile')" />
       <el-input v-model="listQuery.payId" clearable class="filter-item" style="width: 170px;" :placeholder="$t('mall_order.placeholder.filter_pay_id')" />
       <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" :range-separator="$t('mall_order.text.date_range_separator')" :start-placeholder="$t('mall_order.placeholder.filter_time_start')" :end-placeholder="$t('mall_order.placeholder.filter_time_end')" :picker-options="pickerOptions" />
-      <el-select v-model="listQuery.orderStatusArray" multiple style="width: 200px" class="filter-item" :placeholder="$t('mall_order.placeholder.filter_order_status')">
-        <el-option v-for="(key, value) in statusMap" :key="key" :label="key" :value="value" />
-      </el-select>
       <el-button v-permission="['GET /admin/order/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
       <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
       <el-button v-permission="['POST /admin/order/batch-ship']" class="filter-item" type="primary" icon="el-icon-truck" @click="handleBatchShipOpen">{{ $t('app.button.batch_ship') }}</el-button>
       <el-button v-permission="['GET /admin/order/reconciliation']" class="filter-item" type="warning" icon="el-icon-warning-outline" @click="handleReconciliation">{{ $t('mall_order.button.reconciliation') }}</el-button>
     </div>
+
+    <!-- 订单状态标签页 -->
+    <el-tabs v-model="activeTab" class="order-tabs" stretch @tab-click="handleTabClick">
+      <el-tab-pane v-for="tab in orderTabs" :key="tab.name" :label="$t(tab.labelKey)" :name="tab.name" />
+    </el-tabs>
 
     <!-- 查询结果 -->
     <el-table v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
@@ -297,6 +299,13 @@
 </template>
 
 <style lang="scss" scoped>
+.order-tabs {
+  flex-shrink: 0;
+  ::v-deep .el-tabs__header {
+    margin-bottom: 10px;
+  }
+}
+
 .el-table--medium th, .el-table--medium td {
     padding: 3px 0;
 }
@@ -366,6 +375,7 @@
 <script>
 import { detailOrder, listOrder, listChannel, listReconciliation, refundOrder, payOrder, deleteOrder, shipOrder, batchShipOrder, remarkOrder } from '@/api/order'
 import { parseBatchShipLines } from '@/utils/orderBatch'
+import { ORDER_TABS, statusesToTabName, tabStatuses } from '@/utils/orderStatusTab'
 import { fetchAllPages, exportRowsToExcel } from '@/utils/exportExcel'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
 
@@ -396,6 +406,8 @@ export default {
       list: [],
       total: 0,
       listLoading: true,
+      activeTab: 'all',
+      orderTabs: ORDER_TABS,
       listQuery: {
         page: 1,
         limit: 20,
@@ -493,7 +505,9 @@ export default {
   created() {
     const query = this.$route.query || {}
     if (query.orderStatus) {
-      this.listQuery.orderStatusArray = String(query.orderStatus).split(',')
+      const statuses = String(query.orderStatus).split(',').map(item => item.trim()).filter(item => item !== '')
+      this.listQuery.orderStatusArray = statuses
+      this.activeTab = statusesToTabName(statuses)
     }
     this.getList()
     this.getChannel()
@@ -502,6 +516,13 @@ export default {
     }
   },
   methods: {
+    handleTabClick(tab) {
+      const tabName = (tab && tab.name) || this.activeTab
+      this.activeTab = tabName
+      this.listQuery.orderStatusArray = tabStatuses(tabName)
+      this.listQuery.page = 1
+      this.getList()
+    },
     canPay(row) {
       return String(row.orderStatus) === '101'
     },

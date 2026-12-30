@@ -361,6 +361,15 @@ export default {
       detail_refund_time: '（退款时间）{refund_time}',
       detail_confirm_time: '（确认收货时间）{confirm_time}'
     },
+    tab: {
+      all: '全部',
+      unpaid: '待付款',
+      unshipped: '待发货',
+      shipped: '待收货',
+      completed: '已完成',
+      refund: '退款/售后',
+      canceled: '已取消'
+    },
     table: {
       order_sn: '订单编号',
       avatar: '用户头像',
