@@ -37,16 +37,7 @@ updates:
       - dependency-name: "@vue/*"
         update-types: ["version-update:semver-major"]
 
-  - package-ecosystem: "npm"
-    directory: "/litemall-vue"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-    ignore:
-      - dependency-name: "vue"
-        update-types: ["version-update:semver-major"]
+  # litemall-vue 轻商城已冻结、不维护，不再跟踪其 npm 依赖
 
   # GitHub Actions 工作流所用 action 保持更新
   - package-ecosystem: "github-actions"

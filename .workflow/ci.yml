@@ -1,6 +1,6 @@
 # Gitee Go 质量门禁流水线
 # 与 .github/workflows/main.yml 的门禁口径一致：后端 Java 8 全量构建 + 自动化测试，
-# 前端 Node 22 生产构建。推送 master 与目标为 master 的 PR 触发，功能分支推送不触发以节省构建时长。
+# 前端（管理后台）Node 22 生产构建（litemall-vue 轻商城已冻结，不参与构建）。推送 master 与目标为 master 的 PR 触发，功能分支推送不触发以节省构建时长。
 # 首次使用需在 Gitee 仓库页面「流水线」入口开通 Gitee Go（账号须绑定手机号）。
 version: '1.0'
 name: ci
@@ -44,9 +44,6 @@ stages:
             cd litemall-admin
             npm ci
             npm run test:unit
-            npm run build:prod
-            cd ../litemall-vue
-            npm ci
             npm run build:prod
 
 triggers:

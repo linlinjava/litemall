@@ -45,8 +45,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # 前端：管理后台与轻商城 H5 的生产构建验证；
-  # 管理后台额外执行 Jest 单元测试（工具函数与错误监控）
+  # 前端：管理后台的生产构建验证，并执行 Jest 单元测试（工具函数与错误监控）；
+  # litemall-vue 轻商城已冻结，不参与构建
   frontend:
     name: Frontend (${{ matrix.project }})
     runs-on: ubuntu-latest
@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [litemall-admin, litemall-vue]
+        project: [litemall-admin]
     env:
       # webpack 4 的哈希算法依赖 OpenSSL 旧版提供器，Node 17+ 必须开启
       NODE_OPTIONS: --openssl-legacy-provider
@@ -81,8 +81,7 @@ jobs:
         run: npm ci --no-audit --no-fund
         working-directory: ${{ matrix.project }}
 
-      - name: Unit tests (litemall-admin)
-        if: matrix.project == 'litemall-admin'
+      - name: Unit tests
         run: npm run test:unit
         working-directory: ${{ matrix.project }}
 
