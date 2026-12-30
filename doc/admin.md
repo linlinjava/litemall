@@ -20,6 +20,7 @@
 * 检索与导出：订单/商品/会员/操作日志多维度筛选；统计报表支持日期区间；列表导出按筛选条件分页拉取全集
 * 批量操作：订单批量发货、商品批量上下架与批量修改类目品牌、售后批量通过/拒绝、商品批量删除
 * 内部协作：订单管理员备注（仅后台可见）
+* 列表体验：顶栏与标签栏固定，列表页筛选区、分页栏固定且表格内部滚动，非列表页整页内部滚动；商品/会员/订单列表提供右侧工具栏（筛选区显隐、刷新、列显隐配置本地持久化）；订单列表提供状态标签页（全部/待付款/待发货/待收货/已完成/退款售后/已取消）
 
 ## 4.1 litemall-admin-api
 
@@ -402,6 +403,9 @@ element的`el-button`组件声明了操作权限是`GET /admin/ad/list'`。
 * 请求层（`src/utils/request.js`）：统一 15 秒超时与超时提示；写请求（POST/PUT/DELETE/PATCH）按“方法+路径+参数+请求体”在途去重，防止连点重复提交；5xx 业务错误统一提示且弹窗不叠加；业务错误由页面 catch 后自行提示。
 * 导出工具（`src/utils/exportExcel.js`）：`fetchAllPages` 按当前筛选条件分页拉取全集（默认上限 1 万条，超限提示），`exportRowsToExcel` 统一写入 xlsx；新增列表导出优先复用。
 * 错误监控（`src/utils/errorMonitor.js`）：`main.js` 安装，捕获 Vue 渲染/生命周期异常、`window.error` 与未处理 Promise 拒绝，输出控制台；配置 `VUE_APP_ERROR_REPORT_URL` 后同时上报。
+* 页面布局：列表页使用 `.app-container`（纵向 flex、占满内容区高度），筛选区/工具栏/标签页等固定区设置 `flex-shrink: 0`，主表格 `height="100%"` 内部滚动；表单、详情、统计等整页滚动页面使用 `.app2-container`；顶栏与标签栏由 `Layout.vue` 统一固定。
+* 右侧工具栏与列配置（`src/components/RightToolbar`、`src/utils/columnConfig.js`）：页面传入 `columnKey` 与 `columns`（`key/labelKey/visible`），筛选区显隐与隐藏列按 `litemall.column-config.<columnKey>` 存 localStorage；列通过 `v-if="columns[i].visible"` 绑定，列变更后调用表格 `doLayout()`。
+* 订单状态标签（`src/utils/orderStatusTab.js`）：`ORDER_TABS` 定义标签与状态码集合，`statusesToTabName`/`tabStatuses` 负责状态数组与标签互转，路由 `orderStatus` 参数自动匹配标签。
 * 国际化：新增界面文案同时补充 `src/locales/zh-Hans.js` 与 `src/locales/en.js`，两文件结构保持对称。
 * 单元测试：`tests/unit/*.spec.js`（Jest），`npm run test:unit` 运行，CI 已接入。
 * E2E 冒烟：`litemall-admin/e2e`（Playwright，独立依赖与 lockfile），运行方式见该目录 `README.md`。
