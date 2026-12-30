@@ -137,7 +137,7 @@
             <dependency>
                 <groupId>com.qiniu</groupId>
                 <artifactId>qiniu-java-sdk</artifactId>
-                <version>[7.2.0, 7.2.99]</version>
+                <version>7.2.29</version>
             </dependency>
 
             <!-- OpenAPI 3 接口文档：springdoc 原生兼容 Boot 2.7 的 PathPatternParser 与 actuator，

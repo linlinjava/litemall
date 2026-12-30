@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@tinymce/tinymce-vue": "3.0.1",
-    "axios": ">=0.21.2",
+    "axios": "^1.23.0",
     "clipboard": "2.0.4",
     "connect": "3.6.6",
     "core-js": "^3.30.1",
@@ -65,7 +65,7 @@
     "vue-i18n": "^8.28.2",
     "vue-router": "3.0.2",
     "vuex": "3.1.0",
-    "xlsx": ">=0.17.0"
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@babel/core": "7.0.0",
