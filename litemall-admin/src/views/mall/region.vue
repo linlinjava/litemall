@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
 
-    <el-table v-loading="listLoading" :data="list" :element-loading-text="$t('app.message.list_loading')" row-key="id" style="width: 100%;margin-bottom: 20px;" border="">
+    <el-table v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" row-key="id" style="width: 100%;margin-bottom: 20px;" border="">
 
       <el-table-column :label="$t('mall_region.table.name')" prop="name" />
 

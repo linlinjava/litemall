@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
     <el-form
       ref="dataForm"
       :rules="rules"

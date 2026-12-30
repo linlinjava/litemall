@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
 
     <el-form ref="topic" :rules="rules" :model="topic" status-icon label-position="left" label-width="100px" style="width: 800px; margin-left:50px;">
       <el-form-item :label="$t('promotion_topic_edit.form.title')" prop="title">

@@ -119,9 +119,27 @@ aside {
   }
 }
 
-//main-container全局样式
+//main-container全局样式：固定高度纵向布局，顶部筛选区保持固定、表格区域内部滚动
 .app-container {
   padding: 20px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-container > .filter-container,
+.app-container > .operator-container,
+.app-container > .pagination-container {
+  flex-shrink: 0;
+}
+
+// 需要整页滚动的页面容器（表单、详情、统计图表等）
+.app2-container {
+  padding: 20px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
 }
 
 .components-container {
@@ -130,7 +148,7 @@ aside {
 }
 
 .pagination-container {
-  margin-top: 30px;
+  margin-top: 10px;
 }
 
 .text-center {

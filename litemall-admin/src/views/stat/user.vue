@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
     <div class="filter-container">
       <el-date-picker v-model="timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" :range-separator="$t('stat.text.date_range_separator')" :start-placeholder="$t('stat.text.start_time')" :end-placeholder="$t('stat.text.end_time')" />
       <el-button v-permission="['GET /admin/stat/user']" class="filter-item" type="primary" icon="el-icon-search" @click="loadData">{{ $t('app.button.search') }}</el-button>

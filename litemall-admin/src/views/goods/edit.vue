@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
 
     <el-card class="box-card">
       <h3>{{ $t('goods_edit.section.goods') }}</h3>

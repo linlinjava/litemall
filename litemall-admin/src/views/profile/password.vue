@@ -1,14 +1,14 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
     <el-form ref="dataForm" :rules="rules" :model="dataForm" status-icon label-position="left" label-width="100px" style="width: 400px; margin-left:50px;">
       <el-form-item :label="$t('profile_password.form.old_password')" prop="oldPassword">
-        <el-input v-model="dataForm.oldPassword" type="password"/>
+        <el-input v-model="dataForm.oldPassword" type="password" />
       </el-form-item>
       <el-form-item :label="$t('profile_password.form.new_password')" prop="newPassword">
-        <el-input v-model="dataForm.newPassword" type="password" auto-complete="off"/>
+        <el-input v-model="dataForm.newPassword" type="password" auto-complete="off" />
       </el-form-item>
       <el-form-item :label="$t('profile_password.form.new_password_2')" prop="newPassword2">
-        <el-input v-model="dataForm.newPassword2" type="password" auto-complete="off"/>
+        <el-input v-model="dataForm.newPassword2" type="password" auto-complete="off" />
       </el-form-item>
     </el-form>
     <div style="margin-left:100px;">

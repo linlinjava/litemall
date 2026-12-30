@@ -12,7 +12,7 @@
     </div>
 
     <!-- 查询结果 -->
-    <el-table v-loading="listLoading" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
+    <el-table v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
 
       <el-table-column align="center" width="100px" :label="$t('sys_weak_password.table.id')" prop="id" sortable />
 

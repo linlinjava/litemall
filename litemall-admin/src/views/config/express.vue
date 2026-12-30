@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
     <el-form ref="dataForm" :rules="rules" :model="dataForm" status-icon label-width="300px">
       <el-form-item :label="$t('config_express.form.freight_min')" prop="litemall_express_freight_min">
         <el-input v-model="dataForm.litemall_express_freight_min" />

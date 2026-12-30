@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app2-container">
     <el-form ref="dataForm" :rules="rules" :model="dataForm" status-icon label-width="300px">
       <el-form-item :label="$t('config_order.form.unpaid')" prop="litemall_order_unpaid">
         <el-input v-model="dataForm.litemall_order_unpaid" class="input-width">

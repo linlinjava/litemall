@@ -168,6 +168,8 @@ export default {
 
 <style rel="stylesheet/scss" lang="scss" scoped>
 .dashboard-editor-container {
+  height: 100%;
+  overflow-y: auto;
   padding: 32px;
   background-color: rgb(240, 242, 245);
   .chart-wrapper {
