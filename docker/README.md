@@ -71,6 +71,27 @@ Compose 编排文件：MySQL 8.0 + 应用两个服务。应用镜像基于 eclip
     http://xxx.xxx.xxx.xxx:8080/#/login
     ```
 
+### 部署约束与上线前检查单
+
+**单实例约束（硬约束）**
+
+本系统按**单实例**设计，同一数据库上**禁止启动第二个实例**（双活、多副本、`docker compose up --scale` 都不行）：
+限流令牌桶（`RateLimitFilter`）、登录失败锁定（`LoginGuard`）、短信/验证码频控（`KaptchaCodeManager`）、
+管理端会话（Shiro 默认内存会话，重启即掉登录态）、订单超时取消的 `DelayQueue`（只有建单实例会消费）、
+`@Scheduled` 定时任务（`OrderJob` / `CouponJob` / `DbJob` 会在两个实例各跑一遍，备份互相覆盖）全部是进程内状态。
+单实例下也不会重复执行；扩容只做**纵向升规格**（CPU / 内存 / 磁盘），容量口径见 `doc/performance.md` 第 6 章。
+
+**上线前检查单**
+
+1. 修改种子账号的默认口令（启动日志里有默认口令告警，上线前应清零）。
+2. 生产环境关闭接口文档：`springdoc.api-docs.enabled=false`、`springdoc.swagger-ui.enabled=false`。
+3. 替换默认的敏感密钥配置（JWT / 会话密钥等，以 `application*.yml` 中实际项为准），不要沿用仓库默认值。
+4. 安全组按最小原则：公网只放行 80/443，8080 与 3306 仅内网；nginx 不得放行 `/actuator/`。
+5. 启用 HTTPS 后将 `litemall.admin.cookie-secure` 置为 `true`。
+6. 确认本版本 schema 变更 SQL 已执行（本仓库不做自动迁移，人工执行）：升级说明写在 `CHANGELOG.md`，
+   执行后用 `SHOW INDEX FROM <table>` 与建表脚本 `litemall-db/sql/litemall_table.sql` 核对一致。
+7. 确认磁盘足够容纳日志与备份（建议 ≥ 20 GB；`DbJob` 每日 dump 到本地 `backup/`，保留 7 天）。
+
 ### 项目辅助脚本
 
 在前面的项目打包和项目部署中都是采用手动命令来部署。

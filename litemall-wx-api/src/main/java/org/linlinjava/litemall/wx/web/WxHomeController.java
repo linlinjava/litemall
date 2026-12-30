@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,17 +58,6 @@ public class WxHomeController {
     private final static RejectedExecutionHandler HANDLER = new ThreadPoolExecutor.CallerRunsPolicy();
 
     private static ThreadPoolExecutor executorService = new ThreadPoolExecutor(9, 9, 1000, TimeUnit.MILLISECONDS, WORK_QUEUE, HANDLER);
-
-    @GetMapping("/cache")
-    public Object cache(@NotNull String key) {
-        if (!key.equals("litemall_cache")) {
-            return ResponseUtil.fail();
-        }
-
-        // 清除缓存
-        HomeCacheManager.clearAll();
-        return ResponseUtil.ok("缓存已清除");
-    }
 
     /**
      * 首页数据

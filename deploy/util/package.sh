@@ -21,11 +21,6 @@ cd $LITEMALL_HOME/litemall-admin
 npm install --registry=https://registry.npm.taobao.org
 npm run build:dep
 
-# 打包litemall-vue
-cd $LITEMALL_HOME/litemall-vue
-npm install --registry=https://registry.npm.taobao.org
-npm run build:dep
-
 cd $LITEMALL_HOME
 mvn clean package
 cp -f $LITEMALL_HOME/litemall-all/target/litemall-all-*-exec.jar $LITEMALL_HOME/deploy/litemall/litemall.jar
