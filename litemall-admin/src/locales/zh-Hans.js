@@ -44,6 +44,7 @@ export default {
       sys_os: '对象存储',
       sys_blacklist: 'IP黑名单',
       sys_weak_password: '弱口令字典',
+      sys_monitor: '运行监控',
       config: '配置管理',
       config_mall: '商场配置',
       config_express: '运费配置',
@@ -1133,6 +1134,95 @@ export default {
       check_result: '检测结果',
       check_weak: '命中弱口令字典，禁止使用',
       check_strong: '未命中弱口令字典'
+    }
+  },
+  monitor: {
+    title: '运行监控',
+    section: {
+      overview: '运行状态',
+      overview_desc: '进程与系统资源的当前快照',
+      business: '业务指标',
+      business_desc: '关键链路成功与失败次数统计',
+      http: '接口请求（按 URI 聚合）',
+      http_desc: '共 {count} 个接口',
+      http_truncated: '按请求数降序显示前 {shown} 条，共 {total} 个接口',
+      executors: '线程池',
+      executors_desc: '异步任务线程池运行情况'
+    },
+    toolbar: {
+      last_refresh: '上次刷新：{time}',
+      never_refreshed: '尚未刷新',
+      auto_refresh: '自动刷新（10 秒）',
+      refresh: '刷新'
+    },
+    overview: {
+      uptime: '运行时长',
+      server_time: '服务器时间 {time}',
+      server_time_unknown: '服务器时间未知',
+      heap: '堆内存',
+      heap_detail: '已用 {used} / 最大 {max}',
+      gc: 'GC 累计 {count} 次 · 暂停 {pause} ms',
+      threads: '线程',
+      threads_detail: '峰值 {peak} · 守护线程 {daemon}',
+      http: 'HTTP 请求',
+      http_4xx: '4xx {count}',
+      http_5xx: '5xx {count}',
+      cpu_count: 'CPU {count} 核',
+      process_cpu: '进程 CPU {percent}',
+      system_cpu: '系统 CPU {percent}',
+      disk: '磁盘可用 {free} / 总计 {total}'
+    },
+    unit: {
+      day: '{n} 天',
+      hour: '{n} 小时',
+      minute: '{n} 分',
+      second: '{n} 秒'
+    },
+    business: {
+      order_submit: '下单提交',
+      pay_notify: '支付回调',
+      refund: '退款',
+      order_timeout_cancel: '未支付超时取消',
+      rate_limit: '限流拦截',
+      scheduled_job: '定时任务',
+      success: '成功',
+      fail: '失败',
+      rejected: '拒绝',
+      skipped: '跳过',
+      error: '异常',
+      global: '全局',
+      sensitive: '敏感接口'
+    },
+    job_table: {
+      task: '任务',
+      success: '成功',
+      fail: '失败'
+    },
+    job: {
+      order_unconfirm: '订单自动确认',
+      order_comment: '订单自动评价',
+      coupon_expired: '优惠券过期',
+      db_backup: '数据库备份'
+    },
+    http_table: {
+      uri: 'URI',
+      method: '方法',
+      count: '请求数',
+      errors_5xx: '5xx 错误',
+      avg_millis: '平均耗时 (ms)'
+    },
+    executor_table: {
+      name: '名称',
+      active: '活跃线程',
+      queued: '排队任务',
+      pool_size: '当前池大小',
+      max_pool_size: '最大池大小'
+    },
+    empty: '暂无数据',
+    message: {
+      load_failed: '加载监控指标失败：{detail}',
+      refresh_failed: '刷新失败：{detail}，当前显示上次成功数据',
+      unknown_error: '未知错误'
     }
   },
   config_mall: {

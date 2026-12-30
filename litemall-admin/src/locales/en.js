@@ -44,6 +44,7 @@ export default {
       sys_os: 'Storage',
       sys_blacklist: 'IP Blacklist',
       sys_weak_password: 'Weak Passwords',
+      sys_monitor: 'Monitoring',
       config: 'Configuration',
       config_mall: 'Mall config',
       config_express: 'Freight config',
@@ -1133,6 +1134,95 @@ export default {
       check_result: 'Result',
       check_weak: 'Found in weak password dictionary, do not use',
       check_strong: 'Not in weak password dictionary'
+    }
+  },
+  monitor: {
+    title: 'Monitoring',
+    section: {
+      overview: 'Runtime status',
+      overview_desc: 'Current snapshot of process and system resources',
+      business: 'Business metrics',
+      business_desc: 'Success and failure counts of key flows',
+      http: 'HTTP requests (by URI)',
+      http_desc: '{count} endpoints in total',
+      http_truncated: 'Top {shown} by request count, {total} endpoints in total',
+      executors: 'Thread pools',
+      executors_desc: 'Async task executor status'
+    },
+    toolbar: {
+      last_refresh: 'Last refreshed: {time}',
+      never_refreshed: 'Not refreshed yet',
+      auto_refresh: 'Auto refresh (10s)',
+      refresh: 'Refresh'
+    },
+    overview: {
+      uptime: 'Uptime',
+      server_time: 'Server time {time}',
+      server_time_unknown: 'Server time unavailable',
+      heap: 'Heap memory',
+      heap_detail: 'Used {used} / Max {max}',
+      gc: 'GC {count} runs · {pause} ms paused',
+      threads: 'Threads',
+      threads_detail: 'Peak {peak} · Daemon {daemon}',
+      http: 'HTTP requests',
+      http_4xx: '4xx {count}',
+      http_5xx: '5xx {count}',
+      cpu_count: '{count} CPUs',
+      process_cpu: 'Process CPU {percent}',
+      system_cpu: 'System CPU {percent}',
+      disk: 'Disk free {free} / Total {total}'
+    },
+    unit: {
+      day: '{n}d',
+      hour: '{n}h',
+      minute: '{n}m',
+      second: '{n}s'
+    },
+    business: {
+      order_submit: 'Order submit',
+      pay_notify: 'Payment notify',
+      refund: 'Refund',
+      order_timeout_cancel: 'Unpaid timeout cancel',
+      rate_limit: 'Rate limit blocks',
+      scheduled_job: 'Scheduled jobs',
+      success: 'Success',
+      fail: 'Failed',
+      rejected: 'Rejected',
+      skipped: 'Skipped',
+      error: 'Error',
+      global: 'Global',
+      sensitive: 'Sensitive APIs'
+    },
+    job_table: {
+      task: 'Job',
+      success: 'Success',
+      fail: 'Failed'
+    },
+    job: {
+      order_unconfirm: 'Auto confirm orders',
+      order_comment: 'Auto comment orders',
+      coupon_expired: 'Expire coupons',
+      db_backup: 'Database backup'
+    },
+    http_table: {
+      uri: 'URI',
+      method: 'Method',
+      count: 'Requests',
+      errors_5xx: '5xx errors',
+      avg_millis: 'Avg latency (ms)'
+    },
+    executor_table: {
+      name: 'Name',
+      active: 'Active threads',
+      queued: 'Queued tasks',
+      pool_size: 'Pool size',
+      max_pool_size: 'Max pool size'
+    },
+    empty: 'No data',
+    message: {
+      load_failed: 'Failed to load metrics: {detail}',
+      refresh_failed: 'Refresh failed: {detail}, showing last successful data',
+      unknown_error: 'Unknown error'
     }
   },
   config_mall: {

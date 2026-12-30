@@ -460,6 +460,15 @@ export const asyncRoutes = [
           title: 'app.menu.sys_weak_password',
           noCache: true
         }
+      },
+      {
+        path: 'monitor',
+        component: () => import('@/views/monitor/index'),
+        name: 'sysMonitor',
+        meta: {
+          title: 'app.menu.sys_monitor',
+          noCache: true
+        }
       }
     ]
   },
