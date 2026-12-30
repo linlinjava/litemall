@@ -32,6 +32,18 @@ public class OrderUtil {
     public static final Short STATUS_REFUND_CONFIRM = 203;
     public static final Short STATUS_AUTO_CONFIRM = 402;
 
+    /**
+     * 订单号用于短信模板时的展示值：只取后 6 位（短信平台对参数长度有限制）。
+     * 订单号为 20 位（yyyyMMddHHmmss + 6 位随机数）时后 6 位即随机流水号，
+     * 历史 14 位订单号（yyyyMMdd + 6 位随机数）同样取后 6 位，保持兼容。
+     */
+    public static String orderSnSuffix(String orderSn) {
+        if (orderSn == null || orderSn.length() <= 6) {
+            return orderSn;
+        }
+        return orderSn.substring(orderSn.length() - 6);
+    }
+
     public static String orderStatusText(LitemallOrder order) {
         int status = order.getOrderStatus().intValue();
 

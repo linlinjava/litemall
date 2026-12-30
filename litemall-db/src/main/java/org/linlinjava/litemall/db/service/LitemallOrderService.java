@@ -13,7 +13,6 @@ import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
 import java.security.SecureRandom;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -55,33 +54,45 @@ public class LitemallOrderService {
         return litemallOrderMapper.selectOneByExample(example);
     }
 
+    /** 订单号前缀：精确到秒，配合 6 位随机数字保证全局唯一。 */
+    private static final DateTimeFormatter ORDER_SN_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final int ORDER_SN_RANDOM_LENGTH = 6;
+    private static final int ORDER_SN_MAX_RETRY = 10;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private String getRandomNum(Integer num) {
         String base = "0123456789";
-        // 使用 SecureRandom，避免 java.util.Random 的可预测性
-        SecureRandom random = new SecureRandom();
         StringBuffer sb = new StringBuffer();
         for (int i = 0; i < num; i++) {
-            int number = random.nextInt(base.length());
+            int number = RANDOM.nextInt(base.length());
             sb.append(base.charAt(number));
         }
         return sb.toString();
     }
 
-    public int countByOrderSn(Integer userId, String orderSn) {
+    /**
+     * 订单号是否已存在：全局判重，且包含逻辑删除记录（与唯一索引 uk_order_sn 的覆盖范围一致）。
+     */
+    public int countByOrderSn(String orderSn) {
         LitemallOrderExample example = new LitemallOrderExample();
-        example.or().andUserIdEqualTo(userId).andOrderSnEqualTo(orderSn).andDeletedEqualTo(false);
+        example.or().andOrderSnEqualTo(orderSn);
         return (int) litemallOrderMapper.countByExample(example);
     }
 
-    // TODO 这里应该产生一个唯一的订单，但是实际上这里仍然存在两个订单相同的可能性
-    public String generateOrderSn(Integer userId) {
-        DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyyMMdd");
-        String now = df.format(LocalDate.now());
-        String orderSn = now + getRandomNum(6);
-        while (countByOrderSn(userId, orderSn) != 0) {
-            orderSn = now + getRandomNum(6);
+    /**
+     * 生成全局唯一订单号：yyyyMMddHHmmss + 6 位随机数字，共 20 位。
+     * 20 位在微信支付 out_trade_no 的 32 位限制内；
+     * 判重范围为全部订单而非仅当前用户，连续冲突超过重试上限时抛异常，由唯一索引 uk_order_sn 兜底。
+     */
+    public String generateOrderSn() {
+        String prefix = LocalDateTime.now().format(ORDER_SN_TIME_FORMATTER);
+        for (int i = 0; i < ORDER_SN_MAX_RETRY; i++) {
+            String orderSn = prefix + getRandomNum(ORDER_SN_RANDOM_LENGTH);
+            if (countByOrderSn(orderSn) == 0) {
+                return orderSn;
+            }
         }
-        return orderSn;
+        throw new IllegalStateException("订单号生成失败：连续 " + ORDER_SN_MAX_RETRY + " 次与已有订单号冲突");
     }
 
     public List<LitemallOrder> queryByOrderStatus(Integer userId, List<Short> orderStatus, Integer page, Integer limit, String sort, String order) {

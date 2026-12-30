@@ -390,7 +390,7 @@ public class WxOrderService {
         // 订单
         order = new LitemallOrder();
         order.setUserId(userId);
-        order.setOrderSn(orderService.generateOrderSn(userId));
+        order.setOrderSn(orderService.generateOrderSn());
         order.setOrderStatus(OrderUtil.STATUS_CREATE);
         order.setConsignee(checkedAddress.getName());
         order.setMobile(checkedAddress.getTel());
@@ -463,7 +463,7 @@ public class WxOrderService {
             // 事务提交后通知尽力而为，失败不改变支付结果
             try {
                 notifyService.notifyMail("新订单通知", order.toString());
-                notifyService.notifySmsTemplate(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{order.getOrderSn().substring(8, 14)});
+                notifyService.notifySmsTemplate(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{OrderUtil.orderSnSuffix(order.getOrderSn())});
             } catch (Exception e) {
                 logger.error("零元单支付通知发送失败 orderId=" + orderId, e);
             }
@@ -888,7 +888,7 @@ public class WxOrderService {
             // 订单支付成功以后，会发送短信给用户，以及发送邮件给管理员
             notifyService.notifyMail("新订单通知", order.toString());
             // 这里微信的短信平台对参数长度有限制，所以将订单号只截取后6位
-            notifyService.notifySmsTemplateSync(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{orderSn.substring(8, 14)});
+            notifyService.notifySmsTemplateSync(order.getMobile(), NotifyType.PAY_SUCCEED, new String[]{OrderUtil.orderSnSuffix(order.getOrderSn())});
         } catch (Exception e) {
             logger.error("支付成功通知发送失败 sn=" + orderSn, e);
         }

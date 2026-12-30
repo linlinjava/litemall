@@ -114,7 +114,8 @@ CREATE TABLE `litemall_aftersale` (
   PRIMARY KEY (`id`),
   KEY `idx_user_status` (`user_id`, `status`),
   KEY `idx_order` (`order_id`),
-  KEY `idx_status_add` (`status`, `add_time`)
+  KEY `idx_status_add` (`status`, `add_time`),
+  UNIQUE KEY `uk_aftersale_sn` (`aftersale_sn`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COMMENT='售后表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -634,7 +635,8 @@ CREATE TABLE `litemall_order` (
   KEY `idx_user_status_add` (`user_id`, `order_status`, `add_time`),
   KEY `idx_status_add` (`order_status`, `add_time`),
   KEY `idx_add_time` (`add_time`),
-  KEY `idx_pay_id` (`pay_id`)
+  KEY `idx_pay_id` (`pay_id`),
+  UNIQUE KEY `uk_order_sn` (`order_sn`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 

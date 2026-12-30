@@ -27,4 +27,14 @@ public class OrderUtilTest {
         assertNull(OrderUtil.orderStatus(0));
         assertNull(OrderUtil.orderStatus(9));
     }
+
+    @Test
+    public void orderSnSuffixAlwaysTakesLastSixDigits() {
+        // 新格式 20 位：yyyyMMddHHmmss + 6 位随机数
+        assertEquals("123456", OrderUtil.orderSnSuffix("20261230120000123456"));
+        // 历史格式 14 位：yyyyMMdd + 6 位随机数
+        assertEquals("654321", OrderUtil.orderSnSuffix("20261230654321"));
+        assertEquals("ABC", OrderUtil.orderSnSuffix("ABC"));
+        assertNull(OrderUtil.orderSnSuffix(null));
+    }
 }

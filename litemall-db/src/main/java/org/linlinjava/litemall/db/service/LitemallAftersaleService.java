@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -78,33 +77,44 @@ public class LitemallAftersaleService {
         return aftersaleMapper.selectByExample(example);
     }
 
+    /** 售后编号前缀：精确到秒，配合 6 位随机数字保证全局唯一。 */
+    private static final DateTimeFormatter AFTERSALE_SN_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final int AFTERSALE_SN_RANDOM_LENGTH = 6;
+    private static final int AFTERSALE_SN_MAX_RETRY = 10;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private String getRandomNum(Integer num) {
         String base = "0123456789";
-        // 使用 SecureRandom，避免 java.util.Random 的可预测性
-        SecureRandom random = new SecureRandom();
         StringBuffer sb = new StringBuffer();
         for (int i = 0; i < num; i++) {
-            int number = random.nextInt(base.length());
+            int number = RANDOM.nextInt(base.length());
             sb.append(base.charAt(number));
         }
         return sb.toString();
     }
 
-    public int countByAftersaleSn(Integer userId, String aftersaleSn) {
+    /**
+     * 售后编号是否已存在：全局判重，且包含逻辑删除记录（与唯一索引 uk_aftersale_sn 的覆盖范围一致）。
+     */
+    public int countByAftersaleSn(String aftersaleSn) {
         LitemallAftersaleExample example = new LitemallAftersaleExample();
-        example.or().andUserIdEqualTo(userId).andAftersaleSnEqualTo(aftersaleSn).andDeletedEqualTo(false);
+        example.or().andAftersaleSnEqualTo(aftersaleSn);
         return (int) aftersaleMapper.countByExample(example);
     }
 
-    // TODO 这里应该产生一个唯一的编号，但是实际上这里仍然存在两个售后编号相同的可能性
-    public String generateAftersaleSn(Integer userId) {
-        DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyyMMdd");
-        String now = df.format(LocalDate.now());
-        String aftersaleSn = now + getRandomNum(6);
-        while (countByAftersaleSn(userId, aftersaleSn) != 0) {
-            aftersaleSn = now + getRandomNum(6);
+    /**
+     * 生成全局唯一售后编号：yyyyMMddHHmmss + 6 位随机数字，共 20 位。
+     * 判重范围为全部售后记录而非仅当前用户，连续冲突超过重试上限时抛异常，由唯一索引 uk_aftersale_sn 兜底。
+     */
+    public String generateAftersaleSn() {
+        String prefix = LocalDateTime.now().format(AFTERSALE_SN_TIME_FORMATTER);
+        for (int i = 0; i < AFTERSALE_SN_MAX_RETRY; i++) {
+            String aftersaleSn = prefix + getRandomNum(AFTERSALE_SN_RANDOM_LENGTH);
+            if (countByAftersaleSn(aftersaleSn) == 0) {
+                return aftersaleSn;
+            }
         }
-        return aftersaleSn;
+        throw new IllegalStateException("售后编号生成失败：连续 " + AFTERSALE_SN_MAX_RETRY + " 次与已有售后编号冲突");
     }
 
     public void add(LitemallAftersale aftersale) {

@@ -150,7 +150,7 @@ public class WxAftersaleController {
         aftersaleService.deleteByOrderId(userId, orderId);
 
         aftersale.setStatus(AftersaleConstant.STATUS_REQUEST);
-        aftersale.setAftersaleSn(aftersaleService.generateAftersaleSn(userId));
+        aftersale.setAftersaleSn(aftersaleService.generateAftersaleSn());
         aftersale.setUserId(userId);
         aftersaleService.add(aftersale);
 
