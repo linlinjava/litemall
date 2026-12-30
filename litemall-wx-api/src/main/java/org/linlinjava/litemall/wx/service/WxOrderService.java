@@ -43,9 +43,12 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.linlinjava.litemall.wx.util.WxResponseCode.*;
 
@@ -146,6 +149,22 @@ public class WxOrderService {
             orderList = orderService.queryByOrderStatus(userId, orderStatus, page, limit, sort, order);
         }
 
+        // 批量查询团购记录与订单商品，避免逐单查询（N+1）
+        Set<Integer> grouponOrderIds = new HashSet<>();
+        Map<Integer, List<LitemallOrderGoods>> orderGoodsMap = new HashMap<>();
+        if (!orderList.isEmpty()) {
+            List<Integer> orderIds = new ArrayList<>(orderList.size());
+            for (LitemallOrder o : orderList) {
+                orderIds.add(o.getId());
+            }
+            for (LitemallGroupon groupon : grouponService.queryByOrderIds(orderIds)) {
+                grouponOrderIds.add(groupon.getOrderId());
+            }
+            for (LitemallOrderGoods orderGoods : orderGoodsService.queryByOrderIds(orderIds)) {
+                orderGoodsMap.computeIfAbsent(orderGoods.getOrderId(), k -> new ArrayList<>()).add(orderGoods);
+            }
+        }
+
         List<Map<String, Object>> orderVoList = new ArrayList<>(orderList.size());
         for (LitemallOrder o : orderList) {
             Map<String, Object> orderVo = new HashMap<>();
@@ -155,15 +174,9 @@ public class WxOrderService {
             orderVo.put("orderStatusText", OrderUtil.orderStatusText(o));
             orderVo.put("handleOption", OrderUtil.build(o));
             orderVo.put("aftersaleStatus", o.getAftersaleStatus());
+            orderVo.put("isGroupin", grouponOrderIds.contains(o.getId()));
 
-            LitemallGroupon groupon = grouponService.queryByOrderId(o.getId());
-            if (groupon != null) {
-                orderVo.put("isGroupin", true);
-            } else {
-                orderVo.put("isGroupin", false);
-            }
-
-            List<LitemallOrderGoods> orderGoodsList = orderGoodsService.queryByOid(o.getId());
+            List<LitemallOrderGoods> orderGoodsList = orderGoodsMap.getOrDefault(o.getId(), Collections.emptyList());
             List<Map<String, Object>> orderGoodsVoList = new ArrayList<>(orderGoodsList.size());
             for (LitemallOrderGoods orderGoods : orderGoodsList) {
                 Map<String, Object> orderGoodsVo = new HashMap<>();

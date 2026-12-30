@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -23,6 +24,19 @@ public class LitemallOrderGoodsService {
     public List<LitemallOrderGoods> queryByOid(Integer orderId) {
         LitemallOrderGoodsExample example = new LitemallOrderGoodsExample();
         example.or().andOrderIdEqualTo(orderId).andDeletedEqualTo(false);
+        return orderGoodsMapper.selectByExample(example);
+    }
+
+    /**
+     * 一次查询多个订单的订单商品，供列表接口避免逐单查询（N+1）。
+     * 返回结果未按订单分组，调用方需按 orderId 归组。
+     */
+    public List<LitemallOrderGoods> queryByOrderIds(List<Integer> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        LitemallOrderGoodsExample example = new LitemallOrderGoodsExample();
+        example.or().andOrderIdIn(orderIds).andDeletedEqualTo(false);
         return orderGoodsMapper.selectByExample(example);
     }
 

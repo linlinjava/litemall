@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -53,6 +54,18 @@ public class LitemallGrouponService {
         LitemallGrouponExample example = new LitemallGrouponExample();
         example.or().andOrderIdEqualTo(orderId).andDeletedEqualTo(false);
         return mapper.selectOneByExample(example);
+    }
+
+    /**
+     * 一次查询多个订单的团购记录，供列表接口判断订单是否参团（避免逐单查询）。
+     */
+    public List<LitemallGroupon> queryByOrderIds(List<Integer> orderIds) {
+        if (orderIds == null || orderIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        LitemallGrouponExample example = new LitemallGrouponExample();
+        example.or().andOrderIdIn(orderIds).andDeletedEqualTo(false);
+        return mapper.selectByExample(example);
     }
 
     /**
