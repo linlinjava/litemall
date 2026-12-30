@@ -59,9 +59,15 @@ public class LitemallGrouponRulesService {
         return (int)mapper.countByExample(example);
     }
 
-    public List<LitemallGrouponRules> queryByStatus(Short status) {
+    /**
+     * 按 id 游标分批查询指定状态的团购规则（id &gt; lastId，按 id 升序，最多 limit 条）。
+     * 供启动恢复任务逐批加载，避免一次性读入全部规则；游标分页可避免页号分页合理化的重复返回问题。
+     */
+    public List<LitemallGrouponRules> queryByStatusAfterId(Short status, int lastId, int limit) {
         LitemallGrouponRulesExample example = new LitemallGrouponRulesExample();
-        example.or().andStatusEqualTo(status).andDeletedEqualTo(false);
+        example.or().andIdGreaterThan(lastId).andStatusEqualTo(status).andDeletedEqualTo(false);
+        example.setOrderByClause("id asc");
+        PageUtil.startPage(1, limit);
         return mapper.selectByExample(example);
     }
 

@@ -173,9 +173,20 @@ public class LitemallOrderService {
         return (int) litemallOrderMapper.countByExample(example);
     }
 
-    public List<LitemallOrder> queryUnpaid(int minutes) {
+    /**
+     * 按 id 游标分批查询未支付订单（id &gt; lastId，按 id 升序，最多 limit 条）。
+     * <p>
+     * 供启动恢复任务逐批加载，避免一次性把全部未支付订单读入内存；
+     * 用游标而非页号分页：PageHelper 开启分页合理化后，页号超过末页会重复返回最后一页，
+     * 按页号遍历容易在“总数恰为页大小整数倍”时死循环。
+     */
+    public List<LitemallOrder> queryUnpaidAfterId(int lastId, int limit) {
         LitemallOrderExample example = new LitemallOrderExample();
-        example.or().andOrderStatusEqualTo(OrderUtil.STATUS_CREATE).andDeletedEqualTo(false);
+        example.or().andIdGreaterThan(lastId)
+                .andOrderStatusEqualTo(OrderUtil.STATUS_CREATE)
+                .andDeletedEqualTo(false);
+        example.setOrderByClause("id asc");
+        PageUtil.startPage(1, limit);
         return litemallOrderMapper.selectByExample(example);
     }
 

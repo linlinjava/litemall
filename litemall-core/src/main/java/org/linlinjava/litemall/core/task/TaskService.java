@@ -1,5 +1,7 @@
 package org.linlinjava.litemall.core.task;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.stereotype.Component;
 import javax.annotation.PostConstruct;
 import java.util.concurrent.DelayQueue;
@@ -7,6 +9,7 @@ import java.util.concurrent.Executors;
 
 @Component
 public class TaskService {
+    private final Log logger = LogFactory.getLog(TaskService.class);
     private TaskService taskService;
     private DelayQueue<Task> delayQueue =  new DelayQueue<Task>();
 
@@ -23,11 +26,12 @@ public class TaskService {
             @Override
             public void run() {
                 while (true) {
+                    Task task = null;
                     try {
-                        Task task = delayQueue.take();
+                        task = delayQueue.take();
                         task.run();
                     } catch (Exception e) {
-                        e.printStackTrace();
+                        logger.error("延时任务执行失败，任务已出队不再重试，taskId=" + (task == null ? "null" : task.getId()), e);
                     }
                 }
             }
