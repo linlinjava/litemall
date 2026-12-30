@@ -2,53 +2,56 @@
   <div class="app-container">
 
     <!-- 查询和其他操作 -->
-    <div class="filter-container">
-      <el-input v-model="listQuery.username" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_username')" />
-      <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_user_id')" />
-      <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_mobile')" />
-      <el-select v-model="listQuery.status" clearable class="filter-item" style="width: 140px;" :placeholder="$t('user_user.placeholder.filter_status')">
-        <el-option v-for="(item, index) in statusDic" :key="index" :label="item" :value="index" />
-      </el-select>
-      <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" range-separator="~" :start-placeholder="$t('user_user.placeholder.filter_time_start')" :end-placeholder="$t('user_user.placeholder.filter_time_end')" />
-      <el-button v-permission="['GET /admin/user/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
-      <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
+    <div class="list-toolbar">
+      <div v-show="showSearch" class="filter-container">
+        <el-input v-model="listQuery.username" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_username')" />
+        <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_user_id')" />
+        <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 160px;" :placeholder="$t('user_user.placeholder.filter_mobile')" />
+        <el-select v-model="listQuery.status" clearable class="filter-item" style="width: 140px;" :placeholder="$t('user_user.placeholder.filter_status')">
+          <el-option v-for="(item, index) in statusDic" :key="index" :label="item" :value="index" />
+        </el-select>
+        <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" range-separator="~" :start-placeholder="$t('user_user.placeholder.filter_time_start')" :end-placeholder="$t('user_user.placeholder.filter_time_end')" />
+        <el-button v-permission="['GET /admin/user/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
+        <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
+      </div>
+      <right-toolbar :column-key="columnKey" :show-search.sync="showSearch" :columns="columns" @queryTable="handleFilter" @columns-change="handleColumnsChange" />
     </div>
 
     <!-- 查询结果 -->
-    <el-table v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
-      <el-table-column align="center" width="100px" :label="$t('user_user.table.id')" prop="id" sortable />
+    <el-table ref="userTable" v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
+      <el-table-column v-if="columns[0].visible" :key="columns[0].key" align="center" width="100px" :label="$t(columns[0].labelKey)" prop="id" sortable />
 
-      <el-table-column align="center" :label="$t('user_user.table.nickname')" prop="nickname" />
+      <el-table-column v-if="columns[1].visible" :key="columns[1].key" align="center" :label="$t(columns[1].labelKey)" prop="nickname" />
 
-      <el-table-column align="center" :label="$t('user_user.table.avatar')" width="80">
+      <el-table-column v-if="columns[2].visible" :key="columns[2].key" align="center" :label="$t(columns[2].labelKey)" width="80">
         <template slot-scope="scope">
           <el-avatar :src="scope.row.avatar" />
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('user_user.table.mobile')" prop="mobile" />
+      <el-table-column v-if="columns[3].visible" :key="columns[3].key" align="center" :label="$t(columns[3].labelKey)" prop="mobile" />
 
-      <el-table-column align="center" :label="$t('user_user.table.gender')" prop="gender">
+      <el-table-column v-if="columns[4].visible" :key="columns[4].key" align="center" :label="$t(columns[4].labelKey)" prop="gender">
         <template slot-scope="scope">
           <el-tag>{{ genderDic[scope.row.gender] }}</el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('user_user.table.birthday')" prop="birthday" />
+      <el-table-column v-if="columns[5].visible" :key="columns[5].key" align="center" :label="$t(columns[5].labelKey)" prop="birthday" />
 
-      <el-table-column align="center" :label="$t('user_user.table.user_level')" prop="userLevel">
+      <el-table-column v-if="columns[6].visible" :key="columns[6].key" align="center" :label="$t(columns[6].labelKey)" prop="userLevel">
         <template slot-scope="scope">
           <el-tag>{{ levelDic[scope.row.userLevel] }}</el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('user_user.table.status')" prop="status">
+      <el-table-column v-if="columns[7].visible" :key="columns[7].key" align="center" :label="$t(columns[7].labelKey)" prop="status">
         <template slot-scope="scope">
           <el-tag>{{ statusDic[scope.row.status] }}</el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('user_user.table.add_time')" prop="addTime" min-width="140" />
+      <el-table-column v-if="columns[8].visible" :key="columns[8].key" align="center" :label="$t(columns[8].labelKey)" prop="addTime" min-width="140" />
 
       <el-table-column align="center" :label="$t('user_user.table.actions')" width="250" class-name="small-padding fixed-width">
         <template slot-scope="scope">
@@ -91,13 +94,27 @@
 <script>
 import { fetchList, userDetail, updateUser } from '@/api/user'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
+import RightToolbar from '@/components/RightToolbar'
 import { fetchAllPages, exportRowsToExcel } from '@/utils/exportExcel'
 
 export default {
   name: 'User',
-  components: { Pagination },
+  components: { Pagination, RightToolbar },
   data() {
     return {
+      showSearch: true,
+      columnKey: 'admin:user:list',
+      columns: [
+        { key: 'id', labelKey: 'user_user.table.id', visible: true },
+        { key: 'nickname', labelKey: 'user_user.table.nickname', visible: true },
+        { key: 'avatar', labelKey: 'user_user.table.avatar', visible: true },
+        { key: 'mobile', labelKey: 'user_user.table.mobile', visible: true },
+        { key: 'gender', labelKey: 'user_user.table.gender', visible: true },
+        { key: 'birthday', labelKey: 'user_user.table.birthday', visible: true },
+        { key: 'userLevel', labelKey: 'user_user.table.user_level', visible: true },
+        { key: 'status', labelKey: 'user_user.table.status', visible: true },
+        { key: 'addTime', labelKey: 'user_user.table.add_time', visible: true }
+      ],
       list: null,
       total: 0,
       listLoading: true,
@@ -124,6 +141,13 @@ export default {
     this.getList()
   },
   methods: {
+    handleColumnsChange() {
+      this.$nextTick(() => {
+        if (this.$refs.userTable) {
+          this.$refs.userTable.doLayout()
+        }
+      })
+    },
     applyTimeRange() {
       if (this.listQuery.timeArray && this.listQuery.timeArray.length === 2) {
         this.listQuery.start = this.listQuery.timeArray[0]
@@ -244,3 +268,19 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+.list-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  .filter-container {
+    flex: 1;
+    min-width: 0;
+  }
+  .right-tool-bar {
+    margin-left: auto;
+  }
+}
+</style>

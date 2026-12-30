@@ -2,18 +2,21 @@
   <div class="app-container">
 
     <!-- 查询和其他操作 -->
-    <div class="filter-container">
-      <el-input v-model="listQuery.nickname" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_nickname')" />
-      <el-input v-model="listQuery.consignee" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_consignee')" />
-      <el-input v-model="listQuery.orderSn" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_order_sn')" />
-      <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 130px;" :placeholder="$t('mall_order.placeholder.filter_user_id')" />
-      <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_mobile')" />
-      <el-input v-model="listQuery.payId" clearable class="filter-item" style="width: 170px;" :placeholder="$t('mall_order.placeholder.filter_pay_id')" />
-      <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" :range-separator="$t('mall_order.text.date_range_separator')" :start-placeholder="$t('mall_order.placeholder.filter_time_start')" :end-placeholder="$t('mall_order.placeholder.filter_time_end')" :picker-options="pickerOptions" />
-      <el-button v-permission="['GET /admin/order/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
-      <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
-      <el-button v-permission="['POST /admin/order/batch-ship']" class="filter-item" type="primary" icon="el-icon-truck" @click="handleBatchShipOpen">{{ $t('app.button.batch_ship') }}</el-button>
-      <el-button v-permission="['GET /admin/order/reconciliation']" class="filter-item" type="warning" icon="el-icon-warning-outline" @click="handleReconciliation">{{ $t('mall_order.button.reconciliation') }}</el-button>
+    <div class="list-toolbar">
+      <div v-show="showSearch" class="filter-container">
+        <el-input v-model="listQuery.nickname" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_nickname')" />
+        <el-input v-model="listQuery.consignee" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_consignee')" />
+        <el-input v-model="listQuery.orderSn" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_order_sn')" />
+        <el-input v-model="listQuery.userId" clearable class="filter-item" style="width: 130px;" :placeholder="$t('mall_order.placeholder.filter_user_id')" />
+        <el-input v-model="listQuery.mobile" clearable class="filter-item" style="width: 150px;" :placeholder="$t('mall_order.placeholder.filter_mobile')" />
+        <el-input v-model="listQuery.payId" clearable class="filter-item" style="width: 170px;" :placeholder="$t('mall_order.placeholder.filter_pay_id')" />
+        <el-date-picker v-model="listQuery.timeArray" type="datetimerange" value-format="yyyy-MM-dd HH:mm:ss" class="filter-item" :range-separator="$t('mall_order.text.date_range_separator')" :start-placeholder="$t('mall_order.placeholder.filter_time_start')" :end-placeholder="$t('mall_order.placeholder.filter_time_end')" :picker-options="pickerOptions" />
+        <el-button v-permission="['GET /admin/order/list']" class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">{{ $t('app.button.search') }}</el-button>
+        <el-button :loading="downloadLoading" class="filter-item" type="primary" icon="el-icon-download" @click="handleDownload">{{ $t('app.button.download') }}</el-button>
+        <el-button v-permission="['POST /admin/order/batch-ship']" class="filter-item" type="primary" icon="el-icon-truck" @click="handleBatchShipOpen">{{ $t('app.button.batch_ship') }}</el-button>
+        <el-button v-permission="['GET /admin/order/reconciliation']" class="filter-item" type="warning" icon="el-icon-warning-outline" @click="handleReconciliation">{{ $t('mall_order.button.reconciliation') }}</el-button>
+      </div>
+      <right-toolbar :column-key="columnKey" :show-search.sync="showSearch" :columns="columns" @queryTable="handleFilter" @columns-change="handleColumnsChange" />
     </div>
 
     <!-- 订单状态标签页 -->
@@ -22,7 +25,7 @@
     </el-tabs>
 
     <!-- 查询结果 -->
-    <el-table v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
+    <el-table ref="orderTable" v-loading="listLoading" height="100%" :data="list" :element-loading-text="$t('app.message.list_loading')" border fit highlight-current-row>
 
       <el-table-column type="expand">
         <template slot-scope="props">
@@ -49,54 +52,54 @@
         </template>
       </el-table-column>
 
-      <el-table-column align="center" min-width="120" :label="$t('mall_order.table.order_sn')" prop="orderSn" />
+      <el-table-column v-if="columns[0].visible" :key="columns[0].key" align="center" min-width="120" :label="$t(columns[0].labelKey)" prop="orderSn" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.avatar')" width="80">
+      <el-table-column v-if="columns[1].visible" :key="columns[1].key" align="center" :label="$t(columns[1].labelKey)" width="80">
         <template slot-scope="scope">
           <el-avatar :src="scope.row.avatar" />
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('mall_order.table.user_name')" prop="userName" />
+      <el-table-column v-if="columns[2].visible" :key="columns[2].key" align="center" :label="$t(columns[2].labelKey)" prop="userName" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.add_time')" prop="addTime" min-width="100">
+      <el-table-column v-if="columns[3].visible" :key="columns[3].key" align="center" :label="$t(columns[3].labelKey)" prop="addTime" min-width="100">
         <template slot-scope="scope">
           {{ (scope.row.addTime || '').substring(0, 10) }}
         </template>
       </el-table-column>
-      <el-table-column align="center" :label="$t('mall_order.table.order_status')" prop="orderStatus">
+      <el-table-column v-if="columns[4].visible" :key="columns[4].key" align="center" :label="$t(columns[4].labelKey)" prop="orderStatus">
         <template slot-scope="scope">
           <el-tag>{{ scope.row.orderStatus | orderStatusFilter }}</el-tag>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('mall_order.table.order_price')" prop="orderPrice">
+      <el-table-column v-if="columns[5].visible" :key="columns[5].key" align="center" :label="$t(columns[5].labelKey)" prop="orderPrice">
         <template slot-scope="scope">
           {{ scope.row.orderPrice }} 元
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('mall_order.table.actual_price')" prop="actualPrice">
+      <el-table-column v-if="columns[6].visible" :key="columns[6].key" align="center" :label="$t(columns[6].labelKey)" prop="actualPrice">
         <template slot-scope="scope">
           {{ scope.row.actualPrice }} 元
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('mall_order.table.pay_time')" prop="payTime" />
+      <el-table-column v-if="columns[7].visible" :key="columns[7].key" align="center" :label="$t(columns[7].labelKey)" prop="payTime" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.consignee')" prop="consignee">
+      <el-table-column v-if="columns[8].visible" :key="columns[8].key" align="center" :label="$t(columns[8].labelKey)" prop="consignee">
         <template slot-scope="scope">
           <span style="color:red; font-weight:bold;">{{ scope.row.consignee }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column align="center" :label="$t('mall_order.table.mobile')" prop="mobile" min-width="100" />
+      <el-table-column v-if="columns[9].visible" :key="columns[9].key" align="center" :label="$t(columns[9].labelKey)" prop="mobile" min-width="100" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.ship_sn')" prop="shipSn" />
+      <el-table-column v-if="columns[10].visible" :key="columns[10].key" align="center" :label="$t(columns[10].labelKey)" prop="shipSn" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.ship_channel')" prop="shipChannel" />
+      <el-table-column v-if="columns[11].visible" :key="columns[11].key" align="center" :label="$t(columns[11].labelKey)" prop="shipChannel" />
 
-      <el-table-column align="center" :label="$t('mall_order.table.admin_remark')" prop="adminRemark" min-width="140" show-overflow-tooltip>
+      <el-table-column v-if="columns[12].visible" :key="columns[12].key" align="center" :label="$t(columns[12].labelKey)" prop="adminRemark" min-width="140" show-overflow-tooltip>
         <template slot-scope="scope">
           {{ scope.row.adminRemark || '-' }}
         </template>
@@ -299,6 +302,20 @@
 </template>
 
 <style lang="scss" scoped>
+.list-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  .filter-container {
+    flex: 1;
+    min-width: 0;
+  }
+  .right-tool-bar {
+    margin-left: auto;
+  }
+}
+
 .order-tabs {
   flex-shrink: 0;
   ::v-deep .el-tabs__header {
@@ -378,6 +395,7 @@ import { parseBatchShipLines } from '@/utils/orderBatch'
 import { ORDER_TABS, statusesToTabName, tabStatuses } from '@/utils/orderStatusTab'
 import { fetchAllPages, exportRowsToExcel } from '@/utils/exportExcel'
 import Pagination from '@/components/Pagination' // Secondary package based on el-pagination
+import RightToolbar from '@/components/RightToolbar'
 
 const statusMap = {
   101: '未付款',
@@ -395,7 +413,7 @@ const DELETABLE_STATUS = ['102', '103', '203', '401', '402']
 
 export default {
   name: 'Order',
-  components: { Pagination },
+  components: { Pagination, RightToolbar },
   filters: {
     orderStatusFilter(status) {
       return statusMap[status]
@@ -406,6 +424,23 @@ export default {
       list: [],
       total: 0,
       listLoading: true,
+      showSearch: true,
+      columnKey: 'admin:order:list',
+      columns: [
+        { key: 'orderSn', labelKey: 'mall_order.table.order_sn', visible: true },
+        { key: 'avatar', labelKey: 'mall_order.table.avatar', visible: true },
+        { key: 'userName', labelKey: 'mall_order.table.user_name', visible: true },
+        { key: 'addTime', labelKey: 'mall_order.table.add_time', visible: true },
+        { key: 'orderStatus', labelKey: 'mall_order.table.order_status', visible: true },
+        { key: 'orderPrice', labelKey: 'mall_order.table.order_price', visible: true },
+        { key: 'actualPrice', labelKey: 'mall_order.table.actual_price', visible: true },
+        { key: 'payTime', labelKey: 'mall_order.table.pay_time', visible: true },
+        { key: 'consignee', labelKey: 'mall_order.table.consignee', visible: true },
+        { key: 'mobile', labelKey: 'mall_order.table.mobile', visible: true },
+        { key: 'shipSn', labelKey: 'mall_order.table.ship_sn', visible: true },
+        { key: 'shipChannel', labelKey: 'mall_order.table.ship_channel', visible: true },
+        { key: 'adminRemark', labelKey: 'mall_order.table.admin_remark', visible: true }
+      ],
       activeTab: 'all',
       orderTabs: ORDER_TABS,
       listQuery: {
@@ -516,6 +551,13 @@ export default {
     }
   },
   methods: {
+    handleColumnsChange() {
+      this.$nextTick(() => {
+        if (this.$refs.orderTable) {
+          this.$refs.orderTable.doLayout()
+        }
+      })
+    },
     handleTabClick(tab) {
       const tabName = (tab && tab.name) || this.activeTab
       this.activeTab = tabName
