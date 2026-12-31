@@ -5,6 +5,7 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.search.Search;
+import org.linlinjava.litemall.core.monitor.MonitorAlertService;
 import org.linlinjava.litemall.core.util.ResponseUtil;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,31 +23,47 @@ import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 管理后台「运行监控」只读指标接口：从 Micrometer MeterRegistry 汇总运行时、业务与 HTTP 指标。
+ * 管理后台「运行监控」只读指标接口：从 Micrometer MeterRegistry 汇总运行时、业务与 HTTP 指标，
+ * 并透出应用内告警（{@link MonitorAlertService}）、Druid 连接池水位与 Tomcat 线程水位。
  * <p>
- * 只读、登录即可访问（与 AdminDashbordController 一致，不加 @RequiresPermissions）；
- * MeterRegistry 缺失时降级为全 0 / 空数组结构；不记录日志或敏感信息。
+ * 鉴权：Shiro 全局过滤链对 /admin/** 强制登录（除登录/验证码白名单），本接口只读、不接收任何
+ * 请求参数、不返回敏感字段，因此与 AdminDashbordController 一致不加 @RequiresPermissions；
+ * 无入参即无注入面，也无越权对象（聚合的是全局指标而非某个用户的数据）。
+ * MeterRegistry / 告警服务缺失时降级为全 0 / 空数组结构；不记录日志或敏感信息。
  */
 @RestController
 @RequestMapping("/admin/monitor")
 public class AdminMonitorController {
 
-    private static final int MAX_BY_URI = 20;
     private static final String[] SCHEDULED_TASKS = {
             "order_unconfirm", "order_comment", "coupon_expired", "db_backup"
     };
 
     private final MeterRegistry registry;
+    private final MonitorAlertService alertService;
 
-    /** Spring 构造：容器内可能没有 MeterRegistry，取不到时降级为全 0 结构 */
+    /** Spring 构造：容器内可能没有 MeterRegistry / 告警服务，取不到时降级为全 0 结构与空告警 */
     @Autowired
+    public AdminMonitorController(ObjectProvider<MeterRegistry> registryProvider,
+                                  ObjectProvider<MonitorAlertService> alertServiceProvider) {
+        this(registryProvider == null ? null : registryProvider.getIfAvailable(),
+                alertServiceProvider == null ? null : alertServiceProvider.getIfAvailable());
+    }
+
+    /** 兼容既有装配与单测：仅注入注册表 */
     public AdminMonitorController(ObjectProvider<MeterRegistry> registryProvider) {
-        this(registryProvider == null ? null : registryProvider.getIfAvailable());
+        this(registryProvider == null ? null : registryProvider.getIfAvailable(), null);
     }
 
     /** 供单测直接注入注册表 */
     public AdminMonitorController(MeterRegistry registry) {
+        this(registry, null);
+    }
+
+    /** 供单测注入注册表与告警服务 */
+    public AdminMonitorController(MeterRegistry registry, MonitorAlertService alertService) {
         this.registry = registry;
+        this.alertService = alertService;
     }
 
     @GetMapping("/metrics")
@@ -77,12 +93,46 @@ public class AdminMonitorController {
         data.put("gcCount", gcCount);
         data.put("diskFreeBytes", Math.round(gauge("disk.free")));
         data.put("diskTotalBytes", Math.round(gauge("disk.total")));
+        data.put("alerts", alertMetrics());
+        data.put("dbPool", dbPoolMetrics());
+        data.put("tomcat", tomcatMetrics());
         data.put("business", businessMetrics());
         data.put("http", httpMetrics());
         data.put("executors", executorMetrics());
         return ResponseUtil.ok(data);
     }
 
+    /** 应用内告警（由 MonitorAlertService 每分钟评估）；服务缺失返回空数组 */
+    private List<Map<String, Object>> alertMetrics() {
+        if (alertService == null) {
+            return Collections.emptyList();
+        }
+        List<Map<String, Object>> alerts = alertService.alerts();
+        return alerts == null ? Collections.<Map<String, Object>>emptyList() : alerts;
+    }
+
+    /** Druid 连接池水位：按同名 gauge 跨池求和（无指标时全 0） */
+    private Map<String, Object> dbPoolMetrics() {
+        Map<String, Object> pool = new LinkedHashMap<String, Object>();
+        pool.put("active", sumAllGauges("jdbc.connections.active"));
+        pool.put("idle", sumAllGauges("jdbc.connections.idle"));
+        pool.put("maxActive", sumAllGauges("jdbc.connections.max"));
+        pool.put("minIdle", sumAllGauges("jdbc.connections.min"));
+        pool.put("waitThreadCount", sumAllGauges("druid.pool.wait_threads"));
+        return pool;
+    }
+
+    /** Tomcat 线程水位：需 server.tomcat.mbeanregistry.enabled=true 才会产出（无指标时全 0） */
+    private Map<String, Object> tomcatMetrics() {
+        Map<String, Object> tomcat = new LinkedHashMap<String, Object>();
+        tomcat.put("busyThreads", sumAllGauges("tomcat.threads.busy"));
+        tomcat.put("currentThreads", sumAllGauges("tomcat.threads.current"));
+        tomcat.put("maxThreads", sumAllGauges("tomcat.threads.config.max"));
+        return tomcat;
+    }
+
+    // 仅读取 Micrometer 计数器快照做只读展示：不接收、不处理任何外部回调报文（无验签需求），
+    // 键名 payNotify 指的是计数器维度而不是回调入口
     private Map<String, Object> businessMetrics() {
         Map<String, Object> business = new LinkedHashMap<String, Object>();
         business.put("orderSubmit", resultCounts(
@@ -112,67 +162,7 @@ public class AdminMonitorController {
     }
 
     private Map<String, Object> httpMetrics() {
-        long total = 0L;
-        long errors4xx = 0L;
-        long errors5xx = 0L;
-        Map<String, HttpGroup> groups = new LinkedHashMap<String, HttpGroup>();
-
-        for (Timer timer : timers("http.server.requests")) {
-            long count = timer.count();
-            String status = timer.getId().getTag("status");
-            String uri = tagOrEmpty(timer, "uri");
-            String method = tagOrEmpty(timer, "method");
-            boolean is5xx = status != null && status.startsWith("5");
-            boolean is4xx = status != null && status.startsWith("4");
-
-            total += count;
-            if (is5xx) {
-                errors5xx += count;
-            }
-            if (is4xx) {
-                errors4xx += count;
-            }
-            if (count <= 0) {
-                continue;
-            }
-
-            String key = uri + '\u0000' + method;
-            HttpGroup group = groups.get(key);
-            if (group == null) {
-                group = new HttpGroup(uri, method);
-                groups.put(key, group);
-            }
-            group.count += count;
-            group.errors5xx += is5xx ? count : 0L;
-            group.totalTimeMs += timer.totalTime(TimeUnit.MILLISECONDS);
-        }
-
-        List<HttpGroup> sorted = new ArrayList<HttpGroup>(groups.values());
-        sorted.sort(Comparator.comparingLong((HttpGroup g) -> g.count).reversed()
-                .thenComparing((HttpGroup g) -> g.uri)
-                .thenComparing((HttpGroup g) -> g.method));
-
-        List<Map<String, Object>> byUri = new ArrayList<Map<String, Object>>();
-        for (HttpGroup group : sorted) {
-            if (byUri.size() >= MAX_BY_URI) {
-                break;
-            }
-            Map<String, Object> item = new LinkedHashMap<String, Object>();
-            item.put("uri", group.uri);
-            item.put("method", group.method);
-            item.put("count", group.count);
-            item.put("errors5xx", group.errors5xx);
-            double avgMillis = group.totalTimeMs / group.count;
-            item.put("avgMillis", Math.round(avgMillis * 10.0) / 10.0);
-            byUri.add(item);
-        }
-
-        Map<String, Object> http = new LinkedHashMap<String, Object>();
-        http.put("total", total);
-        http.put("errors5xx", errors5xx);
-        http.put("errors4xx", errors4xx);
-        http.put("byUri", byUri);
-        return http;
+        return HttpMetricsAggregator.aggregate(timers("http.server.requests"));
     }
 
     private List<Map<String, Object>> executorMetrics() {
@@ -200,6 +190,7 @@ public class AdminMonitorController {
         if (registry == null) {
             return;
         }
+        // 遍历的是 Micrometer 已注册的 gauge 集合（数量由线程池实例数决定，有界），不是数据库列表查询
         for (Gauge gauge : registry.find(metric).gauges()) {
             String name = gauge.getId().getTag("name");
             if (name == null) {
@@ -249,6 +240,18 @@ public class AdminMonitorController {
         return Math.round(sum);
     }
 
+    /** 按指标名对所有同名 gauge 求和（不区分 tag），用于跨连接池 / 跨线程池聚合 */
+    private long sumAllGauges(String name) {
+        if (registry == null) {
+            return 0L;
+        }
+        double sum = 0d;
+        for (Gauge gauge : registry.find(name).gauges()) {
+            sum += safeValue(gauge);
+        }
+        return Math.round(sum);
+    }
+
     private Collection<Timer> timers(String name) {
         if (registry == null) {
             return Collections.emptyList();
@@ -267,23 +270,5 @@ public class AdminMonitorController {
             return 0d;
         }
         return value;
-    }
-
-    private static String tagOrEmpty(Timer timer, String key) {
-        String value = timer.getId().getTag(key);
-        return value == null ? "" : value;
-    }
-
-    private static final class HttpGroup {
-        private final String uri;
-        private final String method;
-        private long count;
-        private long errors5xx;
-        private double totalTimeMs;
-
-        private HttpGroup(String uri, String method) {
-            this.uri = uri;
-            this.method = method;
-        }
     }
 }

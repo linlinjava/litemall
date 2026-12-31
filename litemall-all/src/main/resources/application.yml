@@ -25,6 +25,10 @@ server:
   port: 8080
   # 优雅停机：停机时不再接受新连接，等待在途 HTTP 请求（下单/支付回调等）处理完成
   shutdown: graceful
+  # 暴露 Tomcat 线程池 MBean，使 micrometer 产出 tomcat.threads.* 指标（运行监控与告警使用）
+  tomcat:
+    mbeanregistry:
+      enabled: true
   # 错误响应显式固化：不回显堆栈、异常消息与异常类名，防内部细节泄露（与框架默认一致，防版本升级或配置合并漂移）
   error:
     include-stacktrace: never
@@ -57,6 +61,19 @@ management:
     health:
       show-details: never
   metrics:
+    distribution:
+      # HTTP 请求耗时 SLO 分桶：供运行监控计算 P95/P99，并使 Prometheus 输出直方图桶
+      slo:
+        http.server.requests: 10ms,25ms,50ms,100ms,200ms,300ms,500ms,800ms,1s,2s,5s
     tags:
       # 公共标签：在 Prometheus/Grafana 中标识服务来源
       application: litemall
+
+# 运行监控告警提醒：企业微信/钉钉群机器人 Webhook 地址（环境变量注入）；留空则不推送
+litemall:
+  monitor:
+    alert:
+      # 告警 Webhook 推送默认不启用：留空即不发送、不起发送线程、不打日志；配置后仅推送新出现与恢复
+      webhook-url: ${LITEMALL_MONITOR_WEBHOOK_URL:}
+      # 钉钉机器人「加签」密钥（可选；企业微信机器人不需要，留空）
+      webhook-secret: ${LITEMALL_MONITOR_WEBHOOK_SECRET:}

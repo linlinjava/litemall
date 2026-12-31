@@ -58,6 +58,10 @@ server:
   # 配套要求：docker-compose 已为 litemall 服务设置 stop_grace_period，
   # 确保 docker stop 发出的 SIGTERM 有足够时间完成排空，而非默认 10 秒后强杀
   shutdown: graceful
+  # 暴露 Tomcat 线程池 MBean，使 micrometer 产出 tomcat.threads.* 指标（运行监控与告警使用）
+  tomcat:
+    mbeanregistry:
+      enabled: true
   # 错误响应显式固化：不回显堆栈、异常消息与异常类名，防内部细节泄露（与框架默认一致，防版本升级或配置合并漂移）
   error:
     include-stacktrace: never
@@ -108,6 +112,14 @@ litemall:
     # JWT 签名密钥：生产务必通过环境变量 LITEMALL_WX_JWT_SECRET 注入不少于 32 字符的随机串，
     # 多实例部署保持一致；未设置时启动生成随机密钥，重启后全体用户令牌失效
     jwt-secret: ${LITEMALL_WX_JWT_SECRET:}
+
+  # 运行监控告警提醒：企业微信/钉钉群机器人 Webhook 地址（环境变量注入）；留空则不推送
+  monitor:
+    alert:
+      # 告警 Webhook 推送默认不启用：留空即不发送、不起发送线程、不打日志；配置后仅推送新出现与恢复
+      webhook-url: ${LITEMALL_MONITOR_WEBHOOK_URL:}
+      # 钉钉机器人「加签」密钥（可选；企业微信机器人不需要，留空）
+      webhook-secret: ${LITEMALL_MONITOR_WEBHOOK_SECRET:}
 
   #通知相关配置
   notify:
@@ -225,6 +237,10 @@ management:
     health:
       show-details: never
   metrics:
+    distribution:
+      # HTTP 请求耗时 SLO 分桶：供运行监控计算 P95/P99，并使 Prometheus 输出直方图桶
+      slo:
+        http.server.requests: 10ms,25ms,50ms,100ms,200ms,300ms,500ms,800ms,1s,2s,5s
     tags:
       # 公共标签：在 Prometheus/Grafana 中标识服务来源
       application: litemall
