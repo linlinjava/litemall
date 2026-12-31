@@ -1139,6 +1139,8 @@ export default {
   monitor: {
     title: '运行监控',
     section: {
+      alerts: '告警',
+      alerts_desc: '当前触发 {count} 条规则',
       overview: '运行状态',
       overview_desc: '进程与系统资源的当前快照',
       business: '业务指标',
@@ -1164,13 +1166,27 @@ export default {
       gc: 'GC 累计 {count} 次 · 暂停 {pause} ms',
       threads: '线程',
       threads_detail: '峰值 {peak} · 守护线程 {daemon}',
+      tomcat_threads: 'Tomcat 忙碌 {busy} / 当前 {current} / 上限 {max}',
       http: 'HTTP 请求',
       http_4xx: '4xx {count}',
       http_5xx: '5xx {count}',
+      http_latency: 'P95 {p95} · P99 {p99}',
       cpu_count: 'CPU {count} 核',
       process_cpu: '进程 CPU {percent}',
       system_cpu: '系统 CPU {percent}',
       disk: '磁盘可用 {free} / 总计 {total}'
+    },
+    alerts: {
+      level_critical: '严重',
+      level_warning: '警告',
+      since: '自 {time} 起',
+      none: '暂无告警'
+    },
+    db_pool: {
+      title: '数据库连接池',
+      detail: '活跃 {active} / 上限 {max}',
+      idle_detail: '空闲 {idle} / 最小 {minIdle}',
+      waiting: '等待线程 {count}'
     },
     unit: {
       day: '{n} 天',
@@ -1209,7 +1225,9 @@ export default {
       method: '方法',
       count: '请求数',
       errors_5xx: '5xx 错误',
-      avg_millis: '平均耗时 (ms)'
+      avg_millis: '平均耗时 (ms)',
+      p95_millis: 'P95 (ms)',
+      p99_millis: 'P99 (ms)'
     },
     executor_table: {
       name: '名称',

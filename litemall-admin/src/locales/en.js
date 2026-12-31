@@ -1139,6 +1139,8 @@ export default {
   monitor: {
     title: 'Monitoring',
     section: {
+      alerts: 'Alerts',
+      alerts_desc: '{count} rules currently firing',
       overview: 'Runtime status',
       overview_desc: 'Current snapshot of process and system resources',
       business: 'Business metrics',
@@ -1164,13 +1166,27 @@ export default {
       gc: 'GC {count} runs · {pause} ms paused',
       threads: 'Threads',
       threads_detail: 'Peak {peak} · Daemon {daemon}',
+      tomcat_threads: 'Tomcat busy {busy} / current {current} / max {max}',
       http: 'HTTP requests',
       http_4xx: '4xx {count}',
       http_5xx: '5xx {count}',
+      http_latency: 'P95 {p95} · P99 {p99}',
       cpu_count: '{count} CPUs',
       process_cpu: 'Process CPU {percent}',
       system_cpu: 'System CPU {percent}',
       disk: 'Disk free {free} / Total {total}'
+    },
+    alerts: {
+      level_critical: 'Critical',
+      level_warning: 'Warning',
+      since: 'since {time}',
+      none: 'No alerts'
+    },
+    db_pool: {
+      title: 'DB connection pool',
+      detail: 'Active {active} / Max {max}',
+      idle_detail: 'Idle {idle} / Min {minIdle}',
+      waiting: 'Waiting threads {count}'
     },
     unit: {
       day: '{n}d',
@@ -1209,7 +1225,9 @@ export default {
       method: 'Method',
       count: 'Requests',
       errors_5xx: '5xx errors',
-      avg_millis: 'Avg latency (ms)'
+      avg_millis: 'Avg latency (ms)',
+      p95_millis: 'P95 (ms)',
+      p99_millis: 'P99 (ms)'
     },
     executor_table: {
       name: 'Name',

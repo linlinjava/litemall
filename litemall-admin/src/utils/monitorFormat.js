@@ -37,8 +37,30 @@ function normalizeUri(item) {
     method: typeof item.method === 'string' ? item.method : '',
     count: toCount(item.count),
     errors5xx: toCount(item.errors5xx),
-    avgMillis: toNumber(item.avgMillis)
+    avgMillis: toNumber(item.avgMillis),
+    p95Millis: toCount(item.p95Millis),
+    p99Millis: toCount(item.p99Millis)
   }
+}
+
+function normalizeAlert(item) {
+  const severity = typeof item.severity === 'string' ? item.severity.toLowerCase() : ''
+  return {
+    rule: typeof item.rule === 'string' ? item.rule : '',
+    severity: severity === 'critical' ? 'critical' : 'warning',
+    message: typeof item.message === 'string' ? item.message : '',
+    value: toNumber(item.value),
+    threshold: toNumber(item.threshold),
+    since: toCount(item.since)
+  }
+}
+
+function normalizeDbPool(source) {
+  return pickCounters(source, ['active', 'idle', 'maxActive', 'minIdle', 'waitThreadCount'])
+}
+
+function normalizeTomcat(source) {
+  return pickCounters(source, ['busyThreads', 'currentThreads', 'maxThreads'])
 }
 
 function normalizeExecutor(item) {
@@ -54,6 +76,18 @@ function normalizeExecutor(item) {
 function normalizeList(list, mapper) {
   if (!Array.isArray(list)) return []
   return list.filter(isObject).map(mapper)
+}
+
+function normalizeBusiness(source) {
+  const business = isObject(source) ? source : {}
+  return {
+    orderSubmit: pickCounters(business.orderSubmit, ['success', 'rejected', 'error']),
+    payNotify: pickCounters(business.payNotify, ['success', 'fail']),
+    refund: pickCounters(business.refund, ['success', 'fail']),
+    orderTimeoutCancel: pickCounters(business.orderTimeoutCancel, ['success', 'skipped', 'error']),
+    rateLimitRejected: pickCounters(business.rateLimitRejected, ['global', 'sensitive']),
+    scheduledJob: normalizeList(business.scheduledJob, normalizeJob).filter(job => job.task)
+  }
 }
 
 export function emptyMetrics() {
@@ -72,22 +106,17 @@ export function emptyMetrics() {
     gcCount: 0,
     diskFreeBytes: 0,
     diskTotalBytes: 0,
-    business: {
-      orderSubmit: { success: 0, rejected: 0, error: 0 },
-      payNotify: { success: 0, fail: 0 },
-      refund: { success: 0, fail: 0 },
-      orderTimeoutCancel: { success: 0, skipped: 0, error: 0 },
-      rateLimitRejected: { global: 0, sensitive: 0 },
-      scheduledJob: []
-    },
-    http: { total: 0, errors5xx: 0, errors4xx: 0, byUri: [] },
+    alerts: [],
+    business: normalizeBusiness(),
+    dbPool: { active: 0, idle: 0, maxActive: 0, minIdle: 0, waitThreadCount: 0 },
+    tomcat: { busyThreads: 0, currentThreads: 0, maxThreads: 0 },
+    http: { total: 0, errors5xx: 0, errors4xx: 0, p95Millis: 0, p99Millis: 0, byUri: [] },
     executors: []
   }
 }
 
 export function normalizeMetrics(raw) {
   const data = isObject(raw) ? raw : {}
-  const business = isObject(data.business) ? data.business : {}
   const http = isObject(data.http) ? data.http : {}
   const serverTime = toNumber(data.serverTime)
   return {
@@ -105,18 +134,16 @@ export function normalizeMetrics(raw) {
     gcCount: toCount(data.gcCount),
     diskFreeBytes: toCount(data.diskFreeBytes),
     diskTotalBytes: toCount(data.diskTotalBytes),
-    business: {
-      orderSubmit: pickCounters(business.orderSubmit, ['success', 'rejected', 'error']),
-      payNotify: pickCounters(business.payNotify, ['success', 'fail']),
-      refund: pickCounters(business.refund, ['success', 'fail']),
-      orderTimeoutCancel: pickCounters(business.orderTimeoutCancel, ['success', 'skipped', 'error']),
-      rateLimitRejected: pickCounters(business.rateLimitRejected, ['global', 'sensitive']),
-      scheduledJob: normalizeList(business.scheduledJob, normalizeJob).filter(job => job.task)
-    },
+    alerts: normalizeList(data.alerts, normalizeAlert).filter(item => item.message || item.rule),
+    business: normalizeBusiness(data.business),
+    dbPool: normalizeDbPool(data.dbPool),
+    tomcat: normalizeTomcat(data.tomcat),
     http: {
       total: toCount(http.total),
       errors5xx: toCount(http.errors5xx),
       errors4xx: toCount(http.errors4xx),
+      p95Millis: toCount(http.p95Millis),
+      p99Millis: toCount(http.p99Millis),
       byUri: normalizeList(http.byUri, normalizeUri).filter(item => item.uri)
     },
     executors: normalizeList(data.executors, normalizeExecutor).filter(item => item.name)
@@ -142,6 +169,12 @@ export function formatPercent(ratio) {
 
 export function formatMillis(millis) {
   return toCount(millis).toFixed(1)
+}
+
+export function formatLatency(millis) {
+  const value = toNumber(millis)
+  if (value <= 0) return '-'
+  return value.toFixed(1) + ' ms'
 }
 
 export function formatUptime(seconds, t) {

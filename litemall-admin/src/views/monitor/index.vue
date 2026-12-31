@@ -5,6 +5,10 @@
       <div class="toolbar-left">
         <h2 class="page-title">{{ $t('monitor.title') }}</h2>
         <span class="refresh-time">{{ lastRefreshText }}</span>
+        <span v-if="hasData && alerts.length === 0" class="no-alert-badge">
+          <i class="el-icon-circle-check" />
+          <span>{{ $t('monitor.alerts.none') }}</span>
+        </span>
       </div>
       <div class="toolbar-right">
         <span class="auto-refresh-label">{{ $t('monitor.toolbar.auto_refresh') }}</span>
@@ -15,6 +19,27 @@
 
     <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon class="monitor-alert" />
 
+    <!-- 告警 -->
+    <div v-if="hasData && alerts.length > 0" class="alert-panel">
+      <div class="section-head">
+        <span class="section-title">{{ $t('monitor.section.alerts') }}</span>
+        <span class="section-desc">{{ $t('monitor.section.alerts_desc', { count: alerts.length }) }}</span>
+      </div>
+      <div class="alert-list">
+        <div
+          v-for="(alert, index) in alerts"
+          :key="(alert.rule || 'alert') + '-' + index"
+          class="alert-item"
+          :class="alert.severity === 'critical' ? 'alert-critical' : 'alert-warning'"
+        >
+          <i class="alert-icon" :class="alert.severity === 'critical' ? 'el-icon-error' : 'el-icon-warning'" />
+          <span class="alert-level">{{ alertLevelText(alert.severity) }}</span>
+          <span class="alert-message">{{ alert.message || alert.rule }}</span>
+          <span v-if="alertSinceText(alert.since)" class="alert-since">{{ alertSinceText(alert.since) }}</span>
+        </div>
+      </div>
+    </div>
+
     <!-- 运行状态 -->
     <div class="monitor-section">
       <div class="section-head">
@@ -22,14 +47,14 @@
         <span class="section-desc">{{ $t('monitor.section.overview_desc') }}</span>
       </div>
       <el-row :gutter="16" type="flex" class="card-row">
-        <el-col :xs="24" :sm="12" :lg="6" class="card-col">
+        <el-col :xs="24" :sm="12" :lg="8" class="card-col">
           <div class="metric-card">
             <div class="metric-label">{{ $t('monitor.overview.uptime') }}</div>
             <div class="metric-value">{{ hasData ? uptimeText : '-' }}</div>
             <div class="metric-sub">{{ serverTimeText }}</div>
           </div>
         </el-col>
-        <el-col :xs="24" :sm="12" :lg="6" class="card-col">
+        <el-col :xs="24" :sm="12" :lg="8" class="card-col">
           <div class="metric-card">
             <div class="metric-label">{{ $t('monitor.overview.heap') }}</div>
             <div class="metric-value">{{ hasData ? heapPercentText : '-' }}</div>
@@ -38,14 +63,15 @@
             <div class="metric-sub">{{ hasData ? gcText : '-' }}</div>
           </div>
         </el-col>
-        <el-col :xs="24" :sm="12" :lg="6" class="card-col">
+        <el-col :xs="24" :sm="12" :lg="8" class="card-col">
           <div class="metric-card">
             <div class="metric-label">{{ $t('monitor.overview.threads') }}</div>
             <div class="metric-value">{{ hasData ? metrics.threadsLive : '-' }}</div>
             <div class="metric-sub">{{ hasData ? threadsDetailText : '-' }}</div>
+            <div class="metric-sub">{{ hasData ? tomcatThreadsText : '-' }}</div>
           </div>
         </el-col>
-        <el-col :xs="24" :sm="12" :lg="6" class="card-col">
+        <el-col :xs="24" :sm="12" :lg="8" class="card-col">
           <div class="metric-card">
             <div class="metric-label">{{ $t('monitor.overview.http') }}</div>
             <div class="metric-value">{{ hasData ? metrics.http.total : '-' }}</div>
@@ -53,6 +79,22 @@
               <span>{{ $t('monitor.overview.http_4xx', { count: metrics.http.errors4xx }) }}</span>
               <span class="sub-sep">·</span>
               <span :class="{ 'text-danger': hasData && metrics.http.errors5xx > 0 }">{{ $t('monitor.overview.http_5xx', { count: metrics.http.errors5xx }) }}</span>
+            </div>
+            <div class="metric-sub">{{ $t('monitor.overview.http_latency', { p95: httpP95Text, p99: httpP99Text }) }}</div>
+          </div>
+        </el-col>
+        <el-col :xs="24" :sm="12" :lg="8" class="card-col">
+          <div class="metric-card">
+            <div class="metric-label">{{ $t('monitor.db_pool.title') }}</div>
+            <div class="metric-value">{{ hasData ? dbPoolUsageText : '-' }}</div>
+            <el-progress v-if="hasData && metrics.dbPool.maxActive > 0" :percentage="dbPoolPercent" :status="dbPoolStatus" :stroke-width="6" :show-text="false" class="metric-progress" />
+            <div class="metric-sub">{{ hasData ? dbPoolDetailText : '-' }}</div>
+            <div class="metric-sub">
+              <span>{{ hasData ? dbPoolIdleText : '-' }}</span>
+              <template v-if="hasData">
+                <span class="sub-sep">·</span>
+                <span :class="{ 'text-danger': metrics.dbPool.waitThreadCount > 0 }">{{ dbPoolWaitText }}</span>
+              </template>
             </div>
           </div>
         </el-col>
@@ -77,15 +119,21 @@
             <div class="biz-title">{{ $t('monitor.business.order_submit') }}</div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.success') }}</span>
-              <span class="biz-value">{{ bizValue('orderSubmit', 'success') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('orderSubmit', 'success') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.rejected') }}</span>
-              <span class="biz-value">{{ bizValue('orderSubmit', 'rejected') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('orderSubmit', 'rejected') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.error') }}</span>
-              <span class="biz-value" :class="{ 'text-danger': bizDanger('orderSubmit', 'error') }">{{ bizValue('orderSubmit', 'error') }}</span>
+              <span class="biz-value">
+                <span :class="{ 'text-danger': bizDanger('orderSubmit', 'error') }">{{ bizValue('orderSubmit', 'error') }}</span>
+              </span>
             </div>
           </div>
         </el-col>
@@ -94,11 +142,15 @@
             <div class="biz-title">{{ $t('monitor.business.pay_notify') }}</div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.success') }}</span>
-              <span class="biz-value">{{ bizValue('payNotify', 'success') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('payNotify', 'success') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.fail') }}</span>
-              <span class="biz-value" :class="{ 'text-danger': bizDanger('payNotify', 'fail') }">{{ bizValue('payNotify', 'fail') }}</span>
+              <span class="biz-value">
+                <span :class="{ 'text-danger': bizDanger('payNotify', 'fail') }">{{ bizValue('payNotify', 'fail') }}</span>
+              </span>
             </div>
           </div>
         </el-col>
@@ -107,11 +159,15 @@
             <div class="biz-title">{{ $t('monitor.business.refund') }}</div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.success') }}</span>
-              <span class="biz-value">{{ bizValue('refund', 'success') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('refund', 'success') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.fail') }}</span>
-              <span class="biz-value" :class="{ 'text-danger': bizDanger('refund', 'fail') }">{{ bizValue('refund', 'fail') }}</span>
+              <span class="biz-value">
+                <span :class="{ 'text-danger': bizDanger('refund', 'fail') }">{{ bizValue('refund', 'fail') }}</span>
+              </span>
             </div>
           </div>
         </el-col>
@@ -120,15 +176,21 @@
             <div class="biz-title">{{ $t('monitor.business.order_timeout_cancel') }}</div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.success') }}</span>
-              <span class="biz-value">{{ bizValue('orderTimeoutCancel', 'success') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('orderTimeoutCancel', 'success') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.skipped') }}</span>
-              <span class="biz-value">{{ bizValue('orderTimeoutCancel', 'skipped') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('orderTimeoutCancel', 'skipped') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.error') }}</span>
-              <span class="biz-value" :class="{ 'text-danger': bizDanger('orderTimeoutCancel', 'error') }">{{ bizValue('orderTimeoutCancel', 'error') }}</span>
+              <span class="biz-value">
+                <span :class="{ 'text-danger': bizDanger('orderTimeoutCancel', 'error') }">{{ bizValue('orderTimeoutCancel', 'error') }}</span>
+              </span>
             </div>
           </div>
         </el-col>
@@ -137,33 +199,43 @@
             <div class="biz-title">{{ $t('monitor.business.rate_limit') }}</div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.global') }}</span>
-              <span class="biz-value">{{ bizValue('rateLimitRejected', 'global') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('rateLimitRejected', 'global') }}</span>
+              </span>
             </div>
             <div class="biz-row">
               <span class="biz-label">{{ $t('monitor.business.sensitive') }}</span>
-              <span class="biz-value">{{ bizValue('rateLimitRejected', 'sensitive') }}</span>
+              <span class="biz-value">
+                <span>{{ bizValue('rateLimitRejected', 'sensitive') }}</span>
+              </span>
             </div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :lg="8" class="card-col">
           <div class="biz-card">
             <div class="biz-title">{{ $t('monitor.business.scheduled_job') }}</div>
-            <table v-if="scheduledJobs.length > 0" class="job-table">
-              <thead>
-                <tr>
-                  <th class="job-name">{{ $t('monitor.job_table.task') }}</th>
-                  <th class="job-count">{{ $t('monitor.job_table.success') }}</th>
-                  <th class="job-count">{{ $t('monitor.job_table.fail') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(job, index) in scheduledJobs" :key="job.task || index">
-                  <td class="job-name">{{ taskLabel(job.task) }}</td>
-                  <td class="job-count num">{{ job.success }}</td>
-                  <td class="job-count num" :class="{ 'text-danger': job.fail > 0 }">{{ job.fail }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div v-if="scheduledJobs.length > 0" class="job-table-wrap">
+              <table class="job-table">
+                <thead>
+                  <tr>
+                    <th class="job-name">{{ $t('monitor.job_table.task') }}</th>
+                    <th class="job-count">{{ $t('monitor.job_table.success') }}</th>
+                    <th class="job-count">{{ $t('monitor.job_table.fail') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(job, index) in scheduledJobs" :key="job.task || index">
+                    <td class="job-name">{{ taskLabel(job.task) }}</td>
+                    <td class="job-count num">
+                      <span class="job-total">{{ job.success }}</span>
+                    </td>
+                    <td class="job-count num">
+                      <span class="job-total" :class="{ 'text-danger': job.fail > 0 }">{{ job.fail }}</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <div v-else class="empty-hint">{{ $t('monitor.empty') }}</div>
           </div>
         </el-col>
@@ -193,6 +265,16 @@
           <el-table-column :label="$t('monitor.http_table.avg_millis')" prop="avgMillis" width="150" align="right">
             <template slot-scope="scope">
               <span class="num">{{ formatMillis(scope.row.avgMillis) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="$t('monitor.http_table.p95_millis')" prop="p95Millis" width="120" align="right">
+            <template slot-scope="scope">
+              <span class="num">{{ formatLatency(scope.row.p95Millis) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="$t('monitor.http_table.p99_millis')" prop="p99Millis" width="120" align="right">
+            <template slot-scope="scope">
+              <span class="num">{{ formatLatency(scope.row.p99Millis) }}</span>
             </template>
           </el-table-column>
         </el-table>
@@ -241,6 +323,7 @@ import {
   normalizeMetrics,
   formatBytes,
   formatDateTime,
+  formatLatency as latencyText,
   formatMillis as millisText,
   formatPercent,
   formatUptime
@@ -322,6 +405,57 @@ export default {
         peak: this.metrics.threadsPeak,
         daemon: this.metrics.threadsDaemon
       })
+    },
+    tomcatThreadsText() {
+      const tomcat = this.metrics.tomcat
+      return this.$t('monitor.overview.tomcat_threads', {
+        busy: tomcat.busyThreads,
+        current: tomcat.currentThreads,
+        max: tomcat.maxThreads > 0 ? tomcat.maxThreads : '-'
+      })
+    },
+    alerts() {
+      return this.metrics.alerts || []
+    },
+    httpP95Text() {
+      return this.hasData ? latencyText(this.metrics.http.p95Millis) : '-'
+    },
+    httpP99Text() {
+      return this.hasData ? latencyText(this.metrics.http.p99Millis) : '-'
+    },
+    dbPoolPercent() {
+      const max = this.metrics.dbPool.maxActive
+      if (!max || max <= 0) return 0
+      return Math.min(100, Math.max(0, Math.round(this.metrics.dbPool.active / max * 100)))
+    },
+    dbPoolStatus() {
+      const max = this.metrics.dbPool.maxActive
+      if (!max || max <= 0) return 'success'
+      const ratio = this.metrics.dbPool.active / max
+      if (ratio > 0.95) return 'exception'
+      if (ratio > 0.8) return 'warning'
+      return 'success'
+    },
+    dbPoolUsageText() {
+      const max = this.metrics.dbPool.maxActive
+      if (!max || max <= 0) return '-'
+      return (Math.max(0, this.metrics.dbPool.active / max) * 100).toFixed(1) + '%'
+    },
+    dbPoolDetailText() {
+      const pool = this.metrics.dbPool
+      return this.$t('monitor.db_pool.detail', {
+        active: pool.active,
+        max: pool.maxActive > 0 ? pool.maxActive : '-'
+      })
+    },
+    dbPoolIdleText() {
+      return this.$t('monitor.db_pool.idle_detail', {
+        idle: this.metrics.dbPool.idle,
+        minIdle: this.metrics.dbPool.minIdle
+      })
+    },
+    dbPoolWaitText() {
+      return this.$t('monitor.db_pool.waiting', { count: this.metrics.dbPool.waitThreadCount })
     },
     processCpuText() {
       return formatPercent(this.metrics.processCpuUsage)
@@ -426,6 +560,19 @@ export default {
     },
     formatMillis(value) {
       return millisText(value)
+    },
+    formatLatency(value) {
+      return latencyText(value)
+    },
+    alertLevelText(severity) {
+      return severity === 'critical'
+        ? this.$t('monitor.alerts.level_critical')
+        : this.$t('monitor.alerts.level_warning')
+    },
+    alertSinceText(since) {
+      const time = formatDateTime(since)
+      if (!time) return ''
+      return this.$t('monitor.alerts.since', { time: time.slice(11) })
     }
   }
 }
@@ -438,6 +585,13 @@ $text-muted: #909399;
 $border-color: #ebeef5;
 $surface: #ffffff;
 $danger-text: #d93f3f;
+$danger-bg: #fef0f0;
+$danger-border: #fbc4c4;
+$danger-strong: #b02a2a;
+$warning-bg: #fdf6ec;
+$warning-border: #f5dab1;
+$warning-strong: #8a5a12;
+$success-text: #4c9a5e;
 
 .monitor-container {
   padding-bottom: 8px;
@@ -489,6 +643,86 @@ $danger-text: #d93f3f;
 .monitor-alert {
   flex-shrink: 0;
   margin-bottom: 16px;
+}
+
+.no-alert-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: $success-text;
+  i {
+    margin-right: 4px;
+    font-size: 13px;
+  }
+}
+
+.alert-panel {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: $surface;
+  border: 1px solid $border-color;
+  border-radius: 4px;
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .section-title {
+    margin-right: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: $text-primary;
+  }
+  .section-desc {
+    font-size: 12px;
+    color: $text-muted;
+  }
+  .alert-list {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .alert-item {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 100%;
+    margin: 0 8px 8px 0;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 20px;
+    word-break: break-word;
+    &.alert-critical {
+      background: $danger-bg;
+      border-color: $danger-border;
+      color: $danger-strong;
+    }
+    &.alert-warning {
+      background: $warning-bg;
+      border-color: $warning-border;
+      color: $warning-strong;
+    }
+  }
+  .alert-icon {
+    margin-right: 6px;
+    font-size: 15px;
+  }
+  .alert-level {
+    margin-right: 8px;
+    font-weight: 600;
+  }
+  .alert-message {
+    margin-right: 8px;
+  }
+  .alert-since {
+    font-size: 12px;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .monitor-section {
@@ -595,14 +829,26 @@ $danger-text: #d93f3f;
     color: $text-regular;
   }
   .biz-value {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    max-width: 72%;
     font-weight: 600;
     color: $text-primary;
     font-variant-numeric: tabular-nums;
+    text-align: right;
   }
+}
+
+.job-table-wrap {
+  width: 100%;
+  overflow-x: auto;
 }
 
 .job-table {
   width: 100%;
+  min-width: 248px;
   border-collapse: collapse;
   font-size: 12px;
   th,
@@ -629,8 +875,13 @@ $danger-text: #d93f3f;
     color: $text-primary;
   }
   .job-count {
-    width: 56px;
+    width: 96px;
+    padding-left: 8px;
     text-align: right;
+    white-space: nowrap;
+  }
+  .job-total {
+    font-variant-numeric: tabular-nums;
   }
 }
 
