@@ -279,6 +279,7 @@ springdoc 原生兼容 Boot 2.7 的 PathPatternParser 路径匹配与 actuator �
 - `prometheus` 端点（`micrometer-registry-prometheus`，版本由 Boot BOM 管理）输出 JVM 内存/线程、HTTP 请求耗时与计数等运行指标，供 Prometheus 抓取、Grafana 展示。指标含 URI 模式与内部运行数据，**仅供内网监控系统直连应用端口抓取，不得经公网反向代理暴露**：`doc/conf/nginx.conf` 已放行 `/actuator/health`、对其余 `/actuator/` 路径 `deny all`。
 - 除 `health`、`prometheus` 外的端点（`env`/`beans`/`configprops`/`heapdump` 等）一律不暴露。
 - 公共标签 `management.metrics.tags.application` 标识服务来源（聚合部署 `litemall`，独立部署 `litemall-admin` / `litemall-wx`），便于多服务面板区分。
+- 管理后台「运行监控」接口 `GET /admin/monitor/metrics` 位于 Shiro 保护的 `/admin/**` 之下，必须管理员登录（与首页看板一致不设独立权限点，任何已登录的后台账号可见）；只读、无入参、不接受外部报文，只聚合指标计数与告警文案，不返回连接串、配置值或用户数据。
 - 更严格的隔离可选：将 `management.server.port` 设为独立端口并仅绑定内网地址，使管理端点与业务端口分离（此时探活须改指向管理端口）。
 
 > **安全边界警示（必须守住）**：`prometheus` 端点在应用层**无鉴权**——Shiro 过滤链不覆盖 actuator，限流过滤器亦豁免 `/actuator/` 以免干扰探活与抓取。其安全性完全依赖网络可达性：**应用端口（默认 8080）只能对内网/本机开放，公网入口只留反向代理的 80/443**。若云安全组/防火墙把 8080 开放到公网，请求将绕过 nginx 的 `deny all` 直达指标端点，泄露接口路径清单、流量画像与 JVM 内部状态。容器部署额外注意：compose 的 `"8080:8080"` 默认绑定 0.0.0.0，反向代理同机部署时建议改为 `"127.0.0.1:8080:8080"`。本机/内网直接访问该端点属预期行为，不是漏洞。
@@ -308,6 +309,7 @@ scrape_configs:
 | CORS 白名单 | `litemall.cors.*` |
 | 可信代理 | `litemall.security.trusted-proxies` |
 | 会话 Cookie Secure | `litemall.admin.cookie-secure` |
+| 告警 Webhook（含机器人 access_token） | `litemall.monitor.alert.webhook-url` / `webhook-secret`（`LITEMALL_MONITOR_WEBHOOK_URL` / `LITEMALL_MONITOR_WEBHOOK_SECRET`） |
 
 仓库内默认值仅用于本地开发。生产部署模板（`deploy/`、`docker/`）已按生产口径配置：Cookie Secure、接口文档关闭（springdoc 两项开关置 false）、actuator 最小暴露、JWT 密钥环境变量占位（`LITEMALL_WX_JWT_SECRET`）、CORS 白名单与可信代理配置示例、SQL 防火墙与开发环境同一加固口径。
 
@@ -327,6 +329,7 @@ scrape_configs:
 
 - **错误响应显式固化**：全部部署配置显式声明 `server.error.include-stacktrace=never`、`include-message=never`、`include-exception=false`（与框架默认值一致，显式声明防版本升级或配置合并导致漂移）。全局异常处理只对业务异常（`LitemallException`/`AcceptLitemallException`）回传受控文案，未知异常统一返回通用错误（`ResponseUtil.serious()`）；退款失败返回统一文案，底层异常详情仅写服务端日志。
 - **出站 HTTP 超时**：`HttpUtil` 出站调用默认连接超时 5 秒、读取超时 10 秒，超时按调用失败处理（记录错误日志并返回空串），避免外部服务无响应时无限占用请求线程。
+- **告警 Webhook 出站调用**：仅在告警新出现 / 恢复时由 `AlertWebhookNotifier` 推送，在独立单线程守护队列（容量 100，满则丢弃并记 warn）中异步执行，不占用 `@Scheduled` 调度线程；连接 / 读取超时各 3 秒，失败不重试不抛出；HTTP 200 但响应体 `errcode`/`code` 非 0（签名错误、关键词不匹配、被限流）同样判定失败。Webhook URL（含 access_token）与加签密钥只从配置 / 环境变量读取，异常信息与响应体摘要写日志前脱敏（完整 URL、secret 及 `access_token=`/`token=`/`sign=`/`key=` 参数统一替换为占位符）。
 
 ---
 

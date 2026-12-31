@@ -71,6 +71,14 @@ Compose 编排文件：MySQL 8.0 + 应用两个服务。应用镜像基于 eclip
     http://xxx.xxx.xxx.xxx:8080/#/login
     ```
 
+4. 可选：启用告警提醒（企业微信 / 钉钉群机器人 Webhook）。在 `docker/docker-compose.yml` 的 `litemall.environment` 中已有占位，推荐在 `docker/` 目录下建 `.env` 文件填写（compose 会自动代入 `${...}`）：
+    ```bash
+    LITEMALL_MONITOR_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=<机器人key>
+    # 仅钉钉机器人「加签」需要；企业微信机器人留空
+    LITEMALL_MONITOR_WEBHOOK_SECRET=
+    ```
+    再执行 `sudo docker compose up -d` 重建容器生效。URL 与密钥只从环境变量注入，不写入仓库、不落日志；未配置时告警只写应用日志、不推送。告警在新出现与恢复时各推一次，持续存在不重复推送；规则与阈值见 `doc/admin.md` §4.1.6。
+
 ### 部署约束与上线前检查单
 
 **单实例约束（硬约束）**

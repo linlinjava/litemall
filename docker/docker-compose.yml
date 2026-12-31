@@ -42,6 +42,9 @@ services:
       - /etc/localtime:/etc/localtime
     environment:
       - TZ=Asia/Shanghai
+      # 告警 Webhook 推送（可选）：在同目录 .env 或 shell 中导出后由 compose 代入；留空即不推送
+      - LITEMALL_MONITOR_WEBHOOK_URL=${LITEMALL_MONITOR_WEBHOOK_URL:-}
+      - LITEMALL_MONITOR_WEBHOOK_SECRET=${LITEMALL_MONITOR_WEBHOOK_SECRET:-}
     # 优雅停机窗口：docker stop 默认 10 秒后即 SIGKILL，会切断在途请求与异步任务；
     # 应用停机最长耗时约为 Web 排空 30s + 定时任务收尾 30s + 异步线程池排空 60s，
     # 此处放宽到 120 秒，确保 SIGTERM 触发的优雅停机完整执行

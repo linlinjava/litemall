@@ -67,6 +67,35 @@
 系统管理服务进一步分成：
 * 管理员服务，见AdminAdminController类
 * 对象存储服务，见见AdminStorageController类
+* 运行监控只读指标服务，见AdminMonitorController类（`GET /admin/monitor/metrics`，对应管理后台「系统管理 → 运行监控」页面）
+
+#### 4.1.6.1 运行监控与告警
+
+运行监控页面每 10 秒拉取一次 `GET /admin/monitor/metrics`（只需管理员登录，与首页看板一致不额外配置权限点；页面切到后台时暂停轮询），展示：
+
+* 运行状态：运行时长、JVM 堆内存、线程数与 Tomcat 工作线程、HTTP 请求总量 / P95 / P99（由 SLO 分桶近似计算，低端粒度偏粗）、Druid 连接池活跃 / 空闲 / 等待线程；
+* 业务指标：下单、支付回调、退款、订单超时取消、限流拒绝的累计成功 / 失败次数，以及 4 个定时任务（order_unconfirm、order_comment、coupon_expired、db_backup）的成功 / 失败次数。均为进程启动以来累计值，重启归零；
+* 接口请求表（按 URI + method 聚合，最多 20 条，含 P95 / P99）与线程池表；
+* 当前生效告警（critical 在前，显示首次触发时间）。
+
+告警由 `MonitorAlertService` 每 60 秒评估一轮（首次评估只记录计数基线，不触发计数类告警；计数类按相邻两轮的累计值差值判断），持续满足沿用首次触发时间不重复记录，恢复后从列表移除：
+
+| 规则 | 级别 | 触发条件 |
+|---|---|---|
+| pay_notify_fail | critical | 支付回调失败增量 ≥ 1 |
+| refund_fail | warning | 退款失败增量 ≥ 1 |
+| order_submit_error | warning | 下单系统错误增量 ≥ 1 |
+| order_timeout_cancel_error | warning | 订单超时取消失败增量 ≥ 1 |
+| scheduled_job_fail | critical | 定时任务失败增量 ≥ 1（文案列出失败任务） |
+| rate_limit_spike | warning | 限流拒绝增量 ≥ 100 次/分钟 |
+| db_pool_saturation | warning / critical | 连接池使用率 ≥ 0.80 / ≥ 0.95，或有等待线程（直接 critical） |
+| heap_high | warning / critical | JVM 堆使用率 ≥ 0.85 / ≥ 0.95 |
+| disk_low | warning / critical | 磁盘剩余比例 ≤ 0.20 / ≤ 0.10 |
+| tomcat_threads_high | warning / critical | Tomcat 工作线程使用率 ≥ 0.80 / ≥ 0.95 |
+
+说明：阈值目前为代码内常量，调整需改代码重新发布；告警状态保存在进程内存中，重启归零（与单实例部署口径一致）。
+
+主动提醒：配置企业微信 / 钉钉群机器人 Webhook 后，告警「新出现」与「恢复」各推送一条文本消息，持续存在不重复推送，仅级别变化（如 warning 升为 critical）只记应用日志、不额外推送。配置项为 `litemall.monitor.alert.webhook-url` 与 `webhook-secret`（仅钉钉机器人「加签」需要，企业微信机器人留空），对应环境变量 `LITEMALL_MONITOR_WEBHOOK_URL` / `LITEMALL_MONITOR_WEBHOOK_SECRET`。推送在独立单线程队列中异步执行（不占用定时任务调度线程），连接 / 读取超时各 3 秒，失败只记 warn 不重试；HTTP 200 但响应体 `errcode`/`code` 非 0（签名错误、关键词不匹配、被限流）同样判定失败并记 warn。未配置 webhook-url 时静默跳过。
 
 ### 4.1.7 其他服务
 

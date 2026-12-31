@@ -67,6 +67,17 @@
     http://xxx.xxx.xxx.xxx:8080/#/login
     ```
 
+4. 可选：启用告警提醒（企业微信 / 钉钉群机器人 Webhook）。编辑 `deploy/litemall/application.yml` 的 `litemall.monitor.alert` 段：
+    ```yaml
+    litemall:
+      monitor:
+        alert:
+          webhook-url: https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=<机器人key>
+          # 仅钉钉机器人「加签」需要；企业微信机器人留空
+          webhook-secret:
+    ```
+    或通过启动进程的环境变量 `LITEMALL_MONITOR_WEBHOOK_URL` / `LITEMALL_MONITOR_WEBHOOK_SECRET` 注入（外部 yml 优先于 jar 内默认配置）。修改后重启服务生效。URL 与密钥不写入仓库、不落日志；未配置时告警只写应用日志、不推送。告警在新出现与恢复时各推一次，持续存在不重复推送；规则与阈值见 `doc/admin.md` §4.1.6。
+
 ### 部署约束与上线前检查单
 
 **单实例约束（硬约束）**
