@@ -13,5 +13,6 @@
 * [4. 管理后台](./admin.md)
 * [5. 轻商城](./mobmall.md)
 * [6. 安全机制](./security.md)
+* [运行监控与告警](./monitoring.md)
 * [部署指南](../deploy/README.md)
 * [Docker 部署](../docker/README.md)
