@@ -69,7 +69,7 @@ jobs:
 
       # 已提交 package-lock.json，按 lockfile 指纹缓存 npm 下载缓存
       - name: Cache npm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.npm
           key: ${{ runner.os }}-npm-${{ matrix.project }}-${{ hashFiles(format('{0}/package-lock.json', matrix.project)) }}
