@@ -53,7 +53,7 @@
         <dependency>
             <groupId>net.coobird</groupId>
             <artifactId>thumbnailator</artifactId>
-            <version>0.4.20</version>
+            <version>0.4.21</version>
         </dependency>
         <!-- 健康探针 /actuator/health 供负载均衡与容器探活；
              prometheus 端点输出 micrometer 指标，仅供内网监控系统抓取，不经公网反向代理暴露 -->

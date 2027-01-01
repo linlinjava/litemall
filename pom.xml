@@ -102,7 +102,7 @@
             <dependency>
                 <groupId>com.mysql</groupId>
                 <artifactId>mysql-connector-j</artifactId>
-                <version>8.0.33</version>
+                <version>8.2.0</version>
             </dependency>
 
             <dependency>
@@ -202,14 +202,14 @@
             <dependency>
                 <groupId>com.google.zxing</groupId>
                 <artifactId>core</artifactId>
-                <version>3.5.3</version>
+                <version>3.6.0</version>
             </dependency>
 
             <!-- 商品详情富文本白名单净化（防存储型 XSS），1.18.3 字节码为 Java 8 -->
             <dependency>
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
-                <version>1.18.3</version>
+                <version>1.23.2</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
