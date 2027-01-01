@@ -199,7 +199,7 @@
             <dependency>
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
-                <version>1.18.3</version>
+                <version>1.23.2</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
