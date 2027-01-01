@@ -14,6 +14,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Collections;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -90,8 +91,8 @@ public class AdminAuthorizingRealmTest {
 
         assertEquals(Collections.singleton("运营角色"), info.getRoles());
         assertEquals(Collections.singleton("admin:goods:list"), info.getStringPermissions());
-        assertEquals(new Integer[]{2}, roleService.queriedRoleIds);
-        assertEquals(new Integer[]{2}, permissionService.queriedRoleIds);
+        assertArrayEquals(new Integer[]{2}, roleService.queriedRoleIds);
+        assertArrayEquals(new Integer[]{2}, permissionService.queriedRoleIds);
     }
 
     @Test

@@ -23,6 +23,7 @@ import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -66,6 +67,9 @@ public class AdminAuthorizingRealm extends AuthorizingRealm {
 
         Integer[] roleIds = admin.getRoleIds();
         SimpleAuthorizationInfo info = new SimpleAuthorizationInfo();
+        // Shiro 的 SimpleAuthorizationInfo 默认不初始化集合，撤销全部角色时需显式返回空集合
+        info.setRoles(new HashSet<>());
+        info.setStringPermissions(new HashSet<>());
         if (roleIds == null || roleIds.length == 0) {
             return info;
         }
