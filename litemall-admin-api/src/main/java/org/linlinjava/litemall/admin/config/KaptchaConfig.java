@@ -25,6 +25,8 @@ public class KaptchaConfig {
         properties.setProperty("kaptcha.textproducer.font.size", "36");
         properties.setProperty("kaptcha.textproducer.font.color", "black");
         properties.setProperty("kaptcha.textproducer.font.names", "Arial,Courier");
+        // 文本生成器：使用 SecureRandom 替代 kaptcha 默认的 Random（CVE-2018-18531）
+        properties.setProperty("kaptcha.textproducer.impl", SecureRandomTextProducer.class.getName());
         // 字符集：去除易混淆字符 0/O, 1/I/L/l
         properties.setProperty("kaptcha.textproducer.char.string", "23456789ABCDEFGHJKMNPQRSTUVWXYZ");
         properties.setProperty("kaptcha.textproducer.char.length", "4");
