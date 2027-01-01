@@ -9,6 +9,7 @@ import org.linlinjava.litemall.core.system.SystemConfig;
 import org.linlinjava.litemall.db.domain.LitemallGroupon;
 import org.linlinjava.litemall.db.domain.LitemallStorage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -16,7 +17,6 @@ import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
-import java.net.URL;
 
 @Service
 public class QCodeService {
@@ -26,6 +26,11 @@ public class QCodeService {
 
     @Autowired
     private StorageService storageService;
+
+    @Value("${litemall.storage.local.address:}")
+    private String localStorageAddress;
+    @Value("${litemall.storage.local.storagePath:}")
+    private String localStoragePath;
 
 
     public String createGrouponShareImage(String goodName, String goodPicUrl, LitemallGroupon groupon) {
@@ -107,9 +112,9 @@ public class QCodeService {
         BufferedImage red = ImageIO.read(redResource.getInputStream());
 
 
-        //商品图片
-        URL goodPic = new URL(goodPicUrl);
-        BufferedImage goodImage = ImageIO.read(goodPic);
+        //商品图片：按受限策略加载，防止通过商品图片地址发起 SSRF
+        SafeImageLoader imageLoader = new SafeImageLoader(localStorageAddress, localStoragePath);
+        BufferedImage goodImage = imageLoader.load(goodPicUrl);
 
         //小程序二维码
         BufferedImage qrCodeImage = ImageIO.read(qrCodeImg);

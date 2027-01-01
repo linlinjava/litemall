@@ -99,7 +99,9 @@ public class CreateShareImageTest {
         assertFalse(goodsList.isEmpty(), "种子商品数据应存在");
         LitemallGoods goods = goodsList.get(0);
 
-        File pic = File.createTempFile("test-goods-", ".png");
+        File storageDir = new File("target/test-share-storage");
+        assertTrue(storageDir.exists() || storageDir.mkdirs());
+        File pic = new File(storageDir, "test-goods-pic.png");
         pic.deleteOnExit();
         ImageIO.write(new BufferedImage(100, 100, BufferedImage.TYPE_INT_RGB), "png", pic);
         goods.setPicUrl(pic.toURI().toString());
