@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 扫描工具自身要求 Java 11+，与项目的 Java 8 构建基线相互独立
       - name: Set up JDK 17
