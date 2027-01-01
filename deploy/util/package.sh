@@ -16,9 +16,13 @@ cat $LITEMALL_HOME/litemall-db/sql/litemall_schema.sql > $LITEMALL_HOME/deploy/d
 cat $LITEMALL_HOME/litemall-db/sql/litemall_table.sql >> $LITEMALL_HOME/deploy/db/litemall.sql
 cat $LITEMALL_HOME/litemall-db/sql/litemall_data.sql >> $LITEMALL_HOME/deploy/db/litemall.sql
 
+# 前端为 webpack 4（vue-cli），Node 17+ 的 OpenSSL 3 移除了其依赖的 md4 哈希，
+# 需开启兼容开关；npm 淘宝旧域名已停用，改用 npmmirror 镜像
+export NODE_OPTIONS=--openssl-legacy-provider
+
 # 打包litemall-admin
 cd $LITEMALL_HOME/litemall-admin
-npm install --registry=https://registry.npm.taobao.org
+npm install --registry=https://registry.npmmirror.com
 npm run build:dep
 
 cd $LITEMALL_HOME
