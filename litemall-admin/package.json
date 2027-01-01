@@ -70,10 +70,10 @@
   "devDependencies": {
     "@babel/core": "7.29.21",
     "@babel/register": "7.0.0",
-    "@vue/cli-plugin-babel": "4.4.4",
+    "@vue/cli-plugin-babel": "5.0.9",
     "@vue/cli-plugin-eslint": "5.0.9",
-    "@vue/cli-plugin-unit-jest": "4.4.4",
-    "@vue/cli-service": "4.4.4",
+    "@vue/cli-plugin-unit-jest": "5.0.9",
+    "@vue/cli-service": "5.0.9",
     "autoprefixer": "9.5.1",
     "babel-eslint": "10.1.0",
     "babel-jest": "23.6.0",
