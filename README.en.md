@@ -16,7 +16,7 @@ Another lightweight online shopping mall system.
 
 ## Project Architecture
 
-![Project Architecture](./doc/pics/readme/project-structure-en.png)
+![Project Architecture](./doc/pics/readme/project-structure.png)
 
 ## Technology Stack
 
@@ -83,7 +83,7 @@ Open a terminal and execute the following commands:
 cd litemall
 mvn install
 mvn clean package
-java -Dfile.encoding=UTF-8 -jar litemall-all/target/litemall-all-0.1.0-exec.jar
+java -Dfile.encoding=UTF-8 -jar litemall-all/target/litemall-all-2.1.0-exec.jar
 ```
 
 ### 4. Start the Admin Dashboard
@@ -92,7 +92,7 @@ Open another terminal and execute:
 
 ```bash
 cd litemall/litemall-admin
-npm install --registry=https://registry.npm.taobao.org
+npm install
 npm run dev
 ```
 
@@ -104,7 +104,7 @@ The admin dashboard login page will be displayed.
 
 ### 5. Start the Mini Program Frontend
 
-There are two available mini program frontends: `litemall-wx` and `renard-wx`. Developers can import and test either project.
+> The `renard-wx` mini program module is frozen and no longer maintained or verified; its source code is kept for reference only. Please use `litemall-wx` for the mini program mall.
 
 Follow these steps:
 
@@ -119,13 +119,15 @@ The steps above provide only the simplest way to run the application. Features s
 
 For detailed instructions, refer to the [Project Documentation](https://linlinjava.gitbook.io/litemall/project).
 
-### 6. Start the Mobile Web Frontend
+### 6. (Frozen, unmaintained) Start the Mobile Web Frontend
+
+> The `litemall-vue` mobile web module is no longer maintained and is excluded from CI builds and dependency updates; its source code is kept for reference only. Use it at your own risk. Please use `litemall-wx` for the mini program mall.
 
 Open another terminal and execute:
 
 ```bash
 cd litemall/litemall-vue
-npm install --registry=https://registry.npm.taobao.org
+npm install
 npm run dev
 ```
 
@@ -134,8 +136,6 @@ Once the development server starts, open your browser (Chrome mobile emulation m
 `http://localhost:6255`
 
 The mobile shopping mall interface will be displayed.
-
-**Note:** This frontend is still under development, and some features may be unstable.
 
 ## Disclaimer
 
