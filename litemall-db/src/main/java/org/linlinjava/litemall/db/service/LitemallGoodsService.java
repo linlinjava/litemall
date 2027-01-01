@@ -13,11 +13,19 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class LitemallGoodsService {
     Column[] columns = new Column[]{Column.id, Column.name, Column.brief, Column.picUrl, Column.isHot, Column.isNew, Column.counterPrice, Column.retailPrice};
+
+    /** 允许出现在 ORDER BY 中的商品列名（与 @Sort 白名单保持一致） */
+    private static final Set<String> ALLOWED_SORT_COLUMNS = new HashSet<>(Arrays.asList(
+            "add_time", "id", "retail_price", "name"));
+    private static final Set<String> ALLOWED_ORDER_DIRECTIONS = new HashSet<>(Arrays.asList("asc", "desc"));
     @Resource
     private LitemallGoodsMapper goodsMapper;
 
@@ -119,8 +127,9 @@ public class LitemallGoodsService {
         criteria1.andDeletedEqualTo(false);
         criteria2.andDeletedEqualTo(false);
 
-        if (!StringUtils.isEmpty(sort) && !StringUtils.isEmpty(order)) {
-            example.setOrderByClause(sort + " " + order);
+        String orderByClause = safeOrderByClause(sort, order);
+        if (orderByClause != null) {
+            example.setOrderByClause(orderByClause);
         }
 
         PageUtil.startPage(offset, limit);
@@ -161,12 +170,30 @@ public class LitemallGoodsService {
         }
         criteria.andDeletedEqualTo(false);
 
-        if (!StringUtils.isEmpty(sort) && !StringUtils.isEmpty(order)) {
-            example.setOrderByClause(sort + " " + order);
+        String orderByClause = safeOrderByClause(sort, order);
+        if (orderByClause != null) {
+            example.setOrderByClause(orderByClause);
         }
 
         PageUtil.startPage(page, size);
         return goodsMapper.selectByExampleWithBLOBs(example);
+    }
+
+    /**
+     * ORDER BY 会经 MyBatis ${orderByClause} 直接拼接进 SQL，因此即使控制器已用 @Sort/@Order
+     * 校验，服务层仍按白名单复核，防止绕过控制器校验或内部误用引发注入。
+     * 非法值返回 null，表示不附加排序子句（退化为默认顺序），不拼接任何外部输入。
+     */
+    private static String safeOrderByClause(String sort, String order) {
+        if (StringUtils.isEmpty(sort) || StringUtils.isEmpty(order)) {
+            return null;
+        }
+        String column = sort.toLowerCase(Locale.ROOT);
+        String direction = order.toLowerCase(Locale.ROOT);
+        if (!ALLOWED_SORT_COLUMNS.contains(column) || !ALLOWED_ORDER_DIRECTIONS.contains(direction)) {
+            return null;
+        }
+        return column + " " + direction;
     }
 
     public int batchUpdateOnSale(List<Integer> ids, Boolean isOnSale) {

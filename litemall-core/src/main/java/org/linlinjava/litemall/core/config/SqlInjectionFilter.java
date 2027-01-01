@@ -89,7 +89,7 @@ public class SqlInjectionFilter implements Filter {
      */
     private static final String[] SUSPICIOUS_PARAMS = {
         "id", "page", "limit", "sort", "order", "search", "query", "keyword",
-        "name", "username", "email", "phone", "address", "content"
+        "name", "username", "email", "phone", "address", "content", "goodssn"
     };
 
     @Override

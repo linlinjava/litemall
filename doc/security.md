@@ -93,7 +93,7 @@
 
 ### 2.3 排序字段白名单
 
-列表接口的 `sort`/`order` 参数经 `@Sort`/`@Order` 校验器白名单校验后才进入 SQL，杜绝 ORDER BY 注入。
+列表接口的 `sort`/`order` 参数经 `@Sort`/`@Order` 校验器白名单校验后才进入 SQL，杜绝 ORDER BY 注入。商品查询服务（`LitemallGoodsService.querySelective`）在控制器校验之外再按列名/方向白名单复核，非法值直接忽略排序子句，防止绕过控制器校验或内部调用引发 `${orderByClause}` 注入。
 
 ### 2.4 售后退款以服务端数据为准
 
