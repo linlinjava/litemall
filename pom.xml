@@ -174,7 +174,7 @@
             <dependency>
                 <groupId>com.auth0</groupId>
                 <artifactId>java-jwt</artifactId>
-                <version>3.19.4</version>
+                <version>4.6.2</version>
             </dependency>
 
             <dependency>
