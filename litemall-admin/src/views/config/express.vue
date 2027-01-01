@@ -17,6 +17,14 @@
 <script>
 import { listExpress, updateExpress } from '@/api/config'
 
+const nonNegativeNumber = (rule, value, callback) => {
+  if (value === '' || value === null || value === undefined || !/^\+?(\d+(\.\d+)?|\.\d+)$/.test(String(value).trim())) {
+    callback(new Error('必须为非负数字'))
+  } else {
+    callback()
+  }
+}
+
 export default {
   name: 'ConfigExpress',
   data() {
@@ -27,10 +35,12 @@ export default {
       },
       rules: {
         litemall_express_freight_min: [
-          { required: true, message: '不能为空', trigger: 'blur' }
+          { required: true, message: '不能为空', trigger: 'blur' },
+          { validator: nonNegativeNumber, trigger: 'blur' }
         ],
         litemall_express_freight_value: [
-          { required: true, message: '不能为空', trigger: 'blur' }
+          { required: true, message: '不能为空', trigger: 'blur' },
+          { validator: nonNegativeNumber, trigger: 'blur' }
         ]
       }
     }

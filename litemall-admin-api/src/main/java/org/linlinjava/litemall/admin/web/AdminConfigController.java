@@ -12,13 +12,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/admin/config")
 @Validated
 public class AdminConfigController {
     private final Log logger = LogFactory.getLog(AdminConfigController.class);
+
+    private static final Set<String> EXPRESS_CONFIG_KEYS = new HashSet<>(Arrays.asList(
+            SystemConfig.LITEMALL_EXPRESS_FREIGHT_MIN,
+            SystemConfig.LITEMALL_EXPRESS_FREIGHT_VALUE));
 
     @Autowired
     private LitemallSystemConfigService systemConfigService;
@@ -54,9 +62,32 @@ public class AdminConfigController {
     @PostMapping("/express")
     public Object updateExpress(@RequestBody String body) {
         Map<String, String> data = JacksonUtil.toMap(body);
+        if (data == null || data.isEmpty()) {
+            return ResponseUtil.badArgument();
+        }
+        for (Map.Entry<String, String> entry : data.entrySet()) {
+            if (!EXPRESS_CONFIG_KEYS.contains(entry.getKey())) {
+                return ResponseUtil.badArgument();
+            }
+            // 运费金额与免运费门槛必须为非负数字，防止负数运费造成资损
+            if (!isNonNegativeDecimal(entry.getValue())) {
+                return ResponseUtil.fail(402, "运费配置必须为非负数字");
+            }
+        }
         systemConfigService.updateConfig(data);
         SystemConfig.updateConfigs(data);
         return ResponseUtil.ok();
+    }
+
+    private static boolean isNonNegativeDecimal(String value) {
+        if (value == null) {
+            return false;
+        }
+        try {
+            return new BigDecimal(value.trim()).signum() >= 0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     @RequiresPermissions("admin:config:order:list")

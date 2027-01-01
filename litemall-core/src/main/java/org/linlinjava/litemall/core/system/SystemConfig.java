@@ -81,11 +81,12 @@ public class SystemConfig {
     }
 
     public static BigDecimal getFreight() {
-        return getConfigBigDec(LITEMALL_EXPRESS_FREIGHT_VALUE);
+        // 兜底：即使历史配置被写成负数，结算运费也不得为负
+        return getConfigBigDec(LITEMALL_EXPRESS_FREIGHT_VALUE).max(BigDecimal.ZERO);
     }
 
     public static BigDecimal getFreightLimit() {
-        return getConfigBigDec(LITEMALL_EXPRESS_FREIGHT_MIN);
+        return getConfigBigDec(LITEMALL_EXPRESS_FREIGHT_MIN).max(BigDecimal.ZERO);
     }
 
     public static Integer getOrderUnpaid() {
