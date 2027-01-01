@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@babel/core": "7.29.21",
-    "@babel/register": "7.0.0",
+    "@babel/register": "8.1.8",
     "@vue/cli-plugin-babel": "4.4.4",
     "@vue/cli-plugin-eslint": "5.0.9",
     "@vue/cli-plugin-unit-jest": "4.4.4",
