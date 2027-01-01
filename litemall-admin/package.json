@@ -68,7 +68,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@babel/core": "7.29.21",
+    "@babel/core": "8.1.9",
     "@babel/register": "7.0.0",
     "@vue/cli-plugin-babel": "4.4.4",
     "@vue/cli-plugin-eslint": "5.0.9",
