@@ -14,11 +14,27 @@ import java.util.List;
 
 @Service
 public class LitemallUserService {
+    /** 用户状态：0 可用、1 禁用、2 注销（见管理后台 statusDic） */
+    public static final byte STATUS_ACTIVE = 0;
+
     @Resource
     private LitemallUserMapper userMapper;
 
     public LitemallUser findById(Integer userId) {
         return userMapper.selectByPrimaryKey(userId);
+    }
+
+    /**
+     * 判断账号是否处于可用状态。登录签发令牌与令牌解析均以此为准，
+     * 避免禁用/注销/逻辑删除的账号继续登录或使用已有令牌（CWE-863）。
+     */
+    public boolean isActive(Integer userId) {
+        if (userId == null) {
+            return false;
+        }
+        LitemallUser user = findById(userId);
+        return user != null && !Boolean.TRUE.equals(user.getDeleted())
+                && user.getStatus() != null && user.getStatus() == STATUS_ACTIVE;
     }
 
     public UserVo findUserVoById(Integer userId) {

@@ -169,6 +169,32 @@ public class AdminRoleController {
         return systemPermissions;
     }
 
+    private Set<String> getSystemPermissionsString() {
+        getSystemPermissions();
+        return systemPermissionsString == null ? Collections.emptySet() : systemPermissionsString;
+    }
+
+    /**
+     * 当前管理员可授予的权限上限：超管可授予全部系统权限，
+     * 非超管只能授予自身已拥有的权限，防止借权限变更接口自我提权（CWE-863）。
+     */
+    private Set<String> getGrantablePermissions(Set<String> systemPermissions) {
+        Subject currentUser = SecurityUtils.getSubject();
+        LitemallAdmin currentAdmin = (LitemallAdmin) currentUser.getPrincipal();
+        Integer[] roleIds = currentAdmin.getRoleIds();
+        if (roleIds == null || roleIds.length == 0) {
+            return Collections.emptySet();
+        }
+        List<Integer> callerRoleIds = Arrays.asList(roleIds);
+        if (permissionService.checkSuperPermission(callerRoleIds)) {
+            return systemPermissions;
+        }
+        Set<String> callerPermissions = permissionService.queryByRoleId(callerRoleIds);
+        // 只保留系统内已定义的权限，避免数据库中遗留的非法权限串被再次授予
+        callerPermissions.retainAll(systemPermissions);
+        return callerPermissions;
+    }
+
     private Set<String> getAssignedPermissions(List<Integer> roleIds) {
         // 这里需要注意的是，如果存在超级权限*，那么这里需要转化成当前所有系统权限。
         // 之所以这么做，是因为前端不能识别超级权限，所以这里需要转换一下。
@@ -244,16 +270,32 @@ public class AdminRoleController {
             return ResponseUtil.fail(AdminResponseCode.ROLE_SUPER_SUPERMISSION, "当前角色的超级权限不能变更");
         }
 
+        // 服务端白名单校验：仅允许授予系统中真实存在的权限，
+        // 且非超管不得授予超出自身权限范围的权限，杜绝 "*" 通配符等越权授权（CWE-863）
+        Set<String> systemPermissions = getSystemPermissionsString();
+        Set<String> grantablePermissions = getGrantablePermissions(systemPermissions);
+        for (String permission : permissions) {
+            if (!systemPermissions.contains(permission)) {
+                logHelper.logAuthFail("变更角色权限", "拒绝非法权限，角色ID " + roleId + " 权限 " + permission);
+                return ResponseUtil.fail(402, "包含非法的权限标识");
+            }
+            if (!grantablePermissions.contains(permission)) {
+                logHelper.logAuthFail("变更角色权限", "拒绝越权授权，角色ID " + roleId + " 权限 " + permission);
+                return ResponseUtil.fail(506, "不能授予超出当前管理员权限的权限");
+            }
+        }
+
         // 先删除旧的权限，再更新新的权限
         permissionService.deleteByRoleId(roleId);
-        for (String permission : permissions) {
+        Set<String> distinctPermissions = new LinkedHashSet<>(permissions);
+        for (String permission : distinctPermissions) {
             LitemallPermission litemallPermission = new LitemallPermission();
             litemallPermission.setRoleId(roleId);
             litemallPermission.setPermission(permission);
             permissionService.add(litemallPermission);
         }
         // 授权分配是提权风险最高的操作，记录角色与授权规模供事后追溯
-        logHelper.logAuthSucceed("变更角色权限", "角色ID " + roleId + " 授权 " + permissions.size() + " 项");
+        logHelper.logAuthSucceed("变更角色权限", "角色ID " + roleId + " 授权 " + distinctPermissions.size() + " 项");
         return ResponseUtil.ok();
     }
 

@@ -114,6 +114,12 @@ public class WxAuthController {
             loginGuard.applyFailDelay(failCount);
             return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号或密码错误");
         }
+        // 账号被禁用/注销/删除时即使密码正确也不签发令牌；
+        // 响应与普通登录失败一致，避免暴露账号状态
+        if (user == null || !Byte.valueOf(LitemallUserService.STATUS_ACTIVE).equals(user.getStatus())
+                || Boolean.TRUE.equals(user.getDeleted())) {
+            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号或密码错误");
+        }
 
         // 登录成功：清空该账号与该 IP 的失败计数
         loginGuard.recordSuccess(accountKey, clientIp);
@@ -169,6 +175,9 @@ public class WxAuthController {
         }
 
         LitemallUser user = userService.queryByOid(openId);
+        if (user != null && !Byte.valueOf(LitemallUserService.STATUS_ACTIVE).equals(user.getStatus())) {
+            return ResponseUtil.fail(AUTH_INVALID_ACCOUNT, "账号已被禁用或注销");
+        }
         if (user == null) {
             user = new LitemallUser();
             user.setUsername(openId);

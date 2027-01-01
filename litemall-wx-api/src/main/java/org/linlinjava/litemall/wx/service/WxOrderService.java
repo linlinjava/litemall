@@ -361,6 +361,17 @@ public class WxOrderService {
         if (checkedGoodsList.size() == 0) {
             return ResponseUtil.badArgumentValue();
         }
+        // 校验购物车货品与商品ID一致，防止以促销商品的goodsId搭配其他商品SKU结算并扣库存
+        for (LitemallCart checkGoods : checkedGoodsList) {
+            // 数量为正且不超过 smallint 上限，避免历史负数数量导致负价订单或扣减负库存反增库存
+            if (checkGoods.getNumber() == null || checkGoods.getNumber() <= 0) {
+                return ResponseUtil.badArgumentValue();
+            }
+            LitemallGoodsProduct product = productService.findById(checkGoods.getProductId());
+            if (product == null || !checkGoods.getGoodsId().equals(product.getGoodsId())) {
+                return ResponseUtil.badArgumentValue();
+            }
+        }
         BigDecimal checkedGoodsPrice = new BigDecimal(0);
         for (LitemallCart checkGoods : checkedGoodsList) {
             //  只有当团购规格商品ID符合才进行团购优惠

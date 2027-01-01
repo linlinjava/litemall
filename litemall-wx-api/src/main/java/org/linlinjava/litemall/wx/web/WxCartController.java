@@ -28,6 +28,8 @@ import static org.linlinjava.litemall.wx.util.WxResponseCode.GOODS_UNSHELVE;
 @Validated
 public class WxCartController {
     private final Log logger = LogFactory.getLog(WxCartController.class);
+    // litemall_cart.number / litemall_order_goods.number 为 smallint，写入前必须保证数量不超出 Short 范围
+    private static final int MAX_CART_NUMBER = Short.MAX_VALUE;
 
     @Autowired
     private LitemallCartService cartService;
@@ -135,6 +137,9 @@ public class WxCartController {
         }
 
         LitemallGoodsProduct product = productService.findById(productId);
+        if (isMismatchedProduct(product, goodsId)) {
+            return ResponseUtil.badArgumentValue();
+        }
         //判断购物车中是否存在此规格商品
         LitemallCart existCart = cartService.queryExist(goodsId, productId, userId);
         if (existCart == null) {
@@ -160,7 +165,10 @@ public class WxCartController {
         } else {
             //取得规格的信息,判断规格库存
             int num = existCart.getNumber() + number;
-            if (num > product.getNumber()) {
+            if (num <= 0 || num > MAX_CART_NUMBER) {
+                return ResponseUtil.badArgumentValue();
+            }
+            if (product == null || num > product.getNumber()) {
                 return ResponseUtil.fail(GOODS_NO_STOCK, "库存不足");
             }
             existCart.setNumber((short) num);
@@ -209,6 +217,9 @@ public class WxCartController {
         }
 
         LitemallGoodsProduct product = productService.findById(productId);
+        if (isMismatchedProduct(product, goodsId)) {
+            return ResponseUtil.badArgumentValue();
+        }
         //判断购物车中是否存在此规格商品
         LitemallCart existCart = cartService.queryExist(goodsId, productId, userId);
         if (existCart == null) {
@@ -234,7 +245,10 @@ public class WxCartController {
         } else {
             //取得规格的信息,判断规格库存
             int num = number;
-            if (num > product.getNumber()) {
+            if (num <= 0 || num > MAX_CART_NUMBER) {
+                return ResponseUtil.badArgumentValue();
+            }
+            if (product == null || num > product.getNumber()) {
                 return ResponseUtil.fail(GOODS_NO_STOCK, "库存不足");
             }
             existCart.setNumber((short) num);
@@ -265,7 +279,7 @@ public class WxCartController {
         if (!ObjectUtils.allNotNull(id, productId, number, goodsId)) {
             return ResponseUtil.badArgument();
         }
-        if(number <= 0){
+        if(number <= 0 || number > MAX_CART_NUMBER){
             return ResponseUtil.badArgument();
         }
 
@@ -292,6 +306,9 @@ public class WxCartController {
 
         //取得规格的信息,判断规格库存
         LitemallGoodsProduct product = productService.findById(productId);
+        if (isMismatchedProduct(product, goodsId)) {
+            return ResponseUtil.badArgumentValue();
+        }
         if (product == null || product.getNumber() < number) {
             return ResponseUtil.fail(GOODS_UNSHELVE, "库存不足");
         }
@@ -455,6 +472,10 @@ public class WxCartController {
         }
         BigDecimal checkedGoodsPrice = new BigDecimal(0.00);
         for (LitemallCart cart : checkedGoodsList) {
+            LitemallGoodsProduct product = productService.findById(cart.getProductId());
+            if (isMismatchedProduct(product, cart.getGoodsId())) {
+                return ResponseUtil.badArgumentValue();
+            }
             //  只有当团购规格商品ID符合才进行团购优惠
             if (grouponRules != null && grouponRules.getGoodsId().equals(cart.getGoodsId())) {
                 checkedGoodsPrice = checkedGoodsPrice.add(cart.getPrice().subtract(grouponPrice).multiply(new BigDecimal(cart.getNumber())));
@@ -542,5 +563,12 @@ public class WxCartController {
         data.put("actualPrice", actualPrice);
         data.put("checkedGoodsList", checkedGoodsList);
         return ResponseUtil.ok(data);
+    }
+
+    /**
+     * 校验货品是否属于指定商品，防止以商品ID匹配促销规则却使用其他商品的货品计价和扣库存。
+     */
+    private boolean isMismatchedProduct(LitemallGoodsProduct product, Integer goodsId) {
+        return product != null && !goodsId.equals(product.getGoodsId());
     }
 }

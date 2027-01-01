@@ -1,5 +1,6 @@
 package org.linlinjava.litemall.wx.annotation.support;
 
+import org.linlinjava.litemall.db.service.LitemallUserService;
 import org.linlinjava.litemall.wx.annotation.LoginUser;
 import org.linlinjava.litemall.wx.service.UserTokenManager;
 import org.springframework.core.MethodParameter;
@@ -11,6 +12,12 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 public class LoginUserHandlerMethodArgumentResolver implements HandlerMethodArgumentResolver {
     public static final String LOGIN_TOKEN_KEY = "X-Litemall-Token";
+
+    private final LitemallUserService userService;
+
+    public LoginUserHandlerMethodArgumentResolver(LitemallUserService userService) {
+        this.userService = userService;
+    }
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
@@ -27,6 +34,11 @@ public class LoginUserHandlerMethodArgumentResolver implements HandlerMethodArgu
             return null;
         }
 
-        return UserTokenManager.getUserId(token);
+        Integer userId = UserTokenManager.getUserId(token);
+        // 令牌解析时校验账号当前状态，禁用/注销/删除后已有令牌立即失效（CWE-863）
+        if (userId == null || !userService.isActive(userId)) {
+            return null;
+        }
+        return userId;
     }
 }
