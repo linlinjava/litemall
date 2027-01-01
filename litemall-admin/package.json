@@ -72,7 +72,7 @@
     "@babel/register": "7.0.0",
     "@vue/cli-plugin-babel": "4.4.4",
     "@vue/cli-plugin-eslint": "5.0.9",
-    "@vue/cli-plugin-unit-jest": "4.4.4",
+    "@vue/cli-plugin-unit-jest": "5.0.9",
     "@vue/cli-service": "4.4.4",
     "autoprefixer": "9.5.1",
     "babel-eslint": "10.1.0",
