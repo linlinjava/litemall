@@ -24,7 +24,7 @@ import javax.imageio.ImageIO;
  * 策略：
  * <ul>
  *   <li>仅允许 http、https 与 file 协议，拒绝 file/jar/gopher 等协议探测本地资源；</li>
- *   <li>http/https 仅访问公网地址，或匹配已配置对象存储地址的本站地址（本地存储场景）；</li>
+ *   <li>http/https 仅访问公网地址，或严格匹配已配置对象存储地址的协议、主机、端口与路径前缀（本地存储场景）；</li>
  *   <li>file 协议仅允许读取已配置本地对象存储根目录内的文件；</li>
  *   <li>禁用重定向、限制连接/读取超时与响应大小，并校验响应 Content-Type 为图片。</li>
  * </ul>
@@ -79,14 +79,14 @@ public final class SafeImageLoader {
         if (url.getUserInfo() != null && !url.getUserInfo().isEmpty()) {
             throw new IOException("图片地址不允许携带认证信息");
         }
-        if (!isAllowedHttpOrigin(trimmed, url)) {
+        if (!isAllowedHttpOrigin(url)) {
             throw new IOException("不允许访问非公网或非受信存储地址: " + url.getHost());
         }
         return loadHttpImage(url);
     }
 
-    private boolean isAllowedHttpOrigin(String fullUrl, URL url) {
-        if (isTrustedStorageUrl(fullUrl, url)) {
+    private boolean isAllowedHttpOrigin(URL url) {
+        if (isTrustedStorageUrl(url)) {
             return true;
         }
         String host = url.getHost();
@@ -109,19 +109,36 @@ public final class SafeImageLoader {
         }
     }
 
-    private boolean isTrustedStorageUrl(String fullUrl, URL url) {
-        if (trustedStorageAddress.isEmpty() || !fullUrl.startsWith(trustedStorageAddress)) {
+    /**
+     * 仅当协议、主机、端口一致且路径位于配置的本地对象存储前缀下时才视为受信地址。
+     * 不使用字符串前缀匹配，避免 cdn.example.com 配置误放行 cdn.example.com.evil.com。
+     */
+    boolean isTrustedStorageUrl(URL url) {
+        if (trustedStorageAddress.isEmpty()) {
             return false;
         }
+        URI trusted;
         try {
-            String expectedPath = URI.create(trustedStorageAddress).getPath();
-            if (expectedPath != null && !expectedPath.isEmpty() && !url.getPath().startsWith(expectedPath)) {
-                return false;
-            }
+            trusted = URI.create(trustedStorageAddress);
         } catch (IllegalArgumentException e) {
             return false;
         }
-        return true;
+        String trustedScheme = trusted.getScheme();
+        if (trustedScheme == null || !trustedScheme.equalsIgnoreCase(url.getProtocol())) {
+            return false;
+        }
+        String trustedHost = trusted.getHost();
+        if (trustedHost == null || !trustedHost.equalsIgnoreCase(url.getHost())) {
+            return false;
+        }
+        int trustedPort = trusted.getPort() == -1 ? url.getDefaultPort() : trusted.getPort();
+        int actualPort = url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
+        if (trustedPort != actualPort) {
+            return false;
+        }
+        String expectedPath = trusted.getPath();
+        String actualPath = url.getPath() == null ? "" : url.getPath();
+        return expectedPath == null || expectedPath.isEmpty() || actualPath.startsWith(expectedPath);
     }
 
     private static boolean isPublicAddress(InetAddress address) {

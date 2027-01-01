@@ -10,11 +10,14 @@ import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 商品分享图加载器 SSRF 防护回归测试（issue #513）。
@@ -51,6 +54,15 @@ public class SafeImageLoaderTest {
         assertThrows(IOException.class, () -> loader.load("http://user:pass@example.com/a.png"));
         assertThrows(IOException.class, () -> loader.load("http://localhost:8080/wx/storage/fetch/../admin/auth/info"));
         assertThrows(IOException.class, () -> loader.load("http://localhost:8080/wx/storage/fetch/%2e%2e/admin"));
+    }
+
+    @Test
+    public void trustedOriginRequiresExactSchemeHostAndPort() throws Exception {
+        SafeImageLoader loader = new SafeImageLoader("https://cdn.example.com", "");
+        assertTrue(loader.isTrustedStorageUrl(new URL("https://cdn.example.com/goods.png")));
+        assertFalse(loader.isTrustedStorageUrl(new URL("https://cdn.example.com.evil.com/goods.png")));
+        assertFalse(loader.isTrustedStorageUrl(new URL("http://cdn.example.com/goods.png")));
+        assertFalse(loader.isTrustedStorageUrl(new URL("https://cdn.example.com:8443/goods.png")));
     }
 
     @Test

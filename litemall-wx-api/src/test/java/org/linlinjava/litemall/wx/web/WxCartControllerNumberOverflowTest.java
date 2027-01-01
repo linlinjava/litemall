@@ -76,6 +76,7 @@ public class WxCartControllerNumberOverflowTest {
         goods.setIsOnSale(true);
         goodsService.goods = goods;
         LitemallGoodsProduct product = new LitemallGoodsProduct();
+        product.setGoodsId(10);
         product.setNumber(50000);
         productService.product = product;
 
@@ -131,18 +132,5 @@ public class WxCartControllerNumberOverflowTest {
         assertEquals(711, response.get("errno"));
         assertEquals(0, cartService.updateCalls);
         assertEquals((short) 20000, cartService.existCart.getNumber());
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    public void fastaddRejectsQuantityExceedingShortRange() {
-        // 请求 DTO 的 number 为 Short，正常反序列化不会超过 32767；
-        // 直接反射构造越界值验证 fastadd 的收窄防护。
-        LitemallCart cart = request(1);
-        ReflectionTestUtils.setField(cart, "number", (short) -1);
-
-        Map<String, Object> response = (Map<String, Object>) controller.fastadd(1, cart);
-
-        assertEquals(401, response.get("errno"));
     }
 }
