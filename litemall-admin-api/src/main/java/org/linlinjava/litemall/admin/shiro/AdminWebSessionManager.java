@@ -1,15 +1,21 @@
 package org.linlinjava.litemall.admin.shiro;
 
 import com.alibaba.druid.util.StringUtils;
+import org.apache.shiro.session.InvalidSessionException;
+import org.apache.shiro.session.Session;
+import org.apache.shiro.subject.PrincipalCollection;
+import org.apache.shiro.subject.support.DefaultSubjectContext;
 import org.apache.shiro.web.servlet.Cookie;
 import org.apache.shiro.web.servlet.ShiroHttpServletRequest;
 import org.apache.shiro.web.servlet.SimpleCookie;
 import org.apache.shiro.web.session.mgt.DefaultWebSessionManager;
 import org.apache.shiro.web.util.WebUtils;
+import org.linlinjava.litemall.db.domain.LitemallAdmin;
 
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import java.io.Serializable;
+import java.util.Collection;
 
 public class AdminWebSessionManager extends DefaultWebSessionManager {
 
@@ -52,6 +58,34 @@ public class AdminWebSessionManager extends DefaultWebSessionManager {
             return id;
         } else {
             return super.getSessionId(request, response);
+        }
+    }
+
+    /**
+     * 停用指定管理员的全部活跃会话，供管理员删除时调用，
+     * 防止旧令牌继续以登录时的身份访问系统（CWE-863）。
+     */
+    public void stopSessionsForAdmin(Integer adminId) {
+        if (adminId == null) {
+            return;
+        }
+        Collection<Session> activeSessions = getActiveSessions();
+        if (activeSessions == null) {
+            return;
+        }
+        for (Session session : activeSessions) {
+            Object principals = session.getAttribute(DefaultSubjectContext.PRINCIPALS_SESSION_KEY);
+            if (!(principals instanceof PrincipalCollection)) {
+                continue;
+            }
+            Object primary = ((PrincipalCollection) principals).getPrimaryPrincipal();
+            if (primary instanceof LitemallAdmin && adminId.equals(((LitemallAdmin) primary).getId())) {
+                try {
+                    session.stop();
+                } catch (InvalidSessionException ignored) {
+                    // 会话已失效，无需重复停用
+                }
+            }
         }
     }
 }

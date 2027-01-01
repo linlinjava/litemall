@@ -6,7 +6,12 @@ import org.apache.shiro.authz.AuthorizationException;
 import org.apache.shiro.authz.AuthorizationInfo;
 import org.apache.shiro.authz.SimpleAuthorizationInfo;
 import org.apache.shiro.realm.AuthorizingRealm;
+import org.apache.shiro.session.Session;
 import org.apache.shiro.subject.PrincipalCollection;
+import org.apache.shiro.subject.SimplePrincipalCollection;
+import org.apache.shiro.subject.Subject;
+import org.apache.shiro.subject.support.DefaultSubjectContext;
+import org.apache.shiro.util.ThreadContext;
 import org.linlinjava.litemall.core.util.bcrypt.BCryptPasswordEncoder;
 import org.linlinjava.litemall.db.domain.LitemallAdmin;
 import org.linlinjava.litemall.db.service.LitemallAdminService;
@@ -17,7 +22,9 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -42,14 +49,73 @@ public class AdminAuthorizingRealm extends AuthorizingRealm {
             throw new AuthorizationException("PrincipalCollection method argument cannot be null.");
         }
 
-        LitemallAdmin admin = (LitemallAdmin) getAvailablePrincipal(principals);
+        LitemallAdmin sessionAdmin = (LitemallAdmin) getAvailablePrincipal(principals);
+        if (sessionAdmin == null || sessionAdmin.getId() == null) {
+            throw new AuthorizationException("管理员身份信息无效");
+        }
+
+        // 不使用登录时写入会话的管理员及 roleIds：每次鉴权从数据库重新加载当前账号，
+        // 使管理员删除、角色撤销和权限回收对已登录会话立即生效（CWE-863）。
+        LitemallAdmin admin = adminService.findAdmin(sessionAdmin.getId());
+        Session session = currentSessionOrNull();
+        if (admin == null || Boolean.TRUE.equals(admin.getDeleted())) {
+            stopSession(session);
+            throw new AuthorizationException("管理员账号不存在或已删除");
+        }
+        refreshSessionPrincipal(session, admin);
+
         Integer[] roleIds = admin.getRoleIds();
+        SimpleAuthorizationInfo info = new SimpleAuthorizationInfo();
+        if (roleIds == null || roleIds.length == 0) {
+            return info;
+        }
         Set<String> roles = roleService.queryByIds(roleIds);
         Set<String> permissions = permissionService.queryByRoleIds(roleIds);
-        SimpleAuthorizationInfo info = new SimpleAuthorizationInfo();
         info.setRoles(roles);
         info.setStringPermissions(permissions);
         return info;
+    }
+
+    private Session currentSessionOrNull() {
+        Subject subject = ThreadContext.getSubject();
+        return subject == null ? null : subject.getSession(false);
+    }
+
+    private void stopSession(Session session) {
+        if (session != null) {
+            try {
+                session.stop();
+            } catch (Exception ignored) {
+                // 会话可能已过期，鉴权仍会因账号不存在或已删除而拒绝
+            }
+        }
+    }
+
+    /**
+     * 同步更新会话中保存的主体，使直接读取 SecurityUtils.getSubject().getPrincipal()
+     * 的业务代码（如超管判断）也能看到最新的角色和用户名。
+     */
+    private void refreshSessionPrincipal(Session session, LitemallAdmin admin) {
+        if (session == null) {
+            return;
+        }
+        Object attribute = session.getAttribute(DefaultSubjectContext.PRINCIPALS_SESSION_KEY);
+        if (!(attribute instanceof PrincipalCollection)) {
+            return;
+        }
+        Object primary = ((PrincipalCollection) attribute).getPrimaryPrincipal();
+        if (!(primary instanceof LitemallAdmin)) {
+            return;
+        }
+        LitemallAdmin stored = (LitemallAdmin) primary;
+        if (!Objects.equals(stored.getId(), admin.getId())) {
+            return;
+        }
+        if (!Arrays.equals(stored.getRoleIds(), admin.getRoleIds())
+                || !Objects.equals(stored.getUsername(), admin.getUsername())) {
+            session.setAttribute(DefaultSubjectContext.PRINCIPALS_SESSION_KEY,
+                    new SimplePrincipalCollection(admin, getName()));
+        }
     }
 
     @Override

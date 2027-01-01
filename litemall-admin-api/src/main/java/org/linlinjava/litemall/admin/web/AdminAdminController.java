@@ -4,9 +4,11 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.authz.annotation.RequiresPermissions;
+import org.apache.shiro.session.mgt.SessionManager;
 import org.apache.shiro.subject.Subject;
 import org.linlinjava.litemall.admin.annotation.RequiresPermissionsDesc;
 import org.linlinjava.litemall.admin.service.LogHelper;
+import org.linlinjava.litemall.admin.shiro.AdminWebSessionManager;
 import org.linlinjava.litemall.core.util.JacksonUtil;
 import org.linlinjava.litemall.core.util.RegexUtil;
 import org.linlinjava.litemall.core.util.ResponseUtil;
@@ -39,6 +41,8 @@ public class AdminAdminController {
     private LogHelper logHelper;
     @Autowired
     private LitemallWeakPasswordService weakPasswordService;
+    @Autowired
+    private SessionManager sessionManager;
 
     @RequiresPermissions("admin:admin:list")
     @RequiresPermissionsDesc(menu = {"系统管理", "管理员管理"}, button = "查询")
@@ -276,6 +280,10 @@ public class AdminAdminController {
         }
 
         adminService.deleteById(anotherAdminId);
+        // 删除管理员后立即停用其全部活跃会话，防止旧令牌继续访问未声明权限的接口（CWE-863）
+        if (sessionManager instanceof AdminWebSessionManager) {
+            ((AdminWebSessionManager) sessionManager).stopSessionsForAdmin(anotherAdminId);
+        }
         logHelper.logAuthSucceed("删除管理员", admin.getUsername());
         return ResponseUtil.ok();
     }
